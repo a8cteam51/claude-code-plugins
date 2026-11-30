@@ -10,11 +10,11 @@ From three builds: two design-to-theme builds, one of them a store, and one site
 - in source only: WordPress 7.1.5 (the `core/post-meta` source, the cover's saved video and its `dimRatio` default, which blocks break long words, which theme's template copies win, the theme screenshot lookup, the pattern cache, an empty query loop); WooCommerce 11.3.1 (its templates, the checkout's pay-for-order hand-over, the order confirmation's status block, the category template, the add-to-cart form's classes, `loop_shop_per_page`, the image placeholder, `woocommerce-blocktheme.css`); Jetpack Forms 16.3.1 and 16.4 (`grunion.css` and the form and field classes); Studio 2.1.1's static validator check, whose own function was run on sample markup; WP-CLI's `EvalFile_Command`; Composer 2.9.2's installer; one host's deploy code, for the features plugin's `.disabled` file; a8csp-atlantis 1.5.0's Colophon module, for the footer's credit, whose two outputs were also seen on local sites.
 
 Not checked:
-- any store or form passage in a browser: the store's states, the pay-for-order view, the order confirmation logged out, the Jetpack spinner, error margins and summary colours on a dark band, and the consent and fieldset filter;
+- the store and form passages that need an order or a submission: the pay-for-order view, the order confirmation logged out, error margins and summary colours on a dark band, and the consent and fieldset filter;
 - the reworded skill text in a run: the list of addresses no design shows, and the type and control reads on plugin pages;
-- the harness on a page WordPress served to it directly, a closed core accordion or tab panel opened by that line, and a real `cut` on a build. A field's own opacity is not applied to its border or fill, an `aria-level` that is not a number gives a heading no level where Chrome reads it as 1, and a heading with `display: contents` is not in the outline;
-- the export's record across a real write and undo, posts that are pending, scheduled or in the trash, MySQL, and a large site: every meta row of the set is held in memory at once;
-- the validator on a file's markup passed inline with its embeds taken out; `--use-include` on PHP 8.3 or a host's WP-CLI;
+- in the harness: a field's own opacity is not applied to its border or fill, an `aria-level` that is not a number gives a heading no level where Chrome reads it as 1, and a heading with `display: contents` is not in the outline;
+- the export's record on MySQL and on a large site: every meta row of the set is held in memory at once;
+- `--use-include` on a host's WP-CLI;
 - any of it in Safari or Firefox. The model evals were not run, and no probe covers the new passages.
 
 ### Added
@@ -76,10 +76,9 @@ From one project followed from its first run to its last change: a live page-bui
 - the scripts: the audit on planted themes and on a built theme with its exported content; the export with a custom post type, and with a type the site does not register; `--open-disclosures` in Chrome, on a static page made from core's rendered accordion markup and a group of `details` elements that share a name; the harness in Chrome, same-origin and through the relay.
 
 Not checked:
-- `parity-check.sh --open-disclosures` and `h2bt.domFacts()` on a page WordPress served, and tab panels as WordPress renders them;
 - the switch on a live site, the image CDN, parity on a hosted site and the shared-environment rules a second time: they rest on the project's records, of one site, one page builder and one old theme;
-- the editor emptying a locked block, the bindings label and the three layout faults, in a browser, a second time;
-- a synced form in a part, and `--user` or a host's WP-CLI for the save filters;
+- the editor emptying a locked block, the bindings label and the third layout fault, in a browser, a second time;
+- a synced form in a part, and a host's WP-CLI for the save filters;
 - any of it in Safari or Firefox. The model evals were not run, and no probe covers the new passages.
 
 ### Added
