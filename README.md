@@ -25,6 +25,7 @@ Add the marketplace once, then install whichever plugins you need:
 | [site-launch-comparison](#site-launch-comparison) | Screenshot two versions of a site and build a side-by-side before/after report | Natural language |
 | [vip-plugin-updates](#vip-plugin-updates) | Turn a folder of plugin zips into one PR per plugin against a VIP repo that vendors its plugins | Natural language |
 | [fresh-eyes-review](#fresh-eyes-review) | Re-check a change Claude just made for missed bugs and regressions, then fix them | Natural language |
+| [exposed-files](#exposed-files) | Find database dumps, exports, backups and logs anyone can download from a site, rate them, and guide the cleanup | Natural language |
 
 ## plugin-review
 
@@ -458,6 +459,43 @@ Re-examine a change Claude **just made in this session** and fix what the first 
 
 # Then, after Claude has made a change:
 # > Recheck that with fresh eyes — anything we missed?
+```
+
+## exposed-files
+
+Find files on Team51 sites that **anyone can download** and that may hold private data: database dumps, WordPress exports, backup and migration archives, plugin exports, copies of `wp-config.php`, spreadsheets and logs. The [team51 CLI](https://github.com/a8cteam51/team51-cli) does the scanning; the skill runs it, explains what was found and how serious it is, and walks through the cleanup.
+
+**What's included:**
+
+- **exposed-files skill** - Natural-language trigger for phrases like "scan example.com for exposed files", "check this site for public backups before handover", "run the exposed files sweep" or "clean up what the scan found"
+
+**What it does:**
+
+- Scans one or a few sites with `team51 site:scan-exposed-files` and reports how many files are public, how many are high risk, and what each one probably is, with harmless files (WP Rollback packages, demo content, sitemap copies) left out
+- Runs the fleet-wide sweep with a dated ledger and report, resumes it if it stops, and compares it with the last sweep to show what is new
+- Explains the special cases: a backup plugin that keeps writing new files, media library and form uploads that may be linked on purpose, and firewalls that block the check so nothing can be confirmed
+- Cleans up with `team51 site:quarantine-exposed-files` only with your go-ahead and after a dry run: each file is downloaded, its SHA-256 verified, then deleted from the site and the edge cache purged
+- Checks what a downloaded copy really holds by printing counts and column names only, never values, and says when to escalate to security (password hashes, `wp-config.php` copies, customer or donor lists, data about children)
+- Keeps file paths out of public channels and GitHub, since they can point at personal data
+
+**Requirements:**
+
+- The team51 CLI with the `site:scan-exposed-files` and `site:quarantine-exposed-files` commands (a8cteam51/team51-cli#213), and 1Password unlocked
+- An encrypted disk, outside synced folders, for the copies the cleanup keeps
+
+```bash
+# Install exposed-files
+/plugin install exposed-files@a8cteam51-claude-code-plugins
+
+# Then trigger the skill in natural language:
+# > Scan example.com for exposed files.
+# > Check this site for public backups before handover.
+
+# Across the fleet, compared with last month:
+# > Run the exposed files sweep across production and compare it with last month's.
+
+# Clean up (it previews first and asks before deleting anything):
+# > Clean up what the scan found on example.com.
 ```
 
 ## License
