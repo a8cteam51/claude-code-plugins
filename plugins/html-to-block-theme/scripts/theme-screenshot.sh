@@ -117,7 +117,12 @@ site_of() { # the scheme://host:port of an address, in lower case, without a log
 answer="$(curl -gksS -L --max-time 60 -o "$work/page.html" -w '%{http_code} %{url_effective}' "$url" 2>"$work/curl.err" || true)"
 status="${answer%% *}"
 final="${answer#* }"
-if [[ "$final" == *://* && "$(site_of "$final")" != "$(site_of "$url")" ]]; then
+asked_site="$(site_of "$url")"
+final_site="$(site_of "$final")"
+if [[ "$final" == *://* && "$final_site" != "$asked_site" ]]; then
+	if [[ "${final_site#*://}" == "${asked_site#*://}" ]]; then
+		fail redirected "the site answers at $final, under another scheme: pass that address"
+	fi
 	fail redirected "the page redirects to another site, $final: a screenshot of it would not show the theme; pass the address the site itself answers at"
 fi
 [[ "$status" =~ ^2 ]] || fail page-status "the page answered ${status:-nothing} ($(tr -d '\n' < "$work/curl.err")): a screenshot of it would not show the theme"

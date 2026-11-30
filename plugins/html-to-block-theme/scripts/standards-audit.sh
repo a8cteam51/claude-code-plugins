@@ -430,6 +430,8 @@ KEPT_COMMENT = re.compile(r'stylelint-(?:disable|enable)|eslint-(?:disable|enabl
 JS_DIRECTIVE = re.compile(r'/\*\s*(?:globals?|exported|eslint|eslint-env)\s|(?:/\*|//)\s*(?:@ts-[a-z]|webpack[A-Z]\w*\s*:)')
 # A Sass file names its charset and loads its modules before its first rule, so its header may follow them.
 OPENS_FILE = re.compile(r'\s*(?:@(?:use|forward|charset|import)\b[^;]*;\s*)*\Z')
+# A script may open with a shebang line and a "use strict" directive before its header.
+OPENS_SCRIPT = re.compile(r'(?:#![^\n]*\n)?\s*(?:([\'"])use strict\1\s*;?\s*)?\Z')
 # A comment, or what holds // or /* and is none: a string, a template literal, an unquoted url( … ), a regular expression where JS can only mean one.
 SOURCE_TOKEN = re.compile(
     r'"[^"\\\n]*(?:\\.[^"\\\n]*)*"'
@@ -541,7 +543,7 @@ def source_comments(text, script):
     found = [(match.start(1), match.group(1)) for match in SOURCE_TOKEN.finditer(text) if match.group(1)]
     lines, number, at, end, run = [], 1, 0, 0, -1
     for start, comment in found:
-        opens = not end and OPENS_FILE.match(text[:start])
+        opens = not end and (OPENS_SCRIPT if script else OPENS_FILE).match(text[:start])
         number += text.count('\n', at, start)
         at, end = start, start + len(comment)
         whole_line = comment.startswith('//') and not text[text.rfind('\n', 0, start) + 1:start].strip()
