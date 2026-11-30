@@ -19,7 +19,12 @@ foreach ( $post_types as $post_type ) {
 }
 
 // A deleted page or a type no longer named would otherwise still be audited; cleared after the type check, so a refused type leaves the last export in place.
-foreach ( glob( $export_dir . '/*-[0-9]*.html' ) ?: array() as $earlier ) {
+foreach ( scandir( $export_dir ) ?: array() as $earlier ) {
+	// Not glob( '*-[0-9]*.html' ): it reads a [ in the site's path as the start of a set, and then finds nothing.
+	if ( ! preg_match( '/^(?!\.).*-[0-9].*\.html\z/s', $earlier ) ) {
+		continue;
+	}
+	$earlier = $export_dir . '/' . $earlier;
 	if ( is_file( $earlier ) && ! unlink( $earlier ) ) {
 		echo 'H2BT_EXPORT_FAIL reason=clear-failed file=' . $earlier . "\n";
 		exit;

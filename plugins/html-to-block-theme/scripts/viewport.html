@@ -62,7 +62,8 @@
  *   h2bt.pages()                   each pane's width, document height and sideways overflow,
  *                                  with the elements that reach past the edge, and cut: the
  *                                  text and controls an ancestor that hides its sideways
- *                                  overflow cuts off, as a count and the first eight
+ *                                  overflow cuts off, and the text a block that hides its
+ *                                  own cuts off, as a count and the first eight
  *   h2bt.texts( index[, root[, hidden]] )
  *                                  the visible text of one pane, grouped by nearest block;
  *                                  text clipped to a 1px box (screen-reader-only) is left out
@@ -360,32 +361,7 @@
 			};
 			const range = doc.createRange();
 			const cut = [];
-			all.forEach( ( element ) => {
-				const style = styleOf( element );
-				const own = [ ...element.childNodes ].filter( ( node ) => node.nodeType === 3 && node.nodeValue.trim() );
-				const control = element.matches( 'a[href], button, input, select, textarea' );
-				// An SVG hides its overflow by default, and its text is part of a drawing.
-				if ( ( ! control && ! own.length ) || style.visibility !== 'visible' || ! ( element instanceof win.HTMLElement ) ) {
-					return;
-				}
-				// Text is measured by its ink, which runs past its block's box unless that box hides it.
-				const rects = ( control || style.overflowX !== 'visible'
-					? [ element.getBoundingClientRect() ]
-					: own.flatMap( ( node ) => {
-						range.selectNodeContents( node );
-						return [ ...range.getClientRects() ];
-					} ) ).filter( ( rect ) => rect.width > 0 && rect.height > 0 );
-				const clipper = rects.length ? clipperOf( element ) : null;
-				// Inline text sits on its block's line, where text-overflow truncates it on purpose.
-				let line = element;
-				while ( clipper && line !== clipper && styleOf( line ).display === 'inline' ) {
-					line = line.parentElement;
-				}
-				const truncated = line === clipper && styleOf( clipper ).textOverflow !== 'clip';
-				// A box of 1px is screen-reader-only text.
-				if ( ! clipper || clipper.clientWidth <= 1 || truncated ) {
-					return;
-				}
+			const measure = ( element, rects, clipper ) => {
 				const left = Math.min( ...rects.map( ( rect ) => rect.left ) );
 				const right = Math.max( ...rects.map( ( rect ) => rect.right ) );
 				const edge = clipper.getBoundingClientRect().left + clipper.clientLeft;
@@ -398,6 +374,41 @@
 				if ( px > 0.5 ) {
 					cut.push( { el: describe( element ), px: Math.round( px * 100 ) / 100, in: describe( clipper ) } );
 				}
+			};
+			all.forEach( ( element ) => {
+				const style = styleOf( element );
+				const own = [ ...element.childNodes ].filter( ( node ) => node.nodeType === 3 && node.nodeValue.trim() );
+				const control = element.matches( 'a[href], button, input, select, textarea' );
+				// An SVG hides its overflow by default, and its text is part of a drawing.
+				if ( ( ! control && ! own.length ) || style.visibility !== 'visible' || ! ( element instanceof win.HTMLElement ) ) {
+					return;
+				}
+				const drawn = ( rect ) => rect.width > 0 && rect.height > 0;
+				const ink = () => own.flatMap( ( node ) => {
+					range.selectNodeContents( node );
+					return [ ...range.getClientRects() ];
+				} ).filter( drawn );
+				// A block that hides its own overflow cuts its own text; a text-overflow other than clip truncates it on purpose.
+				if ( own.length && [ 'hidden', 'clip' ].includes( style.overflowX ) && style.textOverflow === 'clip' && element.clientWidth > 1 ) {
+					const inked = ink();
+					if ( inked.length ) {
+						measure( element, inked, element );
+					}
+				}
+				// Text is measured by its ink, which runs past its block's box unless that box hides it.
+				const rects = control || style.overflowX !== 'visible' ? [ element.getBoundingClientRect() ].filter( drawn ) : ink();
+				const clipper = rects.length ? clipperOf( element ) : null;
+				// Inline text sits on its block's line, where text-overflow truncates it on purpose.
+				let line = element;
+				while ( clipper && line !== clipper && styleOf( line ).display === 'inline' ) {
+					line = line.parentElement;
+				}
+				const truncated = line === clipper && styleOf( clipper ).textOverflow !== 'clip';
+				// A box of 1px is screen-reader-only text.
+				if ( ! clipper || clipper.clientWidth <= 1 || truncated ) {
+					return;
+				}
+				measure( element, rects, clipper );
 			} );
 			out.cut = { count: cut.length, first: cut.slice( 0, 8 ) };
 			return out;
@@ -447,7 +458,7 @@
 				.map( ( target ) => target.textContent )
 				.join( ' ' );
 			const has = ( text ) => !! ( text && text.trim() );
-			const inScope = ( selector ) => [ ...root.querySelectorAll( selector ) ].filter( ( element ) => ! element.closest( 'template' ) );
+			const inScope = ( selector ) => [ ...root.querySelectorAll( selector ) ];
 
 			const byId = new Map();
 			inScope( '[id]' ).forEach( ( element ) => {
@@ -650,7 +661,7 @@
 			let node;
 			while ( ( node = walker.nextNode() ) ) {
 				const element = node.parentElement;
-				if ( ! ( element instanceof win.HTMLElement ) || scored.has( element ) || ! node.nodeValue.trim() || element.closest( 'script, style, noscript, template' ) ) {
+				if ( ! ( element instanceof win.HTMLElement ) || scored.has( element ) || ! node.nodeValue.trim() || element.closest( 'script, style, noscript' ) ) {
 					continue;
 				}
 				range.selectNodeContents( node );
