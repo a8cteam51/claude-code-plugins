@@ -9,10 +9,9 @@ From one project followed from its first run to its last change: a live page-bui
 - the scripts: the audit on planted themes and on a built theme with its exported content; the export with a custom post type, and with a type the site does not register; `--open-disclosures` in Chrome, on a static page made from core's rendered accordion markup and a group of `details` elements that share a name; the harness in Chrome, same-origin and through the relay.
 
 Not checked:
-- `parity-check.sh --open-disclosures` and `h2bt.domFacts()` on a page WordPress served, and tab panels as WordPress renders them;
 - the switch on a live site, the image CDN, parity on a hosted site and the shared-environment rules a second time: they rest on the project's records, of one site, one page builder and one old theme;
-- the editor emptying a locked block, the bindings label and the three layout faults, in a browser, a second time;
-- a synced form in a part, and `--user` or a host's WP-CLI for the save filters;
+- the editor emptying a locked block, the bindings label and the third layout fault, in a browser, a second time;
+- a synced form in a part, and a host's WP-CLI for the save filters;
 - any of it in Safari or Firefox. The model evals were not run, and no probe covers the new passages.
 
 ### Added

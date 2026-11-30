@@ -148,7 +148,7 @@ await h2bt.sink( 'about-1440-text', result );
 
 Each of these can require a markup change, so they belong before the last validator call, not after it:
 
-- **Sideways overflow at the narrowest width:** `h2bt.pages()` lists the elements whose right edge passes the viewport, not just a number. Fixing overflow has two follow-ons to report: with site-wide scrollbar styling every scrolling block grows by the scrollbar's height, and once a wide block is contained an unbreakable word may still widen a phone page.
+- **Sideways overflow at the narrowest width:** `h2bt.pages()` lists the elements whose right edge passes the viewport, not just a number. A word that cannot break is not an element, so the list is then empty. Fixing overflow has two follow-ons to report: with site-wide scrollbar styling every scrolling block grows by the scrollbar's height, and once a wide block is contained an unbreakable word may still widen a phone page.
 - **Seams:** look at every join between two dark full-width blocks over a light page at a fractional stage scale (`&scale=0.83`). A light hairline means the 1px overlap is missing (`mapping-guide.md` § Layout traps).
 - **Loading state:** an image that points at a theme file reserves no space. To measure what moves while one loads, point a clone of the image at a loopback port that accepts connections and never answers.
 - **The first screen's largest image:** read its `loading` attribute (`standards.md`).
