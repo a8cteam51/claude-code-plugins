@@ -892,7 +892,7 @@ if layout == 'template':
                 comment_review += len(lines)
 
 if not any(os.path.isfile(os.path.join(theme_dir, 'screenshot.' + extension)) for extension in SCREENSHOTS):
-    print('  REVIEW      the theme has no screenshot.png — its tile under Appearance > Themes is blank; save the built home view at 1200 by 900 as screenshot.png in the theme\'s root')
+    print('  REVIEW      the theme has no screenshot.png — its tile under Appearance > Themes is blank; make it with theme-screenshot.sh (the first 1200 by 900 of the home page)')
     screenshot_review = 1
 
 if class_hooks == 0:
