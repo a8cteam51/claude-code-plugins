@@ -363,7 +363,7 @@
 				.map( ( target ) => target.textContent )
 				.join( ' ' );
 			const has = ( text ) => !! ( text && text.trim() );
-			const inScope = ( selector ) => [ ...root.querySelectorAll( selector ) ].filter( ( element ) => ! element.closest( 'template' ) );
+			const inScope = ( selector ) => [ ...root.querySelectorAll( selector ) ];
 
 			const byId = new Map();
 			inScope( '[id]' ).forEach( ( element ) => {
