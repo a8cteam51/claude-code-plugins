@@ -143,12 +143,13 @@ and redo it when the rules arrive.
      stylesheet serves, so the faces are the same ones the homepage
      rendered with.
    - Add an `@font-face` rule per file at the top of `site.css`, with the
-     same `font-family`, `font-style`, `font-display` and `unicode-range` the
-     CDN stylesheet declared. Fetch that stylesheet with a current browser
-     User-Agent, or the CDN serves other formats. When it serves one variable
-     file for several weights (the same URL under `font-weight: 340` and
-     `480`), write one rule for the file with the weight range
-     (`font-weight: 340 480`) rather than one per weight.
+     same `font-family`, `font-weight`, `font-style`, `font-display` and
+     `unicode-range` the CDN stylesheet declared. Fetch that stylesheet with
+     a current browser User-Agent, or the CDN serves other formats. The one
+     exception to copying the declared weight: when the CDN serves one
+     variable file for several weights (the same URL under
+     `font-weight: 340` and `480`), write one rule for the file with the
+     weight range (`font-weight: 340 480`) rather than one per weight.
    - Remove the CDN `<link>`s, `preconnect`s and `@import`s from
      `home.html`.
    - If DESIGN.md names the CDN as the fonts' source, change it to the
