@@ -4,16 +4,17 @@
 
 A run, and a later change, end with kosh's accessibility and functional passes on the local site when kosh is installed, and ask for it when it is not. [kosh](https://github.com/a8cteam51/kosh) is the team's QA plugin, from a marketplace of its own. On the two most recent builds it was run by hand, four days before one launch and ten days after the other's run, and what it found was fixed late (27 and 31 findings on one build, 26 items on the other, as those projects record them: not recounted here). A review of this plugin had left the step out for three reasons, and the release answers each:
 - **kosh is another marketplace's plugin.** So nothing depends on it. The skills tell whether it is there, ask the user once when it is not, wait for the answer and go on without it on a no. They never install it.
-- **It was untried on a local Studio site.** kosh documents a `local` setting and reads a `localhost` address as one, and its browser was tried here on a Studio site (below). A whole pass was not.
+- **It was untried on a local Studio site.** kosh documents a `local` setting and reads a `localhost` address as one, and a whole `kosh:a11y` pass was run here on a Studio site at its `localhost` address (below). The functional pass was not.
 - **It is heavy in a run nobody watches.** It is asked about before the analysis, where a restart costs nothing, and its browser is tried before the blueprint is approved. The passes come after the plugin's own gates, with the harness out of the site, and run once. A pass that cannot run is a line in the report, not a failed run.
 
 Checked for this release, with kosh 1.4.0, Claude Code 2.1.333 and Studio 2.1.1:
 - `scripts/kosh-status.sh`, under `/bin/bash` 3.2.57: on a machine with kosh installed and enabled, and on saved lists for a kosh that is absent, disabled, listed in two scopes, preceded by a notice (one with a bracket in it, one with a bracketed number), followed by text, and for a list that is not JSON; its usage errors, and a `PATH` without the `claude` CLI;
 - kosh's browser on a local Studio site at `http://localhost:<port>/`: the page loaded logged out with no admin bar, kosh's collector was there, and its gate check read the site as not gated. On a Studio site whose PHP failed, which answered `200` with a fatal error as its page, the same check read clear too: the guide has the run confirm the page first;
+- a whole `kosh:a11y` pass on a local Studio site at `http://localhost:<port>/`, to kosh's HTML report: six pages at desktop width and one at phone width, with its keyboard tests, and nothing written to the site. Its report script moves the pass's JSON to `kosh-reports/data/archive/`, and the guide's copy step follows that. The site lacked some of its media, so text over an image could not be judged there;
 - in kosh's README, `docs/getting-started.md` and its two skills: the install command, the `local` argument, where results are written, and when its browser tools ask.
 
 Not checked:
-- a whole `kosh:a11y` or `kosh:functional-design` pass on a local Studio site, and what the functional pass leaves there;
+- a whole `kosh:functional-design` pass on a local Studio site, and what it leaves there;
 - the passes started by the orchestrator at the end of a run: whether kosh's browser tools then run unasked for the whole pass, and the size of two passes in a context that already holds a run;
 - the question, the install and the restart, and a run resumed after them;
 - the closing step of `change-built-theme`;

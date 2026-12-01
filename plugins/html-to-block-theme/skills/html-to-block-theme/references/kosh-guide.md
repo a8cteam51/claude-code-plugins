@@ -54,13 +54,16 @@ A pass that stops on a permission prompt hours into a run stops the run, so what
 
 On the local site, at its `localhost` address (`run.json` `site.url`), as a `local` site. A run does not test a hosted site: that is not the run's site, and a gated one stops kosh for a login nobody is there to give.
 
+Tried with kosh 1.4.0 on a Studio 2.1.1 site: `kosh:a11y` ran to its report at `http://localhost:<port>/`, over six pages at desktop width and one at phone width, and wrote nothing to the site. `kosh:functional-design` was not tried on a local site.
+
 1. **Make sure the site shows the build.** A page that answers `200` is not proof: a Studio site whose PHP failed answered `200` with a fatal error as its whole page, and kosh's gate check read it as clear. In a run the comparisons of Phase 4, step 1 have just shown every view. Where the site was restarted since, load the front page first.
 2. **Take the harness out of the site:** `bash "<plugin-root>/scripts/serve-html.sh" --stop --site-path "<site-path>"`. kosh does not use it, and if a pass waits on a prompt, the site is not left with it. `--ensure` brings it back for a fix.
 3. **Run `kosh:a11y`, then `kosh:functional-design`,** each as the skill it is, with the arguments `<site-url>/ local`. One after the other and never together: they share one browser and one site. No builder runs meanwhile.
    - Run them yourself, not in a subagent: kosh's browser tools are refused to a background agent unless the user's option above is on.
+   - A pass is long: the one that was tried took some sixty browser calls and about seven minutes, with kosh's whole skill in context. The run's state is on disk before it starts (`SKILL.md` § The run's state is on disk), and each pass's result is copied before the next begins.
    - Each pass follows kosh's own procedure to its end, its report script included. This guide says when a pass runs and what becomes of its result. How the test goes is kosh's.
    - The functional pass acts as a visitor and may send a form. Look for what it left on the site (a form response) and record it under `changed` in `run.json`.
-4. **Keep the result with the run.** Each pass writes its JSON to `kosh-reports/data/` (`qa-report-accessibility.json`, `qa-report-functional.json`) and an HTML report to `kosh-reports/`. Copy the two JSON files to `<site-path>/.h2bt/kosh/` as soon as each pass ends, and note the paths of the HTML reports the passes print: the next pass on any site overwrites the JSON, and the report is written from the copies, not from memory of the pass.
+4. **Keep the result with the run.** A pass writes its findings to `kosh-reports/data/qa-report-<type>.json`. Its report script then writes the HTML report to `kosh-reports/` and moves that JSON to `kosh-reports/data/archive/`, under the report's name: the script's last lines print both paths, and the first file is gone (seen with kosh 1.4.0). Copy the archived JSON of each pass to `<site-path>/.h2bt/kosh/` as soon as the pass ends, and note the path of its HTML report: the report is written from the copies, not from memory of the pass.
 
 **A pass that cannot run is not a failed run.** The skills are gone from the session, kosh's browser does not connect, `__kosh` is missing, the pass stops halfway: set `kosh` to `skip` with the reason, keep what a finished pass wrote, and go on. The report says which pass ran.
 
@@ -75,10 +78,11 @@ A kosh issue is where a check starts. kosh reads the site without the design, th
 | the live original, which has it too | The "found, not changed" list (`live-site-guide.md` § Defects of the original). |
 | content still to come: placeholder copy, an image, a link to `#` | Named with the blueprint's content status. |
 | a plugin's own markup | Named, with the plugin. A rule for it follows `block-styles-guide.md` § Selectors that surprise. |
-| the local site: no HTTPS, a plugin that is not connected, no SEO or sharing metadata yet | Left for the hosted pass (below). |
+| the local site: no HTTPS, a plugin that is not connected, no SEO or sharing metadata yet, an image whose file the site does not hold | Left for the hosted pass (below). |
 
 - **A fix follows this plugin's rules, not kosh's wording.** A suggestion that would add custom CSS goes up the escalation ladder like any other (`mapping-guide.md` § The escalation ladder), and no fix loosens a rule of `standards.md`.
 - **A fix is checked as any change to a built view is:** the view compared again, each view a shared file touches set to `recheck`, the audit run again.
+- **A local site that lacks some of its media cannot answer for what sits on an image.** On a local copy of a site, up to ten images a page did not load: text over a cover could not be judged for contrast, nor an empty `alt` against its picture. Name the pages, and leave those checks to the hosted pass.
 - **kosh is not run a second time.** The report says which issues were fixed after the pass and were not read by kosh again.
 - **Where kosh and the plugin's own checks disagree** (a contrast pair, a target size, a heading), both measured the page: read it again there, and report both numbers.
 
