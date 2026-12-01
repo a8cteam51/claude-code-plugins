@@ -49,7 +49,7 @@ import sys
 raw = sys.stdin.read()
 decoder = json.JSONDecoder()
 plugins = None
-# The CLI can print notices around the list, so the list is the first array of objects.
+# The CLI can print notices around the list: it is the first array of objects that is not empty.
 for start, char in enumerate(raw):
     if char != "[":
         continue
@@ -59,7 +59,8 @@ for start, char in enumerate(raw):
         continue
     if isinstance(value, list) and all(isinstance(item, dict) for item in value):
         plugins = value
-        break
+        if value:
+            break
 if not isinstance(plugins, list):
     print("H2BT_KOSH_FAIL reason=not-json")
     sys.exit(1)
