@@ -8,7 +8,7 @@ A run, and a later change, end with kosh's accessibility and functional passes o
 - **It is heavy in a run nobody watches.** It is asked about before the analysis, where a restart costs nothing, and its browser is tried before the blueprint is approved. The passes come after the plugin's own gates, with the harness out of the site, and run once. A pass that cannot run is a line in the report, not a failed run.
 
 Checked for this release, with kosh 1.4.0, Claude Code 2.1.333 and Studio 2.1.1:
-- `scripts/kosh-status.sh`, under `/bin/bash` 3.2.57: on a machine with kosh installed and enabled, and on saved lists for a kosh that is absent, disabled, listed in two scopes, preceded by a notice, and for a list that is not JSON; its usage errors, and a `PATH` without the `claude` CLI;
+- `scripts/kosh-status.sh`, under `/bin/bash` 3.2.57: on a machine with kosh installed and enabled, and on saved lists for a kosh that is absent, disabled, listed in two scopes, preceded by a notice (one with a bracket in it, one with a bracketed number), followed by text, and for a list that is not JSON; its usage errors, and a `PATH` without the `claude` CLI;
 - kosh's browser on a local Studio site at `http://localhost:<port>/`: the page loaded logged out with no admin bar, kosh's collector was there, and its gate check read the site as not gated. On a Studio site whose PHP failed, which answered `200` with a fatal error as its page, the same check read clear too: the guide has the run confirm the page first;
 - in kosh's README, `docs/getting-started.md` and its two skills: the install command, the `local` argument, where results are written, and when its browser tools ask.
 

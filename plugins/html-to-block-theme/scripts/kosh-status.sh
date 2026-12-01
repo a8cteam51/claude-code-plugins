@@ -47,13 +47,19 @@ import json
 import sys
 
 raw = sys.stdin.read()
+decoder = json.JSONDecoder()
 plugins = None
-for text in (raw, raw[raw.find("["):] if "[" in raw else ""):
+# The CLI can print notices around the list, so the list is the first array of objects.
+for start, char in enumerate(raw):
+    if char != "[":
+        continue
     try:
-        plugins = json.loads(text)
-        break
+        value, _ = decoder.raw_decode(raw, start)
     except ValueError:
         continue
+    if isinstance(value, list) and all(isinstance(item, dict) for item in value):
+        plugins = value
+        break
 if not isinstance(plugins, list):
     print("H2BT_KOSH_FAIL reason=not-json")
     sys.exit(1)

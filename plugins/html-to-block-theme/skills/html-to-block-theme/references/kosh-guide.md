@@ -24,7 +24,8 @@ Two signals, and the first decides.
 | The session lists both skills | The script says | So | Do |
 |---|---|---|---|
 | yes | anything | kosh can be run | Record it, with the `version` when the script gives one. A kosh loaded from a folder (`--plugin-dir`) may not be in the list, and still runs. |
-| no | `absent`, or it failed | kosh is not installed | Ask (below). |
+| no | `absent` | kosh is not installed | Ask (below). |
+| no | `H2BT_KOSH_FAIL` | the list could not be read, so nothing says whether kosh is installed | Say so, with the reason, and ask the user which it is. Installed: they enable it if it is off, and restart Claude Code. Not installed: ask (below). |
 | no | `disabled` | it is installed and switched off | Ask the user to enable it (`claude plugin enable <id>`, or `/plugin`) and to restart Claude Code. |
 | no | `enabled` | it was installed or enabled after this session started | Ask the user to restart Claude Code. |
 
