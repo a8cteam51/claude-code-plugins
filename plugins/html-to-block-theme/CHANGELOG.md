@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.14.0] - 2026-12-01
+
+A run, and a later change, end with kosh's accessibility and functional passes on the local site when kosh is installed, and ask for it when it is not. [kosh](https://github.com/a8cteam51/kosh) is the team's QA plugin, from a marketplace of its own. On the two most recent builds it was run by hand, four days before one launch and ten days after the other's run, and what it found was fixed late (27 and 31 findings on one build, 26 items on the other, as those projects record them: not recounted here). A review of this plugin had left the step out for three reasons, and the release answers each:
+- **kosh is another marketplace's plugin.** So nothing depends on it. The skills tell whether it is there, ask the user once when it is not, wait for the answer and go on without it on a no. They never install it.
+- **It was untried on a local Studio site.** kosh documents a `local` setting and reads a `localhost` address as one, and its browser was tried here on a Studio site (below). A whole pass was not.
+- **It is heavy in a run nobody watches.** It is asked about before the analysis, where a restart costs nothing, and its browser is tried before the blueprint is approved. The passes come after the plugin's own gates, with the harness out of the site, and run once. A pass that cannot run is a line in the report, not a failed run.
+
+Checked for this release, with kosh 1.4.0, Claude Code 2.1.333 and Studio 2.1.1:
+- `scripts/kosh-status.sh`, under `/bin/bash` 3.2.57: on a machine with kosh installed and enabled, and on saved lists for a kosh that is absent, disabled, listed in two scopes, preceded by a notice, and for a list that is not JSON; its usage errors, and a `PATH` without the `claude` CLI;
+- kosh's browser on a local Studio site at `http://localhost:<port>/`: the page loaded logged out with no admin bar, kosh's collector was there, and its gate check read the site as not gated. On a Studio site whose PHP failed, which answered `200` with a fatal error as its page, the same check read clear too: the guide has the run confirm the page first;
+- in kosh's README, `docs/getting-started.md` and its two skills: the install command, the `local` argument, where results are written, and when its browser tools ask.
+
+Not checked:
+- a whole `kosh:a11y` or `kosh:functional-design` pass on a local Studio site, and what the functional pass leaves there;
+- the passes started by the orchestrator at the end of a run: whether kosh's browser tools then run unasked for the whole pass, and the size of two passes in a context that already holds a run;
+- the question, the install and the restart, and a run resumed after them;
+- the closing step of `change-built-theme`;
+- `kosh-status.sh` against a kosh that is really disabled or loaded with `--plugin-dir`, and on another Claude Code version. The model evals were not run, and no probe or tool fact covers the new passages.
+
+### Added
+- **kosh's two passes close a run** (`references/kosh-guide.md`, new; `SKILL.md` Preconditions step 12, Phase 1 steps 7 and 8, Phase 4 step 5, § Report; the README).
+  - **Asked for at the start.** Preconditions step 12 tells whether kosh is there. When it is not, the run asks whether to install it, gives kosh's install command, and waits. A no, or a run told to go on without check-ins, is `kosh: skip` in `run.json`, and the run goes on. Steps 1 to 11 still gate; step 12 does not.
+  - **Tried while the user is there.** Phase 1, step 7 opens the site in kosh's browser and writes a file where kosh keeps its results. The blueprint summary says whether the run ends with the passes.
+  - **Run after the plugin's own gates.** Phase 4, step 5 stops the design server, runs `kosh:a11y` and then `kosh:functional-design` on the site's `localhost` address as a `local` site, and copies each pass's JSON to `<site-path>/.h2bt/kosh/`. Every issue is sorted by where it comes from: the theme (fixed), the design, the live original, content still to come, a plugin, or the local site. kosh is not run a second time.
+  - **In the report:** what each pass visited and found, what became of each `critical` and `high` issue, which were fixed after the pass, and the commands for the hosted site's own passes, which stay the user's step after the first deploy. When kosh did not run, the report says so and why.
+- **The same check closes a later change** (`change-built-theme`, *Before calling it done*, step 6): the ask waits, since the user is there; only an issue on what the change touched is the change's; and a pass that did not visit a changed view is said in the pull request.
+- **`scripts/kosh-status.sh`** reads `claude plugin list --json` for a plugin named `kosh`, from any marketplace, and ends `H2BT_KOSH status=<enabled|disabled> id=<id> version=<version>`, `H2BT_KOSH status=absent` or `H2BT_KOSH_FAIL reason=<why>`. It says why kosh is not in a session. Whether it is in one is read from the session's own skill list: a plugin installed after a session started is in the CLI's list and not in that session.
+
+### Changed
+- **Phase 4's later steps move down one** (`SKILL.md`): recording lessons is step 6 and the clean-up and report step 7, and the three passages that name them follow. `change-built-theme`'s closing steps do the same: recording what the change taught is step 7.
+- **`run.json`** gains `kosh`, and `<site-path>/.h2bt/kosh/` is one of the run's records, archived with the rest when a new run starts.
+
 ## [0.13.0] - 2026-11-28
 
 From three builds: two design-to-theme builds, one of them a store, and one site on an older scaffold, with a design review and automated QA passes of the store build. Each finding was checked against the current files before it was ported, and each platform claim was read again in what is installed: WordPress 7.1.5 (local sites on 7.1.4 and 7.1.5), WooCommerce 11.3.1, Jetpack Forms 16.3.1 and 16.4, Studio 2.1.1, WP-CLI 2.12.0 and Composer 2.9.2. Each passage says what it was read or seen in. Checked again for this release:

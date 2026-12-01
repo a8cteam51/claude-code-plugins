@@ -48,6 +48,7 @@ On Claude Code 2.1.275 or later, one step: `/plugin install html-to-block-theme 
   ```
 
   The skill uses its block validator (`validate_blocks`) and `scaffold_theme`.
+- **kosh**, optional: the team's QA plugin, from its own marketplace (`/plugin install kosh --marketplace a8cteam51/kosh`). With it, a run and a later change end with its accessibility and functional passes on the local site. Without it, the skill asks once whether you want to install it, waits for your answer, and goes on without it on a no. It never installs it for you (`references/kosh-guide.md`).
 
 Browser checks use the Claude in Chrome extension's MCP tools (`mcp__claude-in-chrome__*`) directly — the plugin no longer bundles a browser MCP server.
 
@@ -59,11 +60,12 @@ Point the skill at the directory of design files and (optionally) the target Stu
 
 The skill then:
 
-1. Verifies preconditions (the model, the Studio CLI, the tools, the site) and decides which theme it builds into. If the site holds an interrupted run, it resumes that.
+1. Verifies preconditions (the model, the Studio CLI, the tools, the site) and decides which theme it builds into. If the site holds an interrupted run, it resumes that. It asks about kosh here when it is not installed, since installing takes a restart.
 2. Writes a blueprint to `<site-path>/.h2bt/blueprint.md` and surfaces it for review. The summary names what the run will change: the site, the theme, pages it will overwrite, plugins it will install. This is the one check-in: once you approve it, the run goes on to the report without waiting for you, and anything that needs your approval (a push, a pull request, a block proposal) is listed there. Before it asks, it tries everything the unattended part needs, so that a permission prompt reaches you while you are there.
 3. Builds the `theme.json` foundation and the block styles, and installs or builds the blocks the blueprint calls for.
 4. Builds each view, the shared header and footer first, validates the block markup, and refines it against the original in Chrome.
-5. Reports per-file fidelity, residual drift, custom CSS used (and why), and every block beyond core with its source (and why).
+5. Runs kosh's accessibility and functional passes on the local site, when kosh is installed, and fixes or names what they find.
+6. Reports per-file fidelity, residual drift, custom CSS used (and why), every block beyond core with its source (and why), and what kosh found. The hosted site's own kosh passes stay your step, after the first deploy.
 
 ## Inputs
 
