@@ -160,34 +160,44 @@ Detection lists what generation left behind. **The examples are there to show ho
 
 ```bash
 bash "<plugin-root>/scripts/parity-check.sh" --repo <repo> --base-url <site-url> \
-  --paths "/,/about/,/contact/" --mode baseline [--local-storage <popup-key>=1]
+  --paths "/,/about/,/contact/" --mode baseline [--local-storage <popup-key>=1] [--open-disclosures]
 # … change code, rebuild …
 bash "<plugin-root>/scripts/parity-check.sh" --repo <repo> --base-url <site-url> \
-  --paths "/,/about/,/contact/" --mode compare [--local-storage <popup-key>=1]
+  --paths "/,/about/,/contact/" --mode compare [--local-storage <popup-key>=1] [--open-disclosures]
 ```
 
 **When to take a baseline:** before porting a theme, before running any formatter or auto-fixer, and before refactoring Sass.
 - **How it captures:** full-page shots at 1440 and 390, with reduced motion, CSS animations disabled, lazy images scrolled into loading, and popups suppressed through `localStorage`.
-- **Why a zero tolerance is safe:** two captures of an unchanged site are pixel-identical, so `compare` fails on any difference: no differing pixel is allowed, and no colour tolerance either.
+- **Why a zero tolerance is safe:** two captures of an unchanged local site are pixel-identical, so `compare` fails on any difference: no differing pixel is allowed, and no colour tolerance either.
 - **`compare` never writes a baseline.** A path or width with no baseline ends `H2BT_PARITY_FAIL … reason=no-baseline` and names what is missing. Take the baseline on the unchanged site first. Two paths that are one page (`/about` and `/about/`) are refused in one run.
 - **Screenshot names carry a short hash of the path,** so that `/` and `/home/` are different files. A baseline taken with an earlier version of the script has other names and has to be taken again.
 - **What it runs on:** the repository's own `@playwright/test` with local Chrome, writing to the git-ignored `tests/.cache/h2bt-parity/`.
 - **Where to run it:** against the Studio site, because wp-env has no content.
+- **Exactness holds on the local site only.** On a hosted site an image CDN that encodes an image again, or a lazy image unpainted in one take, makes two captures of an unchanged page differ. There, run `compare` straight after `baseline`, before anything changes, and trust only a shot that passes. The script adds no cache-busting parameter and records neither the HTTP status nor an admin bar: check by hand that each shot was taken logged out. Seen on one hosted test site.
+- **A page that prints a random selection never matches itself,** flag or no flag: WooCommerce's related products change on every load. Leave such a page out of `--paths`.
+- **A full-page shot shows every disclosure closed,** so nothing inside a `details` element, an accordion item or a tab panel is compared. For a change to content, or to a block that collapses content, pass `--open-disclosures` to `baseline` and `compare` alike: it opens each one in `main`, waits for the images inside and keeps those shots apart as `<name>-open.png`. Its `H2BT_PARITY_OK` line adds `opened=<n>`; `0` means the page has no disclosure the script knows, such as a page builder's own accordion. Tried in Chrome on a static page of core's rendered accordion markup, not on a page WordPress served.
+- **A text comparison proves the words and their order, not the size they render at** (§ A change that is meant to move pixels). For a change that rewrites headings, record each heading in `main`, hidden or not, as its tag, its text and the computed font size and weight of that text, before and after, and compare the two records.
+
+## A change that is meant to move pixels
+
+Parity proves that nothing moved. A change to the template or the content of many posts that is meant to change how they look is compared by what each page says: per address, logged out and past the cache, the status, the text of `main`, its image sources, its links with their targets, its headings and the `loading` of the first large image, before and after. The plugin has no script for it. From one project, which compared two environments this way.
+
+- **Trust a baseline only when two sweeps of the unchanged site are equal.** They are not at first: nonces, asset versions, generated ids and a form's token differ per request. Add a normalisation only for what differs between those two, each with its reason.
+- **Write down the differences the change may make before making it, and still read each one once.** A blanket allowance hid real defects that sat in the diff.
+- **Compare addresses as printed as well as with the site's origin taken off.** A comparison that strips the origin cannot see a relative path turn absolute, or a scheme change (`content-changes-guide.md` § The script).
+- **Posts a logged-out request cannot reach** (drafts, private) are rendered in process through the template the loader resolves. Reset the content media count and the high-priority flag between posts (`wp_increase_content_media_count()`, `wp_high_priority_element_flag()`): core keeps both for the whole process, so a later post's first image otherwise prints `loading="lazy"` and no `fetchpriority`. The reason was read in WordPress 7.1.4's `media.php`.
+- **List what a page sweep does not reach** (feeds, calendar exports, search results, the social image, structured data), each with how it was checked or that it was not.
+- **Two things neither a sweep nor a shot shows** are in § Visual parity guard: what sits inside a closed disclosure, and the size a heading renders at.
 
 ## Content and dependencies
 
-- **Content isn't in the repository.** Page content, media and menus live in the Studio database. Deploying ships code only, and moving content to the host is the user's step. Never write to production; the repository's `AGENTS.md` treats production as read-only.
-  - **Stored content names its environment.** Image blocks hold attachment ids and the local site's URLs. A full push to a fresh environment keeps them; merging pages into an existing database needs an id and URL remap. Say in the report which the project needs, and keep each page's source (`.h2bt/pages/*.html`) and the media manifest as the record a migration starts from.
-- **A later change to a page's content** is a WP-CLI `eval-file` script that changes only what it must. `write-page.sh` writes the whole page, so it overwrites whatever an editor changed since. The script:
-  - replaces exact strings, each with the number of matches it expects;
-  - refuses a page whose counts differ, and changes nothing on it;
-  - does nothing on a second run;
-  - saves a revision and calls `kses_remove_filters()` before it writes;
-  - has a dry-run mode, run on the dev site first. It never runs on production.
-
-  A dry run on a dev site matched every expected replacement before the change was applied.
+- **Content isn't in the repository.** Page content, media and menus live in the Studio database. Deploying ships code only, and moving content to the host is the user's step (`live-site-guide.md` § The switch on the live site has what a run leaves for it, when the content replaces an old theme's). Never write to production; the repository's `AGENTS.md` treats production as read-only.
+  - **Stored content names its environment.** Image blocks hold attachment ids and the local site's URLs. A full push to a fresh environment keeps them; merging pages into an existing database needs an id and URL remap. Say in the report which the project needs, and keep each page's source (`.h2bt/pages/*.html`) and the media manifest as the record a migration starts from. Whether the live page has changed since it was captured is not read from its modified time (`live-site-guide.md` § Mirror the pages).
+  - **The ids that stored content names** (an attachment, a synced pattern, a form, a term a query filters by) are checked on the target before the content moves (`live-site-guide.md` § When the build site is a clone of production). A theme file names no database id (`standards.md` § Block markup conventions): a migration list that covers pages and menus leaves out any post a template names by `ref`.
+  - **The migration's record has to leave the machine.** `<site-path>/.h2bt/` is outside the repository, so a second machine has the theme and none of it. When the run ends, copy what a migration needs into one directory, and say in the report where that pack is and how it reaches whoever migrates: each page's source with its id, slug and template; the media manifest; the content of every post the run made (a navigation, a form); every list of posts it trashed or changed outside pages, attachment alt texts included; and every script it ran against a shared environment, one run only once included. One migration was prepared on a second machine, and a page writer, a template script and a clean-up list were written again the day before it.
+- **A later change to a page's content,** or to any other post's, is a WP-CLI `eval-file` script that changes only what it must, not `write-page.sh`, which writes the whole page over whatever an editor changed since. `content-changes-guide.md` has the script, its proof, and what a change over many posts or on a shared environment adds. A conversion does not need it.
 - **Renaming a block namespace** (for example when porting): update stored content directly, then validate the pages.
-  - Replace `<!-- wp:old/` and `<!-- /wp:old/` with a `$wpdb` string replace across *all* posts, revisions included, in a sentinel-echoing `studio wp eval-file` script. Going through `wp_update_post` runs kses under WP-CLI.
+  - Replace `<!-- wp:old/` and `<!-- /wp:old/` with a `$wpdb` string replace across *all* posts, revisions included, in a sentinel-echoing `studio wp eval-file` script. Do not go through `wp_update_post()` for this, and do not rely on what WP-CLI's save filters do either way: on one Studio site, with no user, the kses content filter was not hooked and other save filters were, core's own that strips a block's CSS among them. With an administrator as `--user`, kses is still not hooked and the one that strips a block's CSS is not hooked either (7.1.5). A host's WP-CLI was not tried.
   - Apply the same rewrite to `.h2bt/pages/*.html`.
   - Rename only block-comment names and prefixed identifiers. Image filenames and outbound URLs that happen to contain the old slug stay as they are.
 - **Plugins the content depends on** (for example Jetpack Forms or a motion plugin) are installed on the host and listed in the README under "Site dependencies". Track one under `plugins/` only if the user decides to, following the template README's tracked-plugin recipe.
