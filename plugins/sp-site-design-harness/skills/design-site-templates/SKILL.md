@@ -226,9 +226,15 @@ breakpoint between them):
   requests; a missing stylesheet renders a plain page that a screenshot can
   mistake for a design choice).
 - No request for a font leaves loopback (Step 3's local fonts).
-- Every relative link in the view resolves to a file in `<out>`.
+- Every relative link in the view resolves to a file in `<out>`, and every
+  fragment link (`#respond`, `#comments`) to an `id` on the same page. A
+  bare `#` is a placeholder, listed under Content status (Output).
 - The accessibility pass in `../create-design/references/polish.md` § 3,
-  with contrast checked numerically for any new color pairing.
+  with contrast checked numerically for any new color pairing. Text faded
+  with `opacity` makes a new pairing: measure it with the opacity applied,
+  on every background it can sit on. The 0.10.0 test's blog index reset the
+  date on its accent tile and left the category beside it at 0.7, about
+  3.5:1.
 - Headings, landmarks and form labels per view-specs § Everywhere.
 
 **Across the set**, before the critic:

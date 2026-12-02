@@ -99,8 +99,10 @@ Link styling in prose must be distinguishable without color alone.
 - State files:
   - `single--no-comments.html`: no list; a heading that invites the first
     comment; the empty form.
-  - `single--comments-closed.html`: the list as in `single.html`, then a
-    short closed notice in place of the form.
+  - `single--comments-closed.html`: the list as in `single.html` but with
+    no reply links, then a short closed notice in place of the form.
+    WordPress shows no reply links once comments are closed, and here they
+    would point at a form that isn't on the page.
 
 ## index.html
 
@@ -117,9 +119,11 @@ Link styling in prose must be distinguishable without color alone.
 - If plot types vary by position (a colour tile every third item, say),
   every item still has the same markup, since a query loop repeats one
   template. Position sets the look through CSS, and reading order must equal
-  DOM order. When a plot type depends on content (a no-image tile), say in
-  the notes what the build does when a post doesn't match: hide the image,
-  or fall back to another plot type.
+  DOM order. A position that changes the background (an accent tile) also
+  resets every faded text element inside it: date, category and excerpt,
+  not just one of them. When a plot type depends on content (a no-image
+  tile), say in the notes what the build does when a post doesn't match:
+  hide the image, or fall back to another plot type.
 
 ## search.html
 
