@@ -33,6 +33,7 @@ The guides are in `${CLAUDE_PLUGIN_ROOT}/skills/html-to-block-theme/references/`
 | a project repository | `project-template-guide.md` |
 | content the database already holds | `content-changes-guide.md` |
 | what the audit enforces and why, comments, text wrapping, accessibility | `standards.md` |
+| the QA passes that close a change | `kosh-guide.md` |
 
 Before writing a block you have not written on this core, read its `block.json` in the site's core, and probe a form you are unsure of with `render-probe.sh` (`mapping-guide.md` § Read the installed core, then probe).
 
@@ -88,6 +89,10 @@ Page content, media and menus live in the database and reach other environments 
    - the theme's `screenshot.png`, when the change alters the first screen of the home page or the theme has none: make it again with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/theme-screenshot.sh" --url "<site-url>/" --theme-dir "<theme-dir>"`, which must end `H2BT_SCREENSHOT_OK`, and look at the file.
 
    The widths and the DOM facts are read in the comparison harness (`visual-refinement.md` § The comparison harness). Serve it with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/serve-html.sh" --ensure --site-path "<site-path>"`, and add `--dir` with the design directory, or with any empty directory, when the site has no `run.json` or the directory it names is not on this machine. With no design to compare with, the changed view's full address is `a`, the only pane, and `b` is left out. The harness frames only loopback addresses, so a site whose custom domain redirects its `localhost` address has the domain switched off in Studio first, by the user (`${CLAUDE_PLUGIN_ROOT}/skills/html-to-block-theme/SKILL.md`, Preconditions step 5). Before the change is called done, `serve-html.sh --stop --site-path "<site-path>"` stops it and removes the harness from the site.
-6. **Record what it taught.** What applies to this site goes in `<site-path>/.h2bt/lessons.md`. What applies to any site built with the plugin goes in `<site-path>/.h2bt/plugin-findings.md`, in the form the html-to-block-theme skill's Phase 4, step 5 gives: what was observed, how it was checked, and which plugin file it changes, naming neither the site nor a design value.
+6. **kosh's two passes,** when the change alters a page a visitor sees. kosh is the team's QA plugin, from its own marketplace, and `kosh-guide.md` says how to tell whether it is there (§ Is kosh there).
+   - **It is not:** ask the user whether to install it, with the guide's command, and wait for the answer (§ Ask, and wait). Never install it yourself. Their no goes in the pull request, with the commands for the dev site.
+   - **It is:** with the harness stopped (step 5), run `kosh:a11y` and then `kosh:functional-design` on the local site (§ Run the passes), and sort every issue (§ What becomes of a finding). An issue on what the change touched is fixed, and steps 1 to 5 are gone through again for the fix, or it is named in the pull request with its page. An issue anywhere else is named there as found and not this change's.
+   - § After a later change has the rest: a pass picks its own pages, so say which changed view it did not visit, and with no Studio site kosh is not run.
+7. **Record what it taught.** What applies to this site goes in `<site-path>/.h2bt/lessons.md`. What applies to any site built with the plugin goes in `<site-path>/.h2bt/plugin-findings.md`, in the form the html-to-block-theme skill's Phase 4, step 6 gives: what was observed, how it was checked, and which plugin file it changes, naming neither the site nor a design value.
 
 Pushing and opening a pull request wait for the user's approval. In a project repository, `project-template-guide.md` § Delivery names the branch the pull request is against and what to read after each push.
