@@ -197,3 +197,4 @@ Two more hold for whatever a plugin prints:
 - One CSS file per block type; no monolithic stylesheet; each file enqueued with `wp_enqueue_block_style()`.
 - Registration, the CSS file, and the enqueue stay in sync: if a block type has a file under `assets/css/blocks/`, `functions.php` must `wp_enqueue_block_style()` it. The standards audit fails when a block CSS file is not enqueued this way.
 - Every line of block CSS is reported as part of the custom-CSS footprint (`scripts/standards-audit.sh` lists each file).
+- A box that holds text takes `min-height`, never `height`: a real label is longer than the design's sample and wraps.

@@ -46,16 +46,18 @@
 #   and each kind has a counter in the last line:
 #     image_review            image blocks in templates and parts that point at a theme file
 #                             and reserve no space (no width and height, no aspectRatio)
-#     id_review               in templates, parts and patterns: a block with a numeric ref
-#                             (a ref of 0 names nothing, and is not listed), and a query
-#                             block or a product collection that names a term, a post or an
-#                             author by id
+#     id_review               in templates, parts and patterns: a block with a numeric ref,
+#                             a query block or a product collection that names a term,
+#                             a post or an author by id, a media block with an id, and an
+#                             attribute named …Id or …Ids that holds a number (a ref or
+#                             such an attribute of 0 names nothing, and is not listed)
 #     link_review             links with no target: href="#" and href="" in either kind of
 #                             quotes, and "url":"#", but not a block whose url is bound,
 #                             which stores "#" in its place
 #     url_review              absolute addresses into wp-content/themes/, with a scheme or
-#                             without one (//host/…), and http:// addresses under
-#                             wp-content/ on a host that is not a local one
+#                             without one (//host/…), http:// addresses under wp-content/
+#                             on a host that is not a local one, and in templates, parts
+#                             and patterns any address under wp-content/uploads/
 #     nav_review              in page content, a navigation block with no ref: one with no
 #                             links of its own, and one whose links are written inline
 #     unfiltered_html_review  a core/html block that holds an iframe or a form, and any block
@@ -64,6 +66,17 @@
 #                             the theme and one for the page content
 #     lock_review             templateLock all or contentOnly on a core type that gives its
 #                             inner blocks a template of its own
+#     cover_review            a cover with text over its image or video and a dimRatio
+#                             under 30
+#     tablet_review           a block whose fixed pixel width @mobile overrides and @tablet
+#                             does not
+#     placeholder_review      outside a script, lines with Lorem ipsum, a [[ that opens no
+#                             array, or a note in square brackets that says insert, tbd,
+#                             to be provided or to be supplied
+#     comment_review          template layout: comments in the Sass and JS sources after
+#                             the one that opens a file; lint, TypeScript and webpack
+#                             directives and translators: comments aside
+#     screenshot_review       a theme with no screenshot file
 #   A theme.json that is missing or does not parse is a failure of its own: checks 6 and 8
 #   cannot read it, and WordPress ignores it.
 #
@@ -100,7 +113,9 @@ carries a comment after its file header.
 Prints a report. Exits 1 on any violation, 0 otherwise. REVIEW lines are for a person to
 decide and never fail it: database ids in theme files, links with no target, absolute theme
 addresses, a navigation in page content that names no post, markup a save can strip,
-vertical flex groups that wrap, and a lock that empties a block in the editor.
+vertical flex groups that wrap, a lock that empties a block in the editor, text over a
+cover's picture, a fixed width the tablet range keeps, placeholder text, comments in Sass
+and JS sources, and a missing screenshot.
 
 --layout auto (default) picks "template" when the theme has assets/sass/style.scss,
 includes/, and .phpcs.xml (an a8csp-project-template theme), else "standalone".
@@ -350,6 +365,7 @@ theme_dir, content_dir, layout = sys.argv[1], sys.argv[2], sys.argv[3]
 reserved = dropped = review = subpixel = unconstrained = invalid = unnamed = 0
 class_hooks = undeclared = css_comments = block_css = 0
 id_review = link_review = url_review = nav_review = unfiltered_review = stack_review = lock_review = 0
+cover_review = tablet_review = placeholder_review = comment_review = screenshot_review = 0
 # So that a page of forty groups does not bury the rest of the report.
 UNNAMED_SHOWN = 8
 COMMENTS_SHOWN = 8
@@ -391,6 +407,40 @@ TEMPLATED = ('accordion-panel',)
 # The product collection's two keys were read in WooCommerce 11.2.1 (ProductCollection\QueryBuilder).
 QUERY_BLOCKS = ('query', 'woocommerce/product-collection')
 QUERY_ID_KEYS = ('taxQuery', 'include', 'exclude', 'parents', 'author', 'woocommerceHandPickedProducts', 'woocommerceAttributes')
+# An instance number, not a row of the database.
+NOT_DATABASE_IDS = ('queryId',)
+# Core blocks whose id is an attachment's (WordPress 7.1.5).
+MEDIA_BLOCKS = ('image', 'cover', 'video', 'audio', 'file')
+UPLOADS_ADDRESS = re.compile(r'wp-content\\?/uploads\\?/', re.I)
+# Text a block's own HTML does not hold: these print it at render, and PHP prints it in a pattern.
+PRINTED_TEXT = ('post-title', 'query-title', 'site-title')
+# Each runs to the end of the text when nothing closes it, so that a file of unclosed ones is read once.
+PHP_TAG = re.compile(r'<\?.*?(?:\?>|\Z)', re.S)
+SCRIPT = re.compile(r'<script\b.*?(?:</script>|\Z)', re.S | re.I)
+HTML_TAG = re.compile(r'<[^>]*(?:>|\Z)')
+# Under this dimRatio the picture, not the overlay, decides the contrast of the text over it. A cover that names none has 100 (WordPress 7.1.5).
+THIN_OVERLAY = 30
+# The widths a block keeps whatever the window's. A contentSize is a max-width, so it is not one.
+TABLET_SIZES = (('layout', 'flexSize'), ('dimensions', 'minWidth'), ('dimensions', 'width'))
+WHOLE_PX = re.compile(r'[1-9]\d*px')
+# A [[ before a number, a quote, a bracket or a variable opens an array of arrays, not a note.
+PLACEHOLDER = re.compile(r'lorem ipsum|\[\[(?!\s*[-\d\'"\[\]{$])|\[[^\[\]\n]*\b(?:to be provided|to be supplied|insert|tbd)\b[^\[\]\n]*\]', re.I)
+KEPT_COMMENT = re.compile(r'stylelint-(?:disable|enable)|eslint-(?:disable|enable)|translators:')
+# In a JS file. ESLint reads global, exported, eslint and eslint-env in a block comment only; TypeScript and webpack read theirs in either kind.
+JS_DIRECTIVE = re.compile(r'/\*\s*(?:globals?|exported|eslint|eslint-env)\s|(?:/\*|//)\s*(?:@ts-[a-z]|webpack[A-Z]\w*\s*:)')
+# A Sass file names its charset and loads its modules before its first rule, so its header may follow them.
+OPENS_FILE = re.compile(r'\s*(?:@(?:use|forward|charset|import)\b[^;]*;\s*)*\Z')
+# A script may open with a shebang line and a "use strict" directive before its header.
+OPENS_SCRIPT = re.compile(r'(?:#![^\n]*\n)?\s*(?:([\'"])use strict\1\s*;?\s*)?\Z')
+# A comment, or what holds // or /* and is none: a string, a template literal, an unquoted url( … ), a regular expression where JS can only mean one.
+SOURCE_TOKEN = re.compile(
+    r'"[^"\\\n]*(?:\\.[^"\\\n]*)*"'
+    r"|'[^'\\\n]*(?:\\.[^'\\\n]*)*'"
+    r'|`[^`\\]*(?:\\.[^`\\]*)*`'
+    r'|\burl\([^)"\'\n]*\)'
+    r'|(?:[(,=:\[!&|?{;>]|\breturn)\s*/(?![*/])[^/\\\n\[]*(?:(?:\\[^\n]|\[(?:[^\]\\\n]|\\[^\n]){0,80}\])[^/\\\n\[]*)*/'
+    r'|(/\*.*?\*/|(?<![:\w"\'(])//[^\n]*)', re.S)
+SCREENSHOTS = ('png', 'gif', 'jpg', 'jpeg', 'webp', 'avif')
 # Classes that are not the theme's hooks even when its stylesheet selects them: a registered
 # style, what core itself writes into className (an embed's aspect ratio), core's hidden text.
 CORE_CLASS = ('is-style-', 'wp-', 'screen-reader-text')
@@ -428,33 +478,38 @@ def content_addresses(text):
 
 def ids_in(node):
     """The database ids in a query attribute: numbers, and strings of digits such as "3" or "3,7"."""
-    if isinstance(node, bool):
-        return []
-    if isinstance(node, int):
-        return [node]
-    if isinstance(node, str):
-        found = []
-        for part in node.split(',') if re.fullmatch(r'\s*\d+(\s*,\s*\d+)*\s*', node) else []:
-            # \s takes a control character that int() refuses, and Python 3.11 refuses more than 4300 digits.
-            if len(part.strip()) <= 4300:
-                try:
-                    found.append(int(part))
-                except ValueError:
-                    pass
-        return found
-    if isinstance(node, dict):
-        node = list(node.values())
-    return [found for value in node for found in ids_in(value)] if isinstance(node, list) else []
+    found, pending = [], [node]
+    while pending:
+        node = pending.pop()
+        if isinstance(node, dict):
+            node = list(node.values())
+        if isinstance(node, list):
+            pending.extend(reversed(node))
+        elif isinstance(node, int) and not isinstance(node, bool):
+            found.append(node)
+        elif isinstance(node, str) and re.fullmatch(r'\s*\d+(\s*,\s*\d+)*\s*', node):
+            for part in node.split(','):
+                # \s takes a control character that int() refuses, and Python 3.11 refuses more than 4300 digits.
+                if len(part.strip()) <= 4300:
+                    try:
+                        found.append(int(part))
+                    except ValueError:
+                        pass
+    return found
 
 
 def block_tree(text, breaks):
-    """Every block of a file, with the pieces of HTML that are its own, each with its offset, and the number of blocks inside it. Then the pieces outside any block."""
+    """Every block of a file, with the pieces of HTML that are its own, each with its offset, the number of blocks inside it, and whether it holds text at any depth. Then the pieces outside any block."""
     blocks, stack, outside, last = [], [], [], 0
     for match in ANY_DELIMITER.finditer(text):
-        (stack[-1]['html'] if stack else outside).append((last, text[last:match.start()]))
+        piece = text[last:match.start()]
+        (stack[-1]['html'] if stack else outside).append((last, piece))
         last = match.end()
         closing, name, raw, void = match.groups()
         name = name[5:] if name.startswith('core/') else name
+        if HTML_TAG.sub('', PHP_TAG.sub('x', piece)).strip() or (not closing and name in PRINTED_TEXT):
+            for holder in stack:
+                holder['text'] = True
         if closing:
             for depth in range(len(stack) - 1, -1, -1):
                 if stack[depth]['name'] == name:
@@ -465,7 +520,7 @@ def block_tree(text, breaks):
             attrs = json.loads(raw) if raw else {}
         except ValueError:
             attrs = {}
-        block = {'name': name, 'attrs': attrs if isinstance(attrs, dict) else {}, 'raw': raw or '', 'line': line_of(breaks, match.start()), 'html': [], 'inner': 0}
+        block = {'name': name, 'attrs': attrs if isinstance(attrs, dict) else {}, 'raw': raw or '', 'line': line_of(breaks, match.start()), 'html': [], 'inner': 0, 'text': False}
         if stack:
             stack[-1]['inner'] += 1
         blocks.append(block)
@@ -473,6 +528,30 @@ def block_tree(text, breaks):
             stack.append(block)
     (stack[-1]['html'] if stack else outside).append((last, text[last:]))
     return blocks, outside
+
+
+def state_sets(style, state, group, key):
+    """Whether a viewport state of a block's style sets a size, or the selfStretch a flexSize answers to."""
+    held = style.get(state)
+    held = held.get(group) if isinstance(held, dict) else None
+    return isinstance(held, dict) and (key in held or 'selfStretch' in held)
+
+
+def source_comments(text, script):
+    """The line of each comment in a Sass or JS source after the one that opens the file. A run of whole // lines is one comment."""
+    text = blanked(DATA_URI, text.lstrip('\ufeff'))
+    found = [(match.start(1), match.group(1)) for match in SOURCE_TOKEN.finditer(text) if match.group(1)]
+    lines, number, at, end, run = [], 1, 0, 0, -1
+    for start, comment in found:
+        opens = not end and (OPENS_SCRIPT if script else OPENS_FILE).match(text[:start])
+        number += text.count('\n', at, start)
+        at, end = start, start + len(comment)
+        whole_line = comment.startswith('//') and not text[text.rfind('\n', 0, start) + 1:start].strip()
+        continued = whole_line and number == run + 1
+        run = number if whole_line else -1
+        if not (continued or opens or KEPT_COMMENT.search(comment) or (script and JS_DIRECTIVE.match(comment))):
+            lines.append(number)
+    return lines
 
 
 def report_subpixel(label, text):
@@ -687,7 +766,7 @@ for full, label, theme_file, in_theme in markup_files():
                 review += 1
     if unnamed_here > UNNAMED_SHOWN:
         print('  UNNAMED     %s: and %d more groups without a name' % (label, unnamed_here - UNNAMED_SHOWN))
-    svg_lines, svg_names, stack_lines = [], [], []
+    svg_lines, svg_names, stack_lines, cover_lines, tablet_lines = [], [], [], [], []
     breaks = line_breaks(text)
     blocks, outside = block_tree(text, breaks)
     no_target = [line_of(breaks, offset + match.start()) for offset, piece in outside for match in NO_TARGET_HREF.finditer(piece)]
@@ -714,6 +793,14 @@ for full, label, theme_file, in_theme in markup_files():
                 print('  REVIEW      %s:%d %s names a database id (%s: %s) — ids differ per environment, and a wrong one fails without a word; write the content inline or pick by a slug, or name the post or term in the report'
                       % (label, line, name, where, ', '.join(str(found) for found in ids)))
                 id_review += 1
+            other = [(key, ids_in(value)) for key, value in attrs.items()
+                     if key.endswith(('Id', 'Ids')) and key not in NOT_DATABASE_IDS or key == 'id' and name in MEDIA_BLOCKS]
+            for where, ids in other:
+                if any(found > 0 for found in ids):
+                    # A key can hold half of a surrogate pair, which cannot be printed.
+                    print('  REVIEW      %s:%d %s names a database id (%s: %s) — ids differ per environment; ship a media file in the theme and drop its id, and for any other id name in the report what it points to and what each environment must hold'
+                          % (label, line, name, where.encode('utf-8', 'backslashreplace').decode('utf-8'), ', '.join(str(found) for found in ids)))
+                    id_review += 1
         if name == 'navigation' and not ref and not in_theme:
             if not block['inner']:
                 print('  REVIEW      %s:%d navigation names no navigation post and holds no links — it shows the newest navigation post of the site, or makes one; name that post in the report as content'
@@ -740,6 +827,14 @@ for full, label, theme_file, in_theme in markup_files():
             print('  REVIEW      %s:%d %s has "templateLock":"%s" and its type gives its inner blocks a template of its own — the editor replaces the stored children when it loads the block; use "insert" and give each child "lock":{"move":true,"remove":true}'
                   % (label, line, name, attrs['templateLock']))
             lock_review += 1
+        dim = attrs.get('dimRatio', 100)
+        if name == 'cover' and block['text'] and (attrs.get('url') or attrs.get('useFeaturedImage')) and type(dim) in (int, float) and dim < THIN_OVERLAY:
+            cover_lines.append(line)
+        for group, key in TABLET_SIZES if isinstance(style, dict) else ():
+            size = style[group].get(key) if isinstance(style.get(group), dict) else None
+            if isinstance(size, str) and WHOLE_PX.fullmatch(size) and state_sets(style, '@mobile', group, key) and not state_sets(style, '@tablet', group, key):
+                tablet_lines.append(line)
+                break
     if svg_lines:
         print('  REVIEW      %s: %s with inline svg in the saved markup (%s; line %s) — a save by a role without unfiltered_html removes it; name each in the report, and the roles that hold the capability'
               % (label, counted(len(svg_lines), 'block'), ', '.join(svg_names[:3]) + (', …' if len(svg_names) > 3 else ''), lines_shown(svg_lines)))
@@ -764,7 +859,26 @@ for full, label, theme_file, in_theme in markup_files():
     if plain_http:
         print('  REVIEW      %s: %s under wp-content/ (line %s) — mixed content on an https site; find what built the address'
               % (label, counted(len(plain_http), 'http:// address'), lines_shown(plain_http)))
-    url_review += len(into_theme) + len(plain_http)
+    into_uploads = [line_of(breaks, match.start()) for match in UPLOADS_ADDRESS.finditer(text)] if in_theme else []
+    if into_uploads:
+        print('  REVIEW      %s: %s under wp-content/uploads/ (line %s) — a theme file names a media-library file, which exists only where the upload does; ship the file in the theme, or name it in the report as content'
+              % (label, counted(len(into_uploads), 'address'), lines_shown(into_uploads)))
+    url_review += len(into_theme) + len(plain_http) + len(into_uploads)
+    if cover_lines:
+        print('  REVIEW      %s: %s with text over an image or a video and an overlay opacity (dimRatio) under %d (line %s) — the picture behind the text changes with the width, and a video with the frame; measure the text\'s contrast at each swept width, and raise the overlay where it fails'
+              % (label, counted(len(cover_lines), 'cover'), THIN_OVERLAY, lines_shown(cover_lines)))
+        cover_review += len(cover_lines)
+    if tablet_lines:
+        print('  REVIEW      %s: %s with a fixed pixel width that @mobile overrides and @tablet does not (line %s) — @tablet is the range between the two breakpoints, so the width still applies there; write the override in both states, or say in the report why the width fits the range'
+              % (label, counted(len(tablet_lines), 'block'), lines_shown(tablet_lines)))
+        tablet_review += len(tablet_lines)
+    # Without the delimiters and scripts, so that an attribute, an array or a selector in one is not read as copy. A pattern's copy is in its PHP, which stays.
+    copy = blanked(SCRIPT, blanked(ANY_DELIMITER, text))
+    placeholder_lines = sorted({line_of(breaks, match.start()) for match in PLACEHOLDER.finditer(copy)})
+    if placeholder_lines:
+        print('  REVIEW      %s: %s of placeholder text (Lorem ipsum, or a note in square brackets; line %s) — copy still to come looks finished on the site; name each in the report, with who supplies it'
+              % (label, counted(len(placeholder_lines), 'line'), lines_shown(placeholder_lines)))
+        placeholder_review += len(placeholder_lines)
 
 # Nearly every such group lays out the same either way, so a theme has one line for all of them, and so has the page content.
 for where, files in (('the theme', stack_files[True]), (content_dir, stack_files[False])):
@@ -804,6 +918,28 @@ if layout == 'standalone':
             print('  CSS COMMENT %s: and %d more comments' % (os.path.relpath(full, theme_dir), len(lines) - COMMENTS_SHOWN))
         css_comments += len(lines)
 
+# Template layout: no lint reads the sources for comments, and the built CSS has lost the Sass's.
+if layout == 'template':
+    for root, folders, names in os.walk(os.path.join(theme_dir, 'assets')):
+        folders[:] = sorted(folder for folder in folders if folder not in ('node_modules', 'build', 'vendor'))
+        for name in sorted(names):
+            if not name.endswith(('.scss', '.js')):
+                continue
+            full = os.path.join(root, name)
+            try:
+                with open(full, encoding='utf-8', errors='replace') as handle:
+                    lines = source_comments(handle.read(), name.endswith('.js'))
+            except OSError:
+                continue
+            if lines:
+                print('  REVIEW      %s: %s after the one that opens the file (line %s) — Sass and JS carry no explanatory comment; the reason for a rule goes in the report'
+                      % (os.path.relpath(full, theme_dir), counted(len(lines), 'comment'), lines_shown(lines)))
+                comment_review += len(lines)
+
+if not any(os.path.isfile(os.path.join(theme_dir, 'screenshot.' + extension)) for extension in SCREENSHOTS):
+    print('  REVIEW      the theme has no screenshot.png — its tile under Appearance > Themes is blank; make it with theme-screenshot.sh (the first 1200 by 900 of the home page)')
+    screenshot_review = 1
+
 if class_hooks == 0:
     print('  OK — no setting written as a class, and no unregistered class hook')
 if block_css == 0:
@@ -820,17 +956,19 @@ if review == 0:
     print('  OK — every theme-file image in a template or part reserves its space')
 if unnamed == 0:
     print('  OK — every group block has a name')
-print('COUNTS %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d'
+print('COUNTS %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d'
       % (reserved, dropped, review, subpixel, unconstrained, invalid, unnamed, class_hooks, undeclared, css_comments,
-         block_css, id_review, link_review, url_review, nav_review, unfiltered_review, stack_review, lock_review))
+         block_css, id_review, link_review, url_review, nav_review, unfiltered_review, stack_review, lock_review,
+         cover_review, tablet_review, placeholder_review, comment_review, screenshot_review))
 PY
 sed '$d' "$attr_report"
 read -r _ reserved_slugs dropped_colors image_review subpixel_values post_content_layout theme_json unnamed_groups class_hooks template_parts css_comments \
-	block_css id_review link_review url_review nav_review unfiltered_html_review stack_wrap_review lock_review < <(tail -1 "$attr_report")
+	block_css id_review link_review url_review nav_review unfiltered_html_review stack_wrap_review lock_review \
+	cover_review tablet_review placeholder_review comment_review screenshot_review < <(tail -1 "$attr_report")
 rm -f "$attr_report"
 
 # The counters this audit gained later come last, so that the earlier ones keep their places.
-reviews="id_review=${id_review} link_review=${link_review} url_review=${url_review} nav_review=${nav_review} unfiltered_html_review=${unfiltered_html_review} stack_wrap_review=${stack_wrap_review} lock_review=${lock_review}"
+reviews="id_review=${id_review} link_review=${link_review} url_review=${url_review} nav_review=${nav_review} unfiltered_html_review=${unfiltered_html_review} stack_wrap_review=${stack_wrap_review} lock_review=${lock_review} cover_review=${cover_review} tablet_review=${tablet_review} placeholder_review=${placeholder_review} comment_review=${comment_review} screenshot_review=${screenshot_review}"
 
 echo
 if [[ "$violations" -gt 0 || "$css_org" -gt 0 || "$front_page" -gt 0 || "$theme_blocks" -gt 0 || "$reserved_slugs" -gt 0 || "$dropped_colors" -gt 0 || "$subpixel_values" -gt 0 || "$post_content_layout" -gt 0 || "$theme_json" -gt 0 || "$unnamed_groups" -gt 0 || "$class_hooks" -gt 0 || "$template_parts" -gt 0 || "$css_comments" -gt 0 || "$block_css" -gt 0 ]]; then

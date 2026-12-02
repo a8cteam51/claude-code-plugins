@@ -3,6 +3,7 @@
 
 $export_dir = __DIR__ . '/__EXPORT_DIR__';
 $post_types = array_values( array_unique( array_filter( explode( ',', '__POST_TYPES__' ) ) ) );
+$facts_name = '__FACTS_NAME__';
 
 if ( ! is_dir( $export_dir ) || ! is_writable( $export_dir ) ) {
 	echo 'H2BT_EXPORT_FAIL reason=export-dir-not-writable dir=' . $export_dir . "\n";
@@ -36,12 +37,11 @@ $skipped = 0;
 // Read from the table: a plugin can narrow a query for its own post type, as an events plugin did.
 global $wpdb;
 $statuses = array( 'publish', 'draft', 'pending', 'private', 'future' );
-$posts    = $wpdb->get_results(
-	$wpdb->prepare(
-		"SELECT ID, post_type, post_content FROM $wpdb->posts WHERE post_type IN (" . implode( ',', array_fill( 0, count( $post_types ), '%s' ) ) . ') AND post_status IN (' . implode( ',', array_fill( 0, count( $statuses ), '%s' ) ) . ') ORDER BY ID ASC',
-		array_merge( $post_types, $statuses )
-	)
+$in_set   = $wpdb->prepare(
+	'post_type IN (' . implode( ',', array_fill( 0, count( $post_types ), '%s' ) ) . ') AND post_status IN (' . implode( ',', array_fill( 0, count( $statuses ), '%s' ) ) . ')',
+	array_merge( $post_types, $statuses )
 );
+$posts    = $wpdb->get_results( "SELECT ID, post_type, post_content, post_title, post_status, post_date, post_modified FROM $wpdb->posts WHERE $in_set ORDER BY ID ASC" );
 
 foreach ( $posts as $export_post ) {
 	if ( false === strpos( $export_post->post_content, '<!-- wp:' ) ) {
@@ -63,4 +63,51 @@ foreach ( $counts as $post_type => $count ) {
 		$line .= ' ' . $post_type . '=' . $count;
 	}
 }
+
+if ( '' !== $facts_name ) {
+	// A long or multi-line value is written as its hash, so every fact is one line.
+	$fact = static function ( $value ) {
+		$value = (string) $value;
+		return strlen( $value ) > 64 || preg_match( '/[\x00-\x1f\x7f]/', $value ) ? 'sha256:' . hash( 'sha256', $value ) : $value;
+	};
+
+	$revisions = $wpdb->get_results( "SELECT post_parent, COUNT(*) AS total FROM $wpdb->posts WHERE post_type = 'revision' GROUP BY post_parent", OBJECT_K );
+	$facts     = array();
+	foreach ( $posts as $export_post ) {
+		$facts[ $export_post->ID ] = array(
+			"content\tsha256:" . hash( 'sha256', $export_post->post_content ),
+			"title\t" . $fact( $export_post->post_title ),
+			"status\t" . $export_post->post_status,
+			"post_date\t" . $export_post->post_date,
+			"post_modified\t" . $export_post->post_modified,
+			"revisions\t" . ( isset( $revisions[ $export_post->ID ] ) ? $revisions[ $export_post->ID ]->total : 0 ),
+		);
+	}
+
+	$meta_rows = $wpdb->get_results( "SELECT m.post_id, m.meta_key, m.meta_value FROM $wpdb->postmeta m JOIN $wpdb->posts p ON p.ID = m.post_id WHERE $in_set AND m.meta_key NOT IN ('_edit_lock', '_edit_last')" );
+	foreach ( $meta_rows as $meta_row ) {
+		$facts[ $meta_row->post_id ][] = 'meta:' . $fact( $meta_row->meta_key ) . "\t" . $fact( $meta_row->meta_value );
+	}
+
+	$term_rows = $wpdb->get_results( "SELECT r.object_id, r.term_taxonomy_id, tt.taxonomy, t.slug FROM $wpdb->term_relationships r JOIN $wpdb->posts p ON p.ID = r.object_id LEFT JOIN $wpdb->term_taxonomy tt ON tt.term_taxonomy_id = r.term_taxonomy_id LEFT JOIN $wpdb->terms t ON t.term_id = tt.term_id WHERE $in_set" );
+	foreach ( $term_rows as $term_row ) {
+		$facts[ $term_row->object_id ][] = 'term:' . $fact( $term_row->taxonomy ) . "\t" . $fact( null === $term_row->slug ? $term_row->term_taxonomy_id : $term_row->slug );
+	}
+
+	$fact_lines = array();
+	foreach ( $facts as $post_id => $post_facts ) {
+		sort( $post_facts, SORT_STRING );
+		foreach ( $post_facts as $post_fact ) {
+			$fact_lines[] = $post_id . "\t" . $post_fact;
+		}
+	}
+
+	$facts_file = __DIR__ . '/' . $facts_name;
+	if ( false === file_put_contents( $facts_file, $fact_lines ? implode( "\n", $fact_lines ) . "\n" : '' ) ) {
+		echo 'H2BT_EXPORT_FAIL reason=facts-write-failed file=' . $facts_file . "\n";
+		exit;
+	}
+	$line .= ' facts=' . count( $fact_lines );
+}
+
 echo $line . "\n";

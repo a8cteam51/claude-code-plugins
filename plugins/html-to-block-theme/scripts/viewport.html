@@ -60,7 +60,10 @@
  *                                  sends none), and resolves with each pane's innerWidth. It
  *                                  switches transitions off for good: reload to see one.
  *   h2bt.pages()                   each pane's width, document height and sideways overflow,
- *                                  with the elements that reach past the edge
+ *                                  with the elements that reach past the edge, and cut: the
+ *                                  text and controls an ancestor that hides its sideways
+ *                                  overflow cuts off, and the text a block that hides its
+ *                                  own cuts off, as a count and the first eight
  *   h2bt.texts( index[, root[, hidden]] )
  *                                  the visible text of one pane, grouped by nearest block;
  *                                  text clipped to a 1px box (screen-reader-only) is left out
@@ -75,14 +78,25 @@
  *                                  Groups only one pane has are differences too: the first
  *                                  five are listed with only: "a" or "b", and unpaired
  *                                  gives their count.
- *   h2bt.domFacts( index[, root] ) what one pane's DOM says without judgement, as three lists:
+ *   h2bt.domFacts( index[, root] ) what one pane's DOM says without judgement, as lists:
  *                                  duplicate_ids (ids that occur more than once), unnamed (form
  *                                  controls with no label, aria-label or aria-labelledby, and
- *                                  buttons and links with no accessible name) and empty_links
- *                                  (links whose href is # or empty). Each list holds its first
- *                                  fifty items, and counts gives the full numbers. Elements
- *                                  that are not rendered are read too: a closed menu's button
- *                                  needs its name once the menu opens.
+ *                                  buttons and links with no accessible name), empty_links
+ *                                  (links whose href is # or empty), headings (skipped: a
+ *                                  heading more than one level below the one before it; empty:
+ *                                  a heading with no text), small_targets (links and controls
+ *                                  under 24px in either direction) and low_contrast (text
+ *                                  under 4.5:1 on its background, 3:1 when large, and a field's
+ *                                  border under 3:1 when its fill is too). Each list holds its
+ *                                  first fifty items, and counts gives the full numbers (the
+ *                                  heading lists as skipped_headings and empty_headings), with
+ *                                  h1 and over_media (text, or a field's border, over an image,
+ *                                  a gradient, a cover or an overlay, which is not scored). A
+ *                                  field's own text and placeholder, and anything in a shadow
+ *                                  root or a frame, are not read.
+ *                                  The first three lists read elements that are not rendered
+ *                                  too: a closed menu's button needs its name once the menu
+ *                                  opens. The others read what is rendered.
  *   h2bt.sweep( widths, task[, height] )
  *                                  resizes to each width in turn. A string task is a function
  *                                  body run in every pane; only the widths where the panes
@@ -310,12 +324,93 @@
 			const root = doc.documentElement;
 			const overflow = root.scrollWidth - root.clientWidth;
 			const out = { w: win.innerWidth, h: root.scrollHeight, overflow };
+			const all = [ ...doc.body.querySelectorAll( '*' ) ];
+			const describe = ( element ) => element.tagName.toLowerCase() + ( typeof element.className === 'string' && element.className.trim() ? '.' + element.className.trim().split( /\s+/ ).slice( 0, 2 ).join( '.' ) : '' );
 			if ( overflow > 0 ) {
-				out.past = [ ...doc.body.querySelectorAll( '*' ) ]
+				out.past = all
 					.filter( ( element ) => element.getBoundingClientRect().right > root.clientWidth + 0.5 )
 					.slice( 0, 8 )
-					.map( ( element ) => element.tagName.toLowerCase() + ( typeof element.className === 'string' && element.className.trim() ? '.' + element.className.trim().split( /\s+/ ).slice( 0, 2 ).join( '.' ) : '' ) );
+					.map( describe );
 			}
+			// What an ancestor hiding its sideways overflow cuts off widens nothing: overflow reads 0.
+			const styles = new Map();
+			const styleOf = ( element ) => {
+				if ( ! styles.has( element ) ) {
+					styles.set( element, win.getComputedStyle( element ) );
+				}
+				return styles.get( element );
+			};
+			const clipperOf = ( element ) => {
+				let position = styleOf( element ).position;
+				for ( let up = element.parentElement; up && position !== 'fixed'; up = up.parentElement ) {
+					const style = styleOf( up );
+					// An absolutely positioned box is cut only by the ancestors it is positioned in.
+					if ( position === 'absolute' && style.position === 'static' && style.transform === 'none' ) {
+						continue;
+					}
+					if ( style.overflowX !== 'visible' && style.display !== 'contents' ) {
+						if ( style.overflowX !== 'hidden' && style.overflowX !== 'clip' ) {
+							return null;
+						}
+						// A body's overflow is the viewport's when the root element sets none.
+						return up === doc.body && styleOf( doc.documentElement ).overflowX === 'visible' ? doc.documentElement : up;
+					}
+					position = style.position;
+				}
+				return null;
+			};
+			const range = doc.createRange();
+			const cut = [];
+			const measure = ( element, rects, clipper ) => {
+				const left = Math.min( ...rects.map( ( rect ) => rect.left ) );
+				const right = Math.max( ...rects.map( ( rect ) => rect.right ) );
+				const edge = clipper.getBoundingClientRect().left + clipper.clientLeft;
+				const far = edge + clipper.clientWidth;
+				// Wholly outside is hidden on purpose: a carousel's other slides, a closed drawer.
+				if ( right - left <= 1 || right <= edge || left >= far ) {
+					return;
+				}
+				const px = Math.max( edge - left, right - far );
+				if ( px > 0.5 ) {
+					cut.push( { el: describe( element ), px: Math.round( px * 100 ) / 100, in: describe( clipper ) } );
+				}
+			};
+			all.forEach( ( element ) => {
+				const style = styleOf( element );
+				const own = [ ...element.childNodes ].filter( ( node ) => node.nodeType === 3 && node.nodeValue.trim() );
+				const control = element.matches( 'a[href], button, input, select, textarea' );
+				// An SVG hides its overflow by default, and its text is part of a drawing.
+				if ( ( ! control && ! own.length ) || style.visibility !== 'visible' || ! ( element instanceof win.HTMLElement ) ) {
+					return;
+				}
+				const drawn = ( rect ) => rect.width > 0 && rect.height > 0;
+				const ink = () => own.flatMap( ( node ) => {
+					range.selectNodeContents( node );
+					return [ ...range.getClientRects() ];
+				} ).filter( drawn );
+				// A block that hides its own overflow cuts its own text; a text-overflow other than clip truncates it on purpose.
+				if ( own.length && [ 'hidden', 'clip' ].includes( style.overflowX ) && style.textOverflow === 'clip' && element.clientWidth > 1 ) {
+					const inked = ink();
+					if ( inked.length ) {
+						measure( element, inked, element );
+					}
+				}
+				// Text is measured by its ink, which runs past its block's box unless that box hides it.
+				const rects = control || style.overflowX !== 'visible' ? [ element.getBoundingClientRect() ].filter( drawn ) : ink();
+				const clipper = rects.length ? clipperOf( element ) : null;
+				// Inline text sits on its block's line, where text-overflow truncates it on purpose.
+				let line = element;
+				while ( clipper && line !== clipper && styleOf( line ).display === 'inline' ) {
+					line = line.parentElement;
+				}
+				const truncated = line === clipper && styleOf( clipper ).textOverflow !== 'clip';
+				// A box of 1px is screen-reader-only text.
+				if ( ! clipper || clipper.clientWidth <= 1 || truncated ) {
+					return;
+				}
+				measure( element, rects, clipper );
+			} );
+			out.cut = { count: cut.length, first: cut.slice( 0, 8 ) };
 			return out;
 		},
 		domFacts: ( doc, win, options ) => {
@@ -416,11 +511,215 @@
 				.filter( ( element ) => [ '', '#' ].includes( element.getAttribute( 'href' ).trim() ) )
 				.map( ( element ) => ( { el: where( element ), href: element.getAttribute( 'href' ), text: nameOf( element ).replace( /\s+/g, ' ' ).trim().slice( 0, 60 ) } ) );
 
+			// From here on only what is rendered is read: a size and a colour need a box.
+			const rendered = ( element ) => element.getClientRects().length > 0;
+			const round = ( value ) => Math.round( value * 100 ) / 100;
+			const px = ( value ) => parseFloat( value ) || 0;
+			const clipCache = new Map();
+			// Screen-reader-only, by the test texts() uses.
+			const clipped = ( element ) => {
+				if ( ! element || element === doc.documentElement ) {
+					return false;
+				}
+				if ( clipCache.has( element ) ) {
+					return clipCache.get( element );
+				}
+				const style = win.getComputedStyle( element );
+				const box = element.getBoundingClientRect();
+				const value = ( ( style.overflowX !== 'visible' || style.overflowY !== 'visible' ) && box.width <= 1 && box.height <= 1 )
+					|| style.clipPath === 'inset(50%)'
+					|| ( style.position === 'absolute' && /^rect\(\s*[01]px,?\s*[01]px,?\s*[01]px,?\s*[01]px\s*\)$/.test( style.clip ) )
+					|| clipped( element.parentElement );
+				clipCache.set( element, value );
+				return value;
+			};
+
+			// A screen-reader-only heading is kept: it is in the outline a screen reader reads.
+			const outline = inScope( 'h1, h2, h3, h4, h5, h6, [role="heading"]' ).filter( rendered ).map( ( element ) => ( {
+				el: where( element ),
+				// ARIA 1.2 gives role="heading" with no aria-level level 2.
+				level: Number( element.getAttribute( 'aria-level' ) || ( /^h[1-6]$/.test( tagOf( element ) ) ? tagOf( element ).slice( 1 ) : 2 ) ),
+				text: ( labelled( element ) || nameOf( element ) ).replace( /\s+/g, ' ' ).trim().slice( 0, 60 ),
+			} ) );
+			const skipped = outline
+				.map( ( heading, index ) => ( { ...heading, after: index ? outline[ index - 1 ].level : heading.level } ) )
+				.filter( ( heading ) => heading.level > heading.after + 1 )
+				.map( ( { el, level, after, text } ) => ( { el, level, after, text } ) );
+			const emptyHeadings = outline.filter( ( heading ) => ! heading.text ).map( ( { el, level } ) => ( { el, level } ) );
+
+			const MIN_TARGET = 24;
+			const smallTargets = [];
+			inScope( 'a[href], button, [role="button"], summary, input:not([type="hidden"]), select, textarea' ).forEach( ( element ) => {
+				const style = win.getComputedStyle( element );
+				if ( ! rendered( element ) || style.visibility !== 'visible' || clipped( element ) ) {
+					return;
+				}
+				// A link in a sentence is as tall as its line.
+				if ( tagOf( element ) === 'a' && style.display === 'inline' && [ ...element.parentElement.childNodes ].some( ( node ) => node.nodeType === 3 && node.nodeValue.trim().length > 1 ) ) {
+					return;
+				}
+				// A linked image is taller than its inline link; a pseudo-element laid over a control is its hit area.
+				let w = 0;
+				let h = 0;
+				[ element, ...element.querySelectorAll( '*' ) ].forEach( ( part ) => {
+					const box = part.getBoundingClientRect();
+					w = Math.max( w, box.width );
+					h = Math.max( h, box.height );
+				} );
+				[ '::before', '::after' ].forEach( ( pseudo ) => {
+					const area = win.getComputedStyle( element, pseudo );
+					if ( area.content !== 'none' && area.position === 'absolute' && area.pointerEvents !== 'none' ) {
+						w = Math.max( w, px( area.width ) );
+						h = Math.max( h, px( area.height ) );
+					}
+				} );
+				if ( w >= 1 && h >= 1 && ( w < MIN_TARGET || h < MIN_TARGET ) ) {
+					smallTargets.push( { el: where( element ), w: round( w ), h: round( h ) } );
+				}
+			} );
+
+			const colours = new Map();
+			const ink = doc.createElement( 'canvas' ).getContext( '2d', { willReadFrequently: true } );
+			const rgba = ( value ) => {
+				if ( ! colours.has( value ) ) {
+					let parts = /^rgba?\(/.test( value ) ? value.match( /[\d.]+/g ).map( Number ) : null;
+					if ( ! parts ) {
+						// Any other notation (oklch, color-mix) is drawn and read back as sRGB.
+						ink.clearRect( 0, 0, 1, 1 );
+						ink.fillStyle = value;
+						ink.fillRect( 0, 0, 1, 1 );
+						parts = [ ...ink.getImageData( 0, 0, 1, 1 ).data ];
+						parts[ 3 ] /= 255;
+					}
+					colours.set( value, { r: parts[ 0 ], g: parts[ 1 ], b: parts[ 2 ], a: parts.length > 3 ? parts[ 3 ] : 1 } );
+				}
+				return colours.get( value );
+			};
+			// A layer is a painted pseudo-element or child laid over the whole element: an overlay, a cover's image.
+			const painted = ( style ) => style.backgroundImage !== 'none' || rgba( style.backgroundColor ).a > 0;
+			const paints = new Map();
+			const paintOf = ( element ) => {
+				if ( ! paints.has( element ) ) {
+					const style = win.getComputedStyle( element );
+					const fills = ( w, h ) => element.clientWidth > 0 && w >= element.clientWidth * 0.9 && h >= element.clientHeight * 0.9;
+					paints.set( element, {
+						media: style.backgroundImage !== 'none' || element.classList.contains( 'wp-block-cover' ) || [ '::before', '::after' ].some( ( pseudo ) => {
+							const layer = win.getComputedStyle( element, pseudo );
+							return layer.content !== 'none' && layer.position === 'absolute' && painted( layer ) && fills( px( layer.width ), px( layer.height ) );
+						} ),
+						layers: [ ...element.children ].filter( ( child ) => {
+							const layer = win.getComputedStyle( child );
+							const box = child.getBoundingClientRect();
+							return layer.position === 'absolute' && fills( box.width, box.height ) && ( painted( layer ) || child.matches( 'img, picture, video, canvas, svg' ) || !! child.querySelector( 'img, video' ) );
+						} ),
+						bg: rgba( style.backgroundColor ),
+						opacity: Number( style.opacity ),
+					} );
+				}
+				return paints.get( element );
+			};
+			const over = ( top, under ) => {
+				const a = top.a + under.a * ( 1 - top.a );
+				const channel = ( key ) => ( a ? ( top[ key ] * top.a + under[ key ] * under.a * ( 1 - top.a ) ) / a : 0 );
+				return { r: channel( 'r' ), g: channel( 'g' ), b: channel( 'b' ), a };
+			};
+			// A colour and what is behind it, each mixed down to the page; an opacity fades its element as one group. Null where what is behind is no one colour.
+			const inPlace = ( colour, from ) => {
+				let text = { ...colour };
+				let back = { r: 0, g: 0, b: 0, a: 0 };
+				let alpha = colour.a;
+				let below = null;
+				for ( let up = from; up; below = up, up = up.parentElement ) {
+					const { media, layers: behind, bg, opacity } = paintOf( up );
+					if ( back.a < 1 && ( media || behind.some( ( layer ) => layer !== below ) ) ) {
+						return null;
+					}
+					text = over( text, bg );
+					back = over( back, bg );
+					text.a *= opacity;
+					back.a *= opacity;
+					alpha *= opacity;
+				}
+				const page = { r: 255, g: 255, b: 255, a: 1 };
+				return { on: over( back, page ), colour: over( text, page ), alpha };
+			};
+			const luminance = ( { r, g, b } ) => [ r, g, b ]
+				.map( ( channel ) => channel / 255 )
+				.map( ( channel ) => ( channel <= 0.03928 ? channel / 12.92 : ( ( channel + 0.055 ) / 1.055 ) ** 2.4 ) )
+				.reduce( ( sum, channel, index ) => sum + channel * [ 0.2126, 0.7152, 0.0722 ][ index ], 0 );
+			const contrast = ( pair ) => {
+				const [ light, dark ] = [ luminance( pair.colour ), luminance( pair.on ) ].sort( ( one, two ) => two - one );
+				return ( light + 0.05 ) / ( dark + 0.05 );
+			};
+			const hex = ( { r, g, b } ) => '#' + [ r, g, b ].map( ( channel ) => Math.round( channel ).toString( 16 ).padStart( 2, '0' ) ).join( '' );
+			const AA = { text: 4.5, large: 3, border: 3 };
+			const lowContrast = [];
+			let overMedia = 0;
+			const scored = new Set();
+			const range = doc.createRange();
+			const walker = doc.createTreeWalker( root, NodeFilter.SHOW_TEXT );
+			let node;
+			while ( ( node = walker.nextNode() ) ) {
+				const element = node.parentElement;
+				if ( ! ( element instanceof win.HTMLElement ) || scored.has( element ) || ! node.nodeValue.trim() || element.closest( 'script, style, noscript' ) ) {
+					continue;
+				}
+				range.selectNodeContents( node );
+				const style = win.getComputedStyle( element );
+				if ( ! range.getClientRects().length || style.visibility !== 'visible' || clipped( element ) ) {
+					continue;
+				}
+				scored.add( element );
+				const pair = inPlace( rgba( style.webkitTextFillColor || style.color ), element );
+				if ( ! pair ) {
+					overMedia++;
+					continue;
+				}
+				// Text at no opacity is not on the page yet: a start state a script reveals.
+				if ( ! pair.alpha ) {
+					continue;
+				}
+				const size = px( style.fontSize );
+				const large = size >= 24 || ( size >= 18.66 && Number( style.fontWeight ) >= 700 );
+				const ratio = contrast( pair );
+				if ( ratio < ( large ? AA.large : AA.text ) ) {
+					lowContrast.push( { el: where( element ), text: node.nodeValue.replace( /\s+/g, ' ' ).trim().slice( 0, 40 ), color: hex( pair.colour ), on: hex( pair.on ), ratio: Math.floor( ratio * 100 ) / 100 } );
+				}
+			}
+			// A field's border is read against what is around the field; a fill that reaches 3:1 there is its edge.
+			inScope( 'input, select, textarea' ).forEach( ( element ) => {
+				const style = win.getComputedStyle( element );
+				const side = [ 'Bottom', 'Top' ].find( ( name ) => px( style[ 'border' + name + 'Width' ] ) > 0 );
+				if ( ! side || [ 'hidden', 'submit', 'reset', 'button', 'image' ].includes( element.type ) || ! rendered( element ) || style.visibility !== 'visible' || clipped( element ) ) {
+					return;
+				}
+				const pair = inPlace( rgba( style[ 'border' + side + 'Color' ] ), element.parentElement );
+				const ratio = pair ? contrast( pair ) : 0;
+				if ( ! pair ) {
+					overMedia++;
+				} else if ( ratio < AA.border && contrast( inPlace( rgba( style.backgroundColor ), element.parentElement ) ) < AA.border ) {
+					lowContrast.push( { el: where( element ), border: hex( pair.colour ), on: hex( pair.on ), ratio: Math.floor( ratio * 100 ) / 100 } );
+				}
+			} );
+
 			return {
-				counts: { duplicate_ids: duplicateIds.length, unnamed: unnamed.length, empty_links: emptyLinks.length },
+				counts: {
+					duplicate_ids: duplicateIds.length,
+					unnamed: unnamed.length,
+					empty_links: emptyLinks.length,
+					h1: outline.filter( ( heading ) => heading.level === 1 ).length,
+					skipped_headings: skipped.length,
+					empty_headings: emptyHeadings.length,
+					small_targets: smallTargets.length,
+					low_contrast: lowContrast.length,
+					over_media: overMedia,
+				},
 				duplicate_ids: duplicateIds.slice( 0, SHOWN ),
 				unnamed: unnamed.slice( 0, SHOWN ),
 				empty_links: emptyLinks.slice( 0, SHOWN ),
+				headings: { skipped: skipped.slice( 0, SHOWN ), empty: emptyHeadings.slice( 0, SHOWN ) },
+				small_targets: smallTargets.slice( 0, SHOWN ),
+				low_contrast: lowContrast.slice( 0, SHOWN ),
 			};
 		},
 		texts: ( doc, win, options ) => {
@@ -698,7 +997,7 @@
 					refused.push( base + ' ' + error );
 				}
 			}
-			throw new Error( 'h2bt: no sink stored ' + name + ' (' + refused.join( '; ' ) + ')' );
+			throw new Error( 'h2bt: no sink stored ' + name + ' (' + refused.join( '; ' ) + ')' + ( params.get( 'sink' ) ? '' : '; pass &sink=<base-url>_h2bt/sink/' ) );
 		},
 	};
 
