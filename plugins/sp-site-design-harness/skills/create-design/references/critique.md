@@ -100,6 +100,9 @@ Default budget:
 Continue past that only if meaningful gaps remain **and** successive iterations
 are converging.
 
+A revision is a set of edits to the existing file, not a fresh copy of it —
+see SKILL.md DELIVER 2.
+
 Stop and re-diagnose when:
 
 - Scores plateau across two iterations

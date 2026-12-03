@@ -183,6 +183,50 @@ File layout, token lists and the rest of the output shape are in
   composition, structure, density and imagery. N colourways of one layout is a
   failure.
 
+### 3c. Build the options side by side — when subagents are available
+
+After selection the options share nothing, so building them one after another
+only adds waiting: each is written, validated, critiqued and revised while the
+others sit idle. When subagents are available **and each can have its own
+browser page**, give each option to its own builder and start all N in one
+message.
+
+A builder sees only what you hand it, so put the shared state on disk first:
+
+- The filled brief (`research/brief.md`, or the one written at intake) and
+  the shared copy (`content.md`), if there is one.
+- Per option: its direction from step 3, its seed draw and risk level, and
+  its visual thesis (DEFINE 1). Write the thesis yourself. It is what keeps N
+  builders who cannot see each other from drifting into the same page.
+- Typefaces settled across the set (`references/typography.md`), with any
+  font files already fetched. Builders choosing independently tend to choose
+  the same family.
+- The two files the builder owns: `NN-<slug>.html` and `NN-<slug>.tokens.md`.
+  No two builders write the same file.
+
+Give each builder the path to this file and the steps that are its own. The
+work falls into two rounds, matching the critique budget in DELIVER 2:
+
+| Round | Each builder | Then you |
+|---|---|---|
+| 1 | DEFINE 2-4 and DELIVER 1, stopping at Gate 2 | Run the critic (DELIVER 2) |
+| 2 | Revises from the findings, then DELIVER 3-8 and the tokens file | Final critique, DELIVER 9, `index.html` |
+
+Round 2 goes to the same builder if it can be continued, otherwise to a fresh
+one given the file and the findings.
+
+You keep everything that needs the whole set or an independent eye: DISCOVER,
+Gate 1, the critic, the anti-slop audit, the index, and what is said to the
+user. After round 1, look at the N pages together before the critic sees
+them. Two that have landed in the same territory is a Gate 1 failure, and
+this is the cheapest point to catch it.
+
+**One browser page per builder, or build in sequence.** A page shared between
+builders returns another option's screenshot with no error, and a builder
+then "fixes" a layout it is not looking at. If the browser tooling has a
+single page — one tab, one preview pane, one "current page" — do not
+parallelize: run the options one after another as before.
+
 ### 4. Treat user reactions as primary design data
 
 Any reaction — "I like this," "too corporate," "feels tacky," "that feels
@@ -293,6 +337,12 @@ critic prompt, reference-based comparison, and the loop budget.
 Default budget: **1 critique after the major composition exists → 1 substantial
 revision → 1 final critique.** Continue only if meaningful gaps remain *and*
 iterations are converging.
+
+**Revise by editing, not rewriting.** Apply the findings as targeted edits to
+the existing file. Regenerating a whole page to change a handful of things
+costs minutes per page, every time. Write a file out again only when the
+critique calls for a different composition — and that is a new build, so
+Gate 2 applies to it again.
 
 ### 3. Post-critique re-validation — REQUIRED
 
