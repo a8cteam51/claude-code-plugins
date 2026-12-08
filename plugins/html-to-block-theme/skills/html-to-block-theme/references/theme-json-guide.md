@@ -139,20 +139,27 @@ Put a styling rule at the **most global level that is still correct**: element s
 
 ## Fluid tokens
 
-The team's convention: a font size or a space with one value at the narrow end of a design and another at the wide end is one token whose value runs in a straight line between the two. It is written as the preset's own value:
+The team's convention: a font size or a space with one value at the narrow end of a design and another at the wide end is one token whose value runs in a straight line between the two. It is written as the preset's own value, a font size in `rem` and a space in pixels:
 
 ```json
-{ "slug": "x-large", "size": "clamp(24px, calc(24px + 8 * (100vw - 390px) / 1050), 32px)", "name": "Extra large" }
+{ "slug": "x-large", "size": "clamp(1.5rem, 1.3143rem + 0.7619vw, 2rem)", "name": "Extra large" }
 ```
 
-That is 24px up to 390px wide, 32px from 1440px wide, and between them 24px plus 8px for the share of the 1050px already covered. WordPress prints the expression unchanged as the preset's custom property, for `fontSizes` and for `spacingSizes` alike (seen on WordPress 7.1 with `settings.typography.fluid` off).
+```json
+{ "slug": "60", "size": "clamp(24px, calc(24px + 16 * (100vw - 390px) / 1050), 40px)", "name": "Large" }
+```
 
-- **A token the design already writes as `clamp()` or in viewport units is kept as written.** `fig-to-html` and `sp-site-design-harness` both write their tokens that way.
+The font size is 24px up to 390px wide and 32px from 1440px wide at the browser's default text size, with a straight line between. Work it out in pixels: the slope is (32 − 24) / (1440 − 390), which is `0.7619vw`; at a width of nothing the line is at 24 − 390 × the slope, 21.03px, which is `1.3143rem`; the ends are 24 / 16 and 32 / 16. Four decimal places keep the result within a hundredth of a pixel. The space is 24px plus 16px for the share of the 1050px already covered. WordPress prints either expression unchanged as the preset's custom property (seen on WordPress 7.1 with `settings.typography.fluid` off).
+
+- **Every font size preset is in `rem`, fluid or fixed.** A size in pixels ignores the text size a visitor has set in the browser: at twice the default, this token written in pixels stays 32px at 1440px wide, and the `rem` form is 53px. The `rem` part of the middle value also keeps the text growing under zoom, which a viewport length alone does not. It is the form WordPress computes for its own fluid sizes, and the one Utopia writes. A fixed size is its pixel value over 16, the root size a theme leaves alone.
+- **The larger end is at most 2.5 times the smaller.** Above that, zoom cannot bring the text to twice its size at every width (WCAG 1.4.4). A token over the ratio is built as designed, and the summary and the report name it.
+- **A space keeps pixels,** in the `calc()` form, which holds whole numbers only. There is no settled practice for it: WordPress's default theme writes its fluid spacing in pixels, and Utopia offers both units.
+- **A token the design already writes as `clamp()` or in viewport units keeps its line.** `fig-to-html` and `sp-site-design-harness` both write their tokens that way, in pixels: a font size is converted to the `rem` form, which draws the same size at the default text size.
 - **A token the design steps becomes fluid.** A fixed value with another inside a media query gives the same two ends: make them one expression. The two widths are the ones the design was drawn at: the frame widths its documents give, and otherwise the run's desktop width and its phone width (390px unless the design says otherwise).
 - **A step is kept in three cases,** as a token override (§ Responsive token overrides): a design document says the step is meant; the token has three or more values that do not sit on one line; the source is a live site, which is copied as it is (`live-site-guide.md`).
 - **Between its two ends the build then differs from a stepped original, by decision.** The blueprint's token set gives each such token in both forms, the design's steps and the expression, and the summary lists them as a default taken (SKILL.md, Phase 1, step 7). The comparison treats them as `visual-refinement.md` § Widths and heights to check says.
 - **A fluid space reaches a block as a preset only.** Block gap drops a raw value that contains a parenthesis (`mapping-guide.md`), so a `clamp()` is `var:preset|spacing|<slug>`, never a block's own value.
-- **Both ends are whole pixels** (`mapping-guide.md` § Pixel values are whole pixels). The slope between them need not be.
+- **Both ends are whole pixels as designed** (`mapping-guide.md` § Pixel values are whole pixels): a space's as written, a font size's before it is divided by 16.
 
 ## Responsive token overrides
 

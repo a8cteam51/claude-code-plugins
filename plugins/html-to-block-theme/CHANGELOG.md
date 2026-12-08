@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.15.0] - 2026-12-08
+
+### Changed
+- **Font sizes are written in `rem`, fluid or fixed.** 0.14.0 gave a fluid font size pixel ends, so it ignored the text size a visitor sets in the browser. The form is now the one WordPress core, Utopia and web.dev use: `rem` (or `em`) ends, and a middle value of a `rem` length plus a `vw` length, as in `clamp(1.5rem, 1.3143rem + 0.7619vw, 2rem)`. At the default text size it draws the same sizes as before. WordPress 7.1 prints it unchanged, with `settings.typography.fluid` off or on. A token whose larger end is more than 2.5 times its smaller is built as designed and named in the summary and the report, since zoom cannot then double the text at every width (WCAG 1.4.4). Spacing keeps pixels: there is no settled practice for it (`theme-json-guide.md` § Fluid tokens, `mapping-guide.md`). No build has run with this change.
+
 ## [0.14.0] - 2026-12-08
 
 The points still open from issues #11 and #13. No build has run with these changes. What each rests on is said with it.
