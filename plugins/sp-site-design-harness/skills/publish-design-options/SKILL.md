@@ -38,11 +38,21 @@ packages and checks the same folder and stops before publishing.
 ## 1. Resolve the scope root
 
 The project folder, per `../../references/project-folder.md`: run
-`node "${CLAUDE_PLUGIN_ROOT}/scripts/project-root.mjs"` and use the `root` it prints. In
-a project repository that is `<repository>/design/`. A folder of options or
-entry files in `$ARGUMENTS` says what to publish (step 2); it is the scope
-root only when it is the project folder itself, and then it is passed as
-`--root`. If the script fails, stop and report what it printed.
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/project-root.mjs" [--root <folder>]` and use the
+`root` it prints. In a project repository that is `<repository>/design/`.
+
+A folder or files in `$ARGUMENTS` say what to publish (step 2), and also
+which project this is, so pass `--root` whenever a path is given:
+
+| `$ARGUMENTS` names | `--root` |
+|---|---|
+| a `handoff/source/` folder | the folder that holds `handoff/` |
+| a `directions/` folder, or files in one | the folder that holds `directions/` |
+| any other folder | that folder |
+| files elsewhere | the folder they are in |
+| nothing | leave `--root` out |
+
+If the script fails, stop and report what it printed.
 
 ## 2. Discover the options
 
@@ -354,8 +364,8 @@ with these differences:
 
 - **The scope root is the project, not the source folder.** The folder given
   is what gets published; the project's state lives above it. When it is
-  `handoff/source/`, the scope root is the folder that holds `handoff/` (the
-  project folder step 1 resolved). Steps 6 and 9 read
+  `handoff/source/`, the scope root is the folder that holds `handoff/`, which
+  is what step 1 passes as `--root`. Steps 6 and 9 read
   `.spacefast/space.json` and `.design-template` from there, and anything
   this skill records is written there. **Nothing is ever written into the
   source folder:** html-to-block-theme builds from it, and a new file there

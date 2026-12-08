@@ -439,8 +439,9 @@ The result must read as deliberately art-directed, not procedurally assembled.
 
 **Output requirements (`directions/`):** `directions/` is in the project
 folder. Settle that folder first, per `../../references/project-folder.md`: run
-`node "${CLAUDE_PLUGIN_ROOT}/scripts/project-root.mjs"` and use the `root` it prints (in
-a project repository, `<repository>/design/`). For each selected direction, write
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/project-root.mjs"`, with `--root <folder>` when
+the user named the project's folder, and use the `root` it prints (in a
+project repository, `<repository>/design/`). For each selected direction, write
 `NN-<slug>.html` *and* `NN-<slug>.tokens.md` — the same token list (type scale,
 palette with roles, spacing, radius, border/shadow strategy) already produced
 in conversation, persisted to disk so Phase 3 (`dev-handoff`) has something

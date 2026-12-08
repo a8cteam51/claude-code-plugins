@@ -27,9 +27,12 @@ Its last line is the answer:
 Use the `root` it prints as the project folder for the rest of the run, and
 say it once in the first report.
 
-`--root` takes a project folder only. A direction file, a `handoff/source/`
-folder to publish or a theme path is not one: leave `--root` out for those,
-unless the user also named the project folder.
+`--root` takes a project folder only. When the user points at something
+inside a project, pass the project folder it belongs to: the folder that
+holds `handoff/` for a `handoff/source/` folder, the folder that holds
+`directions/` for a direction file. A theme path says nothing about where the
+project folder is: leave `--root` out for one, unless the user also named the
+project folder.
 
 In a project repository nothing here commits. `design/` is tracked like any
 other folder of the repository, and whether `research/` and `directions/` are

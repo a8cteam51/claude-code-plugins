@@ -40,8 +40,9 @@ what any lower-priority source prefers.
 All of these, and the `handoff/` folder this skill writes, are in the project
 folder. Run on its own, this skill settles that folder first, per
 `../../references/project-folder.md`: run
-`node "${CLAUDE_PLUGIN_ROOT}/scripts/project-root.mjs"` and use the `root` it prints (in
-a project repository, `<repository>/design/`).
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/project-root.mjs"`, with `--root <folder>` when
+the user named the project's folder, and use the `root` it prints (in a
+project repository, `<repository>/design/`).
 
 Inside the harness, `/prep-handoff` runs this skill in two parts: Steps 1–3
 right after the direction is confirmed, and Step 4 once the rest of the site

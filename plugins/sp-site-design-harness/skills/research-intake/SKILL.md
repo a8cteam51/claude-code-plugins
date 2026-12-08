@@ -44,8 +44,9 @@ field list and `references/ledger-schema.md` for the disposition mechanics.
 
 In the project folder. Settle it first, per
 `../../references/project-folder.md`: run
-`node "${CLAUDE_PLUGIN_ROOT}/scripts/project-root.mjs"` and use the `root` it prints. In
-a project repository that is `<repository>/design/`. Every `research/` path
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/project-root.mjs"`, with `--root <folder>` when
+the user named the project's folder, and use the `root` it prints. In a
+project repository that is `<repository>/design/`. Every `research/` path
 below is inside it.
 
 ## Input

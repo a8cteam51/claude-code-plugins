@@ -18,9 +18,10 @@ value, do exactly that.
 ## Step 0 — Resolve the target (cheap)
 
 Scope root: the project folder, per `../../references/project-folder.md`. Run
-`node "${CLAUDE_PLUGIN_ROOT}/scripts/project-root.mjs"` (with `--root` only when the
-user named a project folder, never for a direction file or a theme path) and
-use the `root` it prints. In a project repository that is
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/project-root.mjs"` (with `--root` when the user
+named a project folder, or the folder that holds `directions/` or `handoff/`
+when they named a file in one; never a theme path) and use the `root` it
+prints. In a project repository that is
 `<repository>/design/`.
 
 | State | Target |
