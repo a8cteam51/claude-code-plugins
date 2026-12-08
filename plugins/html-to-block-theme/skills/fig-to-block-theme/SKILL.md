@@ -106,7 +106,7 @@ The stages keep their own state, and what exists says where the run is:
 The table says where to start. Before the step it names, check three things it does not show:
 
 - **The repository.** Never make one that exists: `gh repo view <owner>/<name>` says whether step 3 already made it. When it did, go on to the site.
-- **The branch.** `<site>/wp-content` must be on the run's branch before anything is written or committed: `git switch add/block-theme` when the branch exists, `git switch -c add/block-theme` when it does not. A commit on `trunk` or `develop` is a deploy.
+- **The branch.** `<site>/wp-content` must be on the run's branch before anything is written or committed. The run's branch is the one step 3 chose: the name the user gave, the user's own feature branch when the repository was already on one, and `add/block-theme` only when neither. `git switch <branch>` when it exists, `git switch -c <branch>` when it does not. When the conversation no longer says which it was and the repository is on a feature branch, that branch is it: do not make a second one. A commit on `trunk` or `develop` is a deploy.
 - **The package.** Before step 5 commits, run fig-to-html's package check again (its step 9). An interrupted conversion can leave a package that never passed it: then go back to step 4 and let fig-to-html finish.
 
 Do not ask step 2's questions again when the conversation still holds the answers.
