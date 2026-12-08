@@ -23,8 +23,12 @@
   body{
     margin:0;background:var(--paper);color:var(--ink);
     font-family:var(--grotesk);font-size:16px;line-height:1.45;
+    font-synthesis:none;
+    text-rendering:geometricPrecision;
     -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
   }
+  h1,h2,h3,h4,h5,h6,p,blockquote,caption,figcaption,li{text-wrap:pretty}
   a{color:inherit}
   .skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:#fff;padding:.75rem 1rem;z-index:10}
   .skip:focus{left:0}
