@@ -96,6 +96,19 @@ plugin html-to-block-theme "$MARKET" needed "HTML to a block theme"
 plugin sp-site-design-harness "$MARKET" optional "only to design a site from a brief, with no Figma file"
 plugin kosh any optional "html-to-block-theme tests and fixes its build with it; without it a run ends at its report"
 
+# A run starts Kosh's tests by itself, and Claude Code asks before it may, unless a rule allows it.
+if printf '%s\n' "$installed" | grep -q '^kosh@'; then
+	rules=0
+	for file in "$HOME/.claude/settings.json" "$HOME/.claude/settings.local.json" .claude/settings.json .claude/settings.local.json; do
+		[ -f "$file" ] && grep -Eq '"Skill"|"Skill\(kosh:(\*|functional-design)\)"' "$file" && grep -Eq '"Skill"|"Skill\(kosh:(\*|a11y)\)"' "$file" && rules=1
+	done
+	if [ "$rules" -eq 1 ]; then
+		ok "a rule lets a run start Kosh's tests without asking"
+	else
+		note 'no rule lets a run start Kosh'"'"'s tests without asking. In auto mode none is needed. Otherwise answer the prompt at the start of a run so it does not ask again, or add "Skill(kosh:functional-design)" and "Skill(kosh:a11y)" to permissions.allow in ~/.claude/settings.json'
+	fi
+fi
+
 echo "Tools"
 if have studio; then ok "studio $(studio --version 2>/dev/null | tail -1)"; else bad "the studio command (WordPress Studio)" "https://developer.wordpress.com/studio/"; fi
 if have claude && claude mcp get wordpress-studio >/dev/null 2>&1; then ok "Studio's MCP server is registered"; else bad "Studio's MCP server" "claude mcp add --scope user wordpress-studio -- studio mcp"; fi

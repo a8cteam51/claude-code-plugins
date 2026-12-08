@@ -113,7 +113,7 @@ What to expect while it runs:
 
 - **It takes hours, not minutes.** One earlier build of sixteen views ran across two days.
 - **It drives your real Chrome.** Tabs open and close for the whole run. Kosh uses a browser of its own.
-- **A permission prompt stops it until you answer.** The trial at the start is there to bring those forward. Kosh's browser tools ask again in any turn after the one a test started in, unless Kosh's own `approve_browser_tools` option is on: its documentation says what that option gives up.
+- **A permission prompt stops it until you answer.** The trial at the start is there to bring those forward, Kosh's included: Claude Code asks before a run may start a Kosh test by itself. In auto mode it does not ask. In any other mode, answer that prompt so it does not ask again, or add the two rules html-to-block-theme's README gives, and the Kosh phase runs with no prompt. Kosh's own `approve_browser_tools` option is not needed for this.
 - **It can be resumed.** Its state is on disk. Say the same sentence again and it takes up where it stopped.
 
 ### Where everything is afterwards
