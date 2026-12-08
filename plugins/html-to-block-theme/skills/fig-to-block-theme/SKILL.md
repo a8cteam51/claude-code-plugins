@@ -20,7 +20,7 @@ Follow each skill as it is written. Where one says to ask the user something thi
 Check now. Each of these is checked by a later stage too, but only when that stage starts, which here is after the conversion.
 
 1. **The skills are in the session.** It lists `fig-to-html:fig-to-html` and `html-to-block-theme:html-to-block-theme`, and `studio-repo-clone:clone-new-site` when a site is to be made. One missing: stop, name the plugin, and say that a session keeps the plugins it started with, so it is installed and then asked for again in a new session.
-2. **html-to-block-theme's preconditions 1 and 4**: the session is on the pinned model, and the browser tools, the Studio validator and its two subagent types are there. Read them in that skill and run them as written. They also say whether Kosh is installed: tell the user which it is.
+2. **html-to-block-theme's preconditions 1 and 4**: the session is on the pinned model, and the browser tools, the Studio validator and its two subagent types are there. Read them in that skill and run them as written, but for one thing: precondition 4 records whether Kosh is installed in the site's `run.json`, and there may be no site yet. Here, only tell the user which it is. html-to-block-theme writes `run.json` itself when step 6 starts.
 
 ## 2. Ask everything once
 
@@ -102,6 +102,12 @@ The stages keep their own state, and what exists says where the run is:
 | `design/handoff/` with uncommitted files | Step 5 |
 | The design committed, and no `<site>/.h2bt/run.json` | Step 6 |
 | `<site>/.h2bt/run.json` | Step 6: html-to-block-theme resumes its own run from that file |
+
+The table says where to start. Before the step it names, check three things it does not show:
+
+- **The repository.** Never make one that exists: `gh repo view <owner>/<name>` says whether step 3 already made it. When it did, go on to the site.
+- **The branch.** `<site>/wp-content` must be on the run's branch before anything is written or committed: `git switch add/block-theme` when the branch exists, `git switch -c add/block-theme` when it does not. A commit on `trunk` or `develop` is a deploy.
+- **The package.** Before step 5 commits, run fig-to-html's package check again (its step 9). An interrupted conversion can leave a package that never passed it: then go back to step 4 and let fig-to-html finish.
 
 Do not ask step 2's questions again when the conversation still holds the answers.
 
