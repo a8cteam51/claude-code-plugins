@@ -69,7 +69,7 @@ Read the linked CSS (and CSS custom properties / `:root` variables — designers
 ```
 
 - **`appearanceTools: true`** turns on border/spacing/typography UI in one switch — prefer it over enabling each support individually.
-- **Fluid typography is a per-design decision, not a default.** With `settings.typography.fluid` on, a fixed custom size renders as a `clamp()`. Decide from the design's CSS: `clamp()` or viewport units in its type scale mean fluid; fixed sizes inside media queries mean not, with the steps written as token overrides (below). A scaffold's value is not a given. With fluid off, a `clamp()` expression is still accepted as one block's own font size (`mapping-guide.md`).
+- **Type and spacing tokens are fluid by default** (§ Fluid tokens): a size that is one value on a phone and another on a desktop runs evenly between the two, with no step. `settings.typography.fluid` stays off. With it on, WordPress computes a `clamp()` of its own from every fixed size, between viewport widths that are not the design's. A scaffold's value is not a given. With fluid off, a `clamp()` expression is still accepted as one block's own font size (`mapping-guide.md`).
 - **`settings.viewport` sets the two breakpoints of per-viewport block attributes** (WordPress 7.1 and later; `mapping-guide.md` § Per-viewport values). `mobile` and `tablet` take px, em or rem and default to 480px and 782px. Set them to the design's two main breakpoints. Each bound is inclusive (`width <= value`): a design rule written `max-width: N` wants `N`, and one written `min-width: N` wants the last whole pixel below it (`N - 1`).
 - **A value written in pixels is a whole number of pixels.** Never `767.98px` for a breakpoint, never a fraction of a pixel for a letter spacing: a finer value uses a relative unit, such as `-0.02em` (`mapping-guide.md` § Pixel values are whole pixels). The standards audit fails on one.
 - **`layout.contentSize`/`wideSize`** replace CSS container `max-width`. Constrained groups read these. They are also what post content is laid out with in every template, and so the width of each new block an editor adds: set them to the design's text column and its wide column (`mapping-guide.md` § Post content sits at content width).
@@ -137,9 +137,26 @@ Global element and block defaults so individual blocks stay clean:
 
 Put a styling rule at the **most global level that is still correct**: element styles (`styles.elements.button`) over per-block, per-block (`styles.blocks.core/heading`) over per-instance. Only push values onto an individual block instance when that instance genuinely differs.
 
+## Fluid tokens
+
+The team's convention: a font size or a space with one value at the narrow end of a design and another at the wide end is one token whose value runs in a straight line between the two. It is written as the preset's own value:
+
+```json
+{ "slug": "x-large", "size": "clamp(24px, calc(24px + 8 * (100vw - 390px) / 1050), 32px)", "name": "Extra large" }
+```
+
+That is 24px up to 390px wide, 32px from 1440px wide, and between them 24px plus 8px for the share of the 1050px already covered. WordPress prints the expression unchanged as the preset's custom property, for `fontSizes` and for `spacingSizes` alike (seen on WordPress 7.1 with `settings.typography.fluid` off).
+
+- **A token the design already writes as `clamp()` or in viewport units is kept as written.** `fig-to-html` and `sp-site-design-harness` both write their tokens that way.
+- **A token the design steps becomes fluid.** A fixed value with another inside a media query gives the same two ends: make them one expression. The two widths are the ones the design was drawn at: the frame widths its documents give, and otherwise the run's desktop width and its phone width (390px unless the design says otherwise).
+- **A step is kept in three cases,** as a token override (§ Responsive token overrides): a design document says the step is meant; the token has three or more values that do not sit on one line; the source is a live site, which is copied as it is (`live-site-guide.md`).
+- **Between its two ends the build then differs from a stepped original, by decision.** The blueprint's token set gives each such token in both forms, the design's steps and the expression, and the summary lists them as a default taken (SKILL.md, Phase 1, step 7). The comparison treats them as `visual-refinement.md` § Widths and heights to check says.
+- **A fluid space reaches a block as a preset only.** Block gap drops a raw value that contains a parenthesis (`mapping-guide.md`), so a `clamp()` is `var:preset|spacing|<slug>`, never a block's own value.
+- **Both ends are whole pixels** (`mapping-guide.md` § Pixel values are whole pixels). The slope between them need not be.
+
 ## Responsive token overrides
 
-`theme.json` has no media queries for its tokens. When the design's tokens change per breakpoint (a tighter spacing or type scale on mobile), override the generated custom properties in the theme's root `style.css`. (A value on **one block** that changes per breakpoint is not a token: on WordPress 7.1 and later it is a per-viewport block attribute, `mapping-guide.md` § Per-viewport values.)
+`theme.json` has no media queries for its tokens. When a token keeps its steps (§ Fluid tokens), override the generated custom property in the theme's root `style.css`. (A value on **one block** that changes per breakpoint is not a token: on WordPress 7.1 and later it is a per-viewport block attribute, `mapping-guide.md` § Per-viewport values.)
 
 ```css
 @media (max-width: 781px) {

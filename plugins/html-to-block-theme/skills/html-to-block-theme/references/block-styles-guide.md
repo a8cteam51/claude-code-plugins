@@ -69,7 +69,7 @@ Notes:
 - `handle` must be unique — name it `theme-block-<block-name>` so files and handles map 1:1.
 - **Enqueue each file literally, not via a glob loop.** The standards audit statically greps `functions.php` for each CSS file's basename **including the `.css` suffix** (`core-button.css`); a glob-based `wp_enqueue_block_style()` loop works at runtime but fails the audit, as does an enqueue map whose values omit `.css`.
 - Always pass `path` alongside `src`. It is what lets WordPress scope loading to pages where the block is present (and inline the file when appropriate). Without it the conditional loading benefit is lost.
-- `register_block_style()` only registers the variation's name and label — it does **not** carry styling. The look comes entirely from the block type's CSS file. (This is why every variation here is CSS-backed; the declarative `/styles/*.json` block-style mechanism is not used.)
+- `register_block_style()` only registers the variation's name and label — it does **not** carry styling. The look comes entirely from the block type's CSS file. (This is why every variation here is CSS-backed; the declarative `/styles/*.json` block-style mechanism is not used. Such a file holds what a block's own settings hold: colours, type, spacing, borders. Here those are the block's attributes, rung 1, which leaves it little: on one 16-view build, 30 of the 589 declarations under a style variation were ones it could have held.)
 - Pull values from `var(--wp--preset--…)` so the CSS stays token-driven; never hard-code a value that already exists as a `theme.json` token.
 
 ## Variation rules
