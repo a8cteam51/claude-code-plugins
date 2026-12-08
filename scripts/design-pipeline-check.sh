@@ -98,10 +98,24 @@ plugin kosh any optional "html-to-block-theme tests and fixes its build with it;
 
 # A run starts Kosh's tests by itself, and Claude Code asks before it may, unless a rule allows it.
 if printf '%s\n' "$installed" | grep -q '^kosh@'; then
+	# permissions.allow of every settings file together; a deny or ask rule for the same skill wins.
 	rules=0
-	for file in "$HOME/.claude/settings.json" "$HOME/.claude/settings.local.json" .claude/settings.json .claude/settings.local.json; do
-		[ -f "$file" ] && grep -Eq '"Skill"|"Skill\(kosh:(\*|functional-design)\)"' "$file" && grep -Eq '"Skill"|"Skill\(kosh:(\*|a11y)\)"' "$file" && rules=1
-	done
+	have python3 && python3 -I -c '
+import json, sys
+allow, held = set(), set()
+for path in sys.argv[1:]:
+    try:
+        permissions = json.load(open(path)).get("permissions") or {}
+    except (OSError, ValueError, AttributeError):
+        continue
+    allow.update(rule for rule in permissions.get("allow") or [] if isinstance(rule, str))
+    for key in ("deny", "ask"):
+        held.update(rule for rule in permissions.get(key) or [] if isinstance(rule, str))
+def covered(rules, skill):
+    return bool(rules & {"Skill", "Skill(kosh:*)", "Skill(%s)" % skill})
+skills = ("kosh:functional-design", "kosh:a11y")
+sys.exit(0 if all(covered(allow, skill) and not covered(held, skill) for skill in skills) else 1)
+' "$HOME/.claude/settings.json" "$HOME/.claude/settings.local.json" .claude/settings.json .claude/settings.local.json && rules=1
 	if [ "$rules" -eq 1 ]; then
 		ok "a rule lets a run start Kosh's tests without asking"
 	else
