@@ -8,6 +8,8 @@ The reader draws a frame's picture from the `.fig`, so a run no longer waits for
 - **`fig.mjs render <fig> --node <id> --out <file.png>`** draws one node as a PNG at 1x (`--scale` for more). It writes an SVG of the stored outlines and has Chrome, Chromium, Edge or Brave turn it into pixels (`CHROME_PATH` names another); `--work <folder>` keeps the SVG and its images. Fills, linear and radial gradients, images with their crop, strokes on the inside, middle or outside of an edge, drop and inner shadows, layer blur, masks, opacity and blends are drawn. Its summary counts, under `notAsFigmaDrawsIt`, what is not drawn as Figma draws it: background blur, image adjustments, angular and diamond gradients, a blend a browser lacks, emoji.
 - The skill draws the picture of every frame that has no export (step 3), into `<out>/extract/pictures/`, records what the summary lists in `decisions.md`, and says in its report which pages were checked against a drawn picture.
 
+- An emoji is written into the drawing as text, so its characters are checked and escaped first: a file cannot put markup or a script into the drawing the browser opens.
+
 ### Changed
 - **1:1 PNG exports are optional.** An export from Figma is still used wherever one is supplied. The skill no longer asks for exports, and no longer stops at a page that has none.
 - **An instance resized with Figma's Scale tool is read at its scaled size and position.** The file leaves out a size or a position that is exactly the component's own times the scale factor, so `extract` placed such a layer's children at the component's size. This was the displaced cloud divider on a mobile frame. On the file tested, `extract`'s output is otherwise unchanged.

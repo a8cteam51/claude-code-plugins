@@ -1523,7 +1523,15 @@ function renderSvg(fig, tree, imageFile) {
 		const emoji = [];
 		for (const g of glyphs) {
 			if (g.emojiCodePoints?.length) {
-				emoji.push(`<text x="${round(g.position.x)}" y="${round(g.position.y)}" font-size="${round(g.fontSize)}" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">${String.fromCodePoint(...g.emojiCodePoints)}</text>`);
+				// The characters come from the file and go into the drawing as text, so only real characters are let
+				// through, and the three that would be read as markup are written as entities.
+				const real = g.emojiCodePoints.every((c) => Number.isInteger(c) && c >= 0x20 && c <= 0x10ffff && !(c >= 0x7f && c <= 0x9f) && !(c >= 0xd800 && c <= 0xdfff));
+				if (!real) {
+					miss('Emoji the file gives no valid character for, left out');
+					continue;
+				}
+				const characters = String.fromCodePoint(...g.emojiCodePoints).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+				emoji.push(`<text x="${round(g.position.x)}" y="${round(g.position.y)}" font-size="${round(g.fontSize)}" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">${characters}</text>`);
 				miss('Emoji, drawn with this computer\'s emoji font');
 				continue;
 			}
@@ -1718,7 +1726,7 @@ function renderSvg(fig, tree, imageFile) {
 function findBrowser() {
 	const apps = ['Google Chrome', 'Chromium', 'Microsoft Edge', 'Brave Browser'].map((name) => `/Applications/${name}.app/Contents/MacOS/${name}`);
 	for (const file of [process.env.CHROME_PATH, ...apps]) if (file && fs.existsSync(file)) return file;
-	for (const name of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'])
+	for (const name of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'microsoft-edge-stable', 'brave-browser'])
 		for (const dir of (process.env.PATH || '').split(path.delimiter)) if (dir && fs.existsSync(path.join(dir, name))) return path.join(dir, name);
 	return null;
 }
