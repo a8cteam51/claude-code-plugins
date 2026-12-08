@@ -1,12 +1,12 @@
 ---
 name: fig-to-html
-description: This skill should be used when the user asks to "convert this .fig to HTML", "build HTML from this Figma file", "turn these Figma frames into a page", "read this .fig", "make the handoff from the Figma export", or otherwise supplies a Figma `.fig` export (or a folder it was unzipped into) and wants one or more of its frames as responsive vanilla HTML/CSS/JS. Works from the file alone, with no Figma app, account or API, and takes 1:1 PNG exports of the frames as the picture to match. Also use it to read a `.fig` for its designer notes, tokens or assets without converting anything. The result is a handoff package (DESIGN.md, decisions.md, views.md and a source/ folder), the same one sp-site-design-harness writes, which html-to-block-theme builds from.
+description: This skill should be used when the user asks to "convert this .fig to HTML", "build HTML from this Figma file", "turn these Figma frames into a page", "read this .fig", "make the handoff from the Figma export", or otherwise supplies a Figma `.fig` export (or a folder it was unzipped into) and wants one or more of its frames as responsive vanilla HTML/CSS/JS. Works from the file alone, with no Figma app, account or API, and draws each frame's picture from the file to check the result against, or uses a 1:1 PNG export from Figma where one is supplied. Also use it to read a `.fig` for its designer notes, tokens or assets without converting anything. The result is a handoff package (DESIGN.md, decisions.md, views.md and a source/ folder), the same one sp-site-design-harness writes, which html-to-block-theme builds from.
 argument-hint: "<file.fig | unzipped folder> [frame names] [--images <folder of 1:1 PNG exports>] [--out <dir>]"
 ---
 
 # Convert frames of a Figma `.fig` export to HTML
 
-Read a Figma `.fig` export directly, and write the frames the user names as responsive vanilla HTML, CSS and JavaScript. The file supplies structure, text, tokens, images, vectors and the designer's notes. It holds no picture of a frame, so the user supplies 1:1 PNG exports, and those are what the result is checked against.
+Read a Figma `.fig` export directly, and write the frames the user names as responsive vanilla HTML, CSS and JavaScript. The file supplies structure, text, tokens, images, vectors and the designer's notes. It holds no picture of a frame, so the reader draws one from the outlines the file stores, and that is what the result is checked against. A 1:1 PNG export from Figma is used instead wherever the user supplies one.
 
 What comes out is a handoff package: the pages in `source/`, and beside them `DESIGN.md`, `decisions.md` and `views.md`. It is the same package `sp-site-design-harness` writes, so html-to-block-theme builds from either. One file is this plugin's own: `annotations.md`, the reader's log of every annotation in the frames it read, for the build to refer to. `references/handoff-package.md` is the specification of every file in it: read it before step 6.
 
@@ -18,13 +18,13 @@ The bundled reader, `${CLAUDE_PLUGIN_ROOT}/scripts/fig.mjs`, does all the readin
 
 - **The Figma file** (required): a `.fig`, or a folder it was unzipped into.
 - **Which frames to convert**: page or frame names, or a part of a page.
-- **1:1 PNG exports** of those frames (required to convert, not to read): a folder the user fills by exporting each frame from Figma at 1x. A desktop export for every page; a mobile export wherever the design has a mobile frame.
+- **1:1 PNG exports** of those frames (optional): a folder of frames exported from Figma at 1x. An export is Figma's own picture, so it is used wherever there is one. The reader draws the picture of every other frame (step 3).
 - **What the file does not hold**: Figma comments, a brief, behaviour agreed with the designer or client.
 - **Output directory** (`<out>`): settled by `out-root.mjs` in step 1, never by the directory the session happens to be in. In a project repository it is `<repository>/design/`; anywhere else it is the directory the user names. The package goes in its `handoff/` folder and the reader output in `extract/`. When `handoff/` already holds a package from an earlier run, this run adds to it.
 
 Whatever the request leaves out of these is asked for, not guessed: steps 1 and 2.
 
-Needs Node 22.15 or later, and `unzip` when given a `.fig` rather than a folder.
+Needs Node 22.15 or later, and `unzip` when given a `.fig` rather than a folder. Drawing a frame's picture also needs Chrome, Chromium, Edge or Brave on the computer.
 
 ## What the reader writes
 
@@ -33,6 +33,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/fig.mjs" pages   <fig>
 node "${CLAUDE_PLUGIN_ROOT}/scripts/fig.mjs" frames  <fig> --page "<part of a page name>"
 node "${CLAUDE_PLUGIN_ROOT}/scripts/fig.mjs" find    <fig> "<part of a frame name>"
 node "${CLAUDE_PLUGIN_ROOT}/scripts/fig.mjs" extract <fig> --node <id> --out <folder>
+node "${CLAUDE_PLUGIN_ROOT}/scripts/fig.mjs" render  <fig> --node <id> --out <file.png>
 node "${CLAUDE_PLUGIN_ROOT}/scripts/fig.mjs" annotations <folder of extracts> --out <file>
 ```
 
@@ -64,6 +65,8 @@ Two of these are read from the data rather than documented by Figma, so trust th
 
 Figma rounds a line of text to whole pixels and a browser does not, so a tall page drifts from its export by a few pixels. That is not a fault to chase.
 
+`render` draws one node as a PNG, one pixel for each pixel of the frame. It draws the outline the file stores for every shape and every letter, each where Figma's own layout put it. Nothing is laid out again and no font file is needed, so a line of text breaks where the designer saw it break. Its summary lists under `notAsFigmaDrawsIt` what it could not draw as Figma does, and on how many layers: a background blur or an image adjustment, for example. At those layers go by `layers.txt`, not by the picture.
+
 ## Workflow
 
 ### 1. Ask what to convert
@@ -88,7 +91,7 @@ Then the questions. Take each answer below from the request where it gives one, 
 
 1. **Which file?** The path of the `.fig`, or of the folder it was unzipped into.
 2. **What is to be converted?** Whole pages or one part of a page (a header, a hero, a card), and their names as the user knows them. Everything on the file's hand-off page is a fine answer, and so is "I don't know what it's called": step 2 finds the hand-off page and lists what it holds.
-3. **Where are the 1:1 PNG exports?** A folder path. If nothing is exported yet, say that step 2 will name the exact frames to export and their sizes, and carry on to it.
+3. **Are there 1:1 PNG exports from Figma?** A folder path, or none. With none, the reader draws each frame's picture in step 3: do not ask the user to make exports.
 4. **What has the designer or client said that is not in the file?** A `.fig` holds annotations but not Figma's comment threads, and nothing agreed in a call or a brief. Ask the user to paste it or point at a file. "Nothing" is a fine answer.
 5. **Is there a package from an earlier run to add to?** Its folder, when there is one. Look in `<out>/handoff/` before asking.
 6. **Where does the package go?** Only when `out-root.mjs` could not say: the project's repository, or a directory. Run it again with the answer as `--out`.
@@ -117,13 +120,22 @@ Then put the second round of questions, together, and with `AskUserQuestion` whe
 1. **Which of these nodes?** One question per thing the user named in step 1, listing the nodes that match it. Skip it where exactly one node matches. Where the user asked for everything on the hand-off page, show the sorted list and have it confirmed.
 2. **Which mobile frame pairs with which desktop frame?** Propose the pairs by name and have them confirmed. Skip it where each desktop frame has exactly one node of the same name at a narrow width.
 3. **For a page with no mobile frame:** design the narrow layout from the desktop frame, or leave that page desktop only?
-4. **Exports still to make.** For every confirmed node with no PNG yet, give its name, page and exact pixel size, and ask the user to export it at 1x into the folder and say when it is there.
 
-End the round by stating the plan in a few lines: the nodes, the file each becomes (`references/handoff-package.md` § File names), the export each is checked against, the style guides that will be read, and the output directory. Go on without asking for a go-ahead unless one of the questions above is still open.
+End the round by stating the plan in a few lines: the nodes, the file each becomes (`references/handoff-package.md` § File names), the picture each is checked against (an export, or one the reader draws), the style guides that will be read, and the output directory. Go on without asking for a go-ahead unless one of the questions above is still open.
 
-### 3. Match the PNG exports
+### 3. Get each frame's picture
 
-List the image folder. Pair each PNG with a node by file name, and confirm by size: a 1:1 export has the node's width and height in pixels (`sips -g pixelWidth -g pixelHeight <file>` on macOS). An export at another scale, or one with no node, is a question for the user. A page with no desktop export cannot be converted: say so and stop for that page.
+When the user gave a folder of exports, list it. Pair each PNG with a node by file name, and confirm by size: a 1:1 export has the node's width and height in pixels (`sips -g pixelWidth -g pixelHeight <file>` on macOS). An export at another scale, or one with no node, is a question for the user.
+
+Draw the picture of every confirmed node that has no export:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/fig.mjs" render <fig> --node <id> --out <out>/extract/pictures/<page>-<width>.png
+```
+
+Read the summary it prints. Each entry under `notAsFigmaDrawsIt` is a place where the picture is not what Figma shows: list them in `decisions.md` § Differences from the exports, and at those layers go by `layers.txt`. A node past 16,384 pixels on a side is too large to draw whole: draw its sections one at a time, each by its own id.
+
+In the steps below, "the export" is that frame's picture, whichever kind it is. Say in the report which pages were checked against a picture the reader drew and which against an export from Figma.
 
 ### 4. Extract
 
@@ -179,6 +191,8 @@ Serve `<out>/handoff/source/` and open each page in a browser at the width of ea
 - **Every width.** At each width in `references/standards.md` § Widths to check, the document is no wider than the window, nothing overlaps, and the header's controls stay on one line. Look at the narrowest one: a name or a button row that fits at the mobile frame's width can wrap below it.
 
 A headless browser may not lay out narrower than about 500px. For a mobile width, load the page in an iframe of that width and screenshot the iframe.
+
+A picture the reader drew can show a hairline where two layers meet between whole pixels. It is not in the design: do not build it.
 
 Fix what differs and check again. Wherever the full menu shows, every item must fit beside the logo. Exercise what was built from a note or a state frame: click it, open it, and confirm the state changed.
 

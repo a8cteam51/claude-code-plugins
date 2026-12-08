@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// Read a Figma .fig export without Figma: list its pages and frames, and extract
-// one node as a plain JSON tree with its images, vectors, tokens and designer notes.
+// Read a Figma .fig export without Figma: list its pages and frames, extract one
+// node as a plain JSON tree with its images, vectors, tokens and designer notes,
+// and draw one node as a PNG.
 //
 // The .fig format is undocumented. Everything here was worked out against real
 // files (fig-kiwi version 106); a newer Figma may change field meanings.
 // Node 22.15+ (zstd in node:zlib). No npm dependencies. Needs `unzip` on PATH
-// when given a .fig file rather than an unpacked folder.
+// when given a .fig file rather than an unpacked folder, and a Chromium browser
+// on the computer to draw a node.
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,6 +15,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 
 // ---------------------------------------------------------------- kiwi decoding
 
@@ -383,7 +386,7 @@ function resolveTree(fig, root) {
 		return refs;
 	};
 
-	const visit = (node, scopes, idPath, depth) => {
+	const visit = (node, scopes, idPath, depth, scale) => {
 		let v = node;
 		let slot = null;
 		if (scopes.length) {
@@ -411,9 +414,18 @@ function resolveTree(fig, root) {
 				Object.assign(v, strip(o));
 			}
 			if (assigned.length) v.componentPropAssignments = assigned;
+			const computed = new Set();
 			for (let s = scopes.length - 1; s >= 0; s--) {
 				const d = lookup(scopes[s].derived, scopes[s].prefix, node);
-				if (d) Object.assign(v, strip(d));
+				if (!d) continue;
+				Object.assign(v, strip(d));
+				for (const key of Object.keys(d)) computed.add(key);
+			}
+			// An instance resized with the Scale tool carries one factor for everything in it. The file stores the scaled
+			// outlines, and leaves out a size or a position that is exactly the component's own times the factor.
+			if (scale !== 1) {
+				if (!computed.has('size') && v.size) v.size = { x: v.size.x * scale, y: v.size.y * scale };
+				if (!computed.has('transform') && v.transform) v.transform = { ...v.transform, m02: v.transform.m02 * scale, m12: v.transform.m12 * scale };
 			}
 		}
 		const id = idPath.length ? `I${[...idPath, gid(node.guid)].join(';')}` : gid(node.guid);
@@ -425,6 +437,7 @@ function resolveTree(fig, root) {
 		let source = slot || node;
 		let childScopes = scopes;
 		let childPath = idPath;
+		let childScale = scale;
 		if (v.type === 'INSTANCE') {
 			const sym = fig.symbolOf(v);
 			if (!sym || depth > 40) {
@@ -439,16 +452,17 @@ function resolveTree(fig, root) {
 			const key = gid(node.overrideKey) || gid(node.guid);
 			childScopes = scopes.map((s) => ({ ...s, prefix: [...s.prefix, key] })).concat(scopeFor(v));
 			childPath = [...idPath, gid(node.guid)];
+			childScale = scale * (v.symbolData?.uniformScaleFactor || 1);
 			source = sym;
 		}
 		for (const child of fig.children(source)) {
-			const resolved = visit(child, childScopes, childPath, depth + 1);
+			const resolved = visit(child, childScopes, childPath, depth + 1, childScale);
 			if (resolved) out.kids.push(resolved);
 		}
 		return out;
 	};
 
-	const tree = visit(root, [], [], 0);
+	const tree = visit(root, [], [], 0, 1);
 	return { tree, stats };
 }
 
@@ -910,7 +924,7 @@ function createExtractor(fig, outDir) {
 			if (auto === 'GRID') Object.assign(layout, { columns: v.gridColumns?.length, rows: v.gridRows?.length, columnGap: round(v.gridColumnGap), rowGap: round(v.gridRowGap) });
 			node.layout = layout;
 		}
-		if (CONTAINERS.has(v.type) && v.type !== 'GROUP' && !v.frameMaskDisabled && t.kids.length) node.clip = true;
+		if (clipsChildren(t)) node.clip = true;
 
 		const bound = {};
 		for (const entry of v.variableConsumptionMap?.entries || []) {
@@ -1377,17 +1391,444 @@ function cmdAnnotations(dir, opts) {
 	console.log(JSON.stringify({ out, frames: frames.length, annotations, layers }, null, 1));
 }
 
+// ---------------------------------------------------------------- a frame as a picture
+
+// Draws a node from what the file stores for it: the outline of every shape and of every letter, each
+// where Figma's own layout put it. Nothing is laid out again, so no font file is needed and a line
+// breaks where the designer saw it break. What cannot be drawn this way is counted and reported.
+const BLEND = {
+	MULTIPLY: 'multiply', SCREEN: 'screen', OVERLAY: 'overlay', DARKEN: 'darken', LIGHTEN: 'lighten', COLOR_DODGE: 'color-dodge', COLOR_BURN: 'color-burn',
+	HARD_LIGHT: 'hard-light', SOFT_LIGHT: 'soft-light', DIFFERENCE: 'difference', EXCLUSION: 'exclusion', HUE: 'hue', SATURATION: 'saturation',
+	COLOR: 'color', LUMINOSITY: 'luminosity', LINEAR_DODGE: 'plus-lighter',
+};
+const invert = (t) => {
+	const det = t.m00 * t.m11 - t.m01 * t.m10 || 1;
+	return { m00: t.m11 / det, m01: -t.m01 / det, m02: (t.m01 * t.m12 - t.m11 * t.m02) / det, m10: -t.m10 / det, m11: t.m00 / det, m12: (t.m10 * t.m02 - t.m00 * t.m12) / det };
+};
+const matrixAttr = (m) => `matrix(${round(m.m00, 5)} ${round(m.m10, 5)} ${round(m.m01, 5)} ${round(m.m11, 5)} ${round(m.m02, 3)} ${round(m.m12, 3)})`;
+// A gradient or a cropped image is placed by a matrix from the node's box, taken as 1 by 1, to the paint's own 1 by 1 square.
+const paintToBox = (paint, size) => {
+	const i = invert(paint.transform || IDENTITY);
+	return { m00: i.m00 * size.x, m01: i.m01 * size.x, m02: i.m02 * size.x, m10: i.m10 * size.y, m11: i.m11 * size.y, m12: i.m12 * size.y };
+};
+const clipsChildren = (n) => CONTAINERS.has(n.v.type) && n.v.type !== 'GROUP' && !n.v.frameMaskDisabled && n.kids.length > 0;
+const shownOnly = (list) => (list || []).filter((item) => item.visible !== false);
+
+function renderSvg(fig, tree, imageFile) {
+	const defs = [];
+	const notDrawn = new Map();
+	const counts = { layers: 0, textLayers: 0, letters: 0, images: 0 };
+	const miss = (what) => notDrawn.set(what, (notDrawn.get(what) || 0) + 1);
+	let nextId = 0;
+	const def = (make) => {
+		const id = `d${nextId++}`;
+		defs.push(make(id));
+		return id;
+	};
+	const alpha = (name, a) => (a < 1 ? ` ${name}="${round(a, 3)}"` : '');
+	const ruleAttr = (name, s) => (s.rule === 'evenodd' ? ` ${name}="evenodd"` : '');
+	const geometry = (list) =>
+		(list || []).map((g) => ({ d: pathData(fig, g.commandsBlob).replace(/^Z+/, ''), rule: g.windingRule === 'ODD' ? 'evenodd' : 'nonzero' })).filter((s) => s.d);
+
+	// The box of a frame, rectangle or ellipse, for a node that stores no outline of its own.
+	const boxShape = (v) => {
+		const { x: w, y: h } = v.size || { x: 0, y: 0 };
+		if (v.type === 'ELLIPSE') return { d: `M0 ${h / 2}A${w / 2} ${h / 2} 0 1 0 ${w} ${h / 2}A${w / 2} ${h / 2} 0 1 0 0 ${h / 2}Z`, rule: 'nonzero' };
+		let corners = [v.rectangleTopLeftCornerRadius, v.rectangleTopRightCornerRadius, v.rectangleBottomRightCornerRadius, v.rectangleBottomLeftCornerRadius].map((r) => r || 0);
+		if (!corners.some(Boolean)) corners = corners.map(() => v.cornerRadius || 0);
+		const [a, b, c, e] = corners.map((r) => round(Math.min(r, w / 2, h / 2)));
+		return { d: `M${a} 0H${w - b}A${b} ${b} 0 0 1 ${w} ${b}V${h - c}A${c} ${c} 0 0 1 ${w - c} ${h}H${e}A${e} ${e} 0 0 1 0 ${h - e}V${a}A${a} ${a} 0 0 1 ${a} 0Z`, rule: 'nonzero' };
+	};
+	const clipFor = (shapes) => {
+		let id = null;
+		return () => (id ??= def((i) => `<clipPath id="${i}">${shapes().map((s) => `<path d="${s.d}"${ruleAttr('clip-rule', s)}/>`).join('')}</clipPath>`));
+	};
+	const blendOf = (mode) => {
+		if (!mode || mode === 'NORMAL' || mode === 'PASS_THROUGH') return null;
+		if (BLEND[mode]) return BLEND[mode];
+		miss(`${titleCase(mode)} blend, drawn as multiply`);
+		return 'multiply';
+	};
+
+	// One paint laid over a set of outlines.
+	const paintOver = (paint, shapes, size, clipId) => {
+		if (!shapes.length) return '';
+		const opacity = paint.opacity ?? 1;
+		const mode = blendOf(paint.blendMode);
+		const wrap = (s) => (mode ? `<g style="mix-blend-mode:${mode}">${s}</g>` : s);
+		const paths = (fill, a) => shapes.map((s) => `<path d="${s.d}" fill="${fill}"${alpha('fill-opacity', a)}${ruleAttr('fill-rule', s)}/>`).join('');
+		if (paint.type === 'SOLID') return wrap(paths(hexColor(paint.color), (paint.color.a ?? 1) * opacity));
+		if (paint.type === 'GRADIENT_LINEAR' || paint.type === 'GRADIENT_RADIAL') {
+			if (!paint.stops?.length) return '';
+			const stops = paint.stops.map((s) => `<stop offset="${round(s.position, 4)}" stop-color="${hexColor(s.color)}"${alpha('stop-opacity', s.color.a ?? 1)}/>`).join('');
+			const place = `gradientUnits="userSpaceOnUse" gradientTransform="${matrixAttr(paintToBox(paint, size))}"`;
+			const id = def((i) =>
+				paint.type === 'GRADIENT_LINEAR'
+					? `<linearGradient id="${i}" x1="0" y1="0.5" x2="1" y2="0.5" ${place}>${stops}</linearGradient>`
+					: `<radialGradient id="${i}" cx="0.5" cy="0.5" r="0.5" ${place}>${stops}</radialGradient>`
+			);
+			return wrap(paths(`url(#${id})`, opacity));
+		}
+		if (paint.type?.startsWith('GRADIENT')) {
+			miss('Angular or diamond gradient, drawn as its first colour');
+			const first = paint.stops?.[0]?.color;
+			return first ? wrap(paths(hexColor(first), (first.a ?? 1) * opacity)) : '';
+		}
+		if (paint.type === 'IMAGE' || paint.type === 'VIDEO') {
+			const file = paint.image?.hash?.length ? imageFile(Buffer.from(paint.image.hash).toString('hex')) : null;
+			if (!file) {
+				miss('Image that is not in the file, left out');
+				return '';
+			}
+			counts.images++;
+			if (paint.type === 'VIDEO') miss('Video, drawn as its poster picture');
+			if (paint.rotation) miss('Image turned inside its layer, drawn unturned');
+			if (paint.paintFilter && Object.values(paint.paintFilter).some(Boolean)) miss('Image adjustment (exposure, contrast and the like), not applied');
+			const w = round(size.x, 3);
+			const h = round(size.y, 3);
+			let picture;
+			if (paint.imageScaleMode === 'STRETCH') picture = `<image href="${file}" width="1" height="1" preserveAspectRatio="none" transform="${matrixAttr(paintToBox(paint, size))}"/>`;
+			else if (paint.imageScaleMode === 'TILE' && paint.originalImageWidth) {
+				const tw = round(paint.originalImageWidth * (paint.scale ?? 1), 3);
+				const th = round(paint.originalImageHeight * (paint.scale ?? 1), 3);
+				const id = def((i) => `<pattern id="${i}" patternUnits="userSpaceOnUse" width="${tw}" height="${th}"><image href="${file}" width="${tw}" height="${th}" preserveAspectRatio="none"/></pattern>`);
+				picture = `<rect width="${w}" height="${h}" fill="url(#${id})"/>`;
+			} else {
+				if (paint.imageScaleMode === 'TILE') miss('Tiled image of unknown size, drawn to cover its layer');
+				picture = `<image href="${file}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid ${paint.imageScaleMode === 'FIT' ? 'meet' : 'slice'}"/>`;
+			}
+			return wrap(`<g${clipId ? ` clip-path="url(#${clipId()})"` : ''}${alpha('opacity', opacity)}>${picture}</g>`);
+		}
+		return '';
+	};
+
+	// Text is its letters' outlines, each at the place and size the file's layout gave it, with underlines as the bars the file stores.
+	const drawText = (v, size) => {
+		const derived = v.derivedTextData || {};
+		const glyphs = derived.glyphs || [];
+		if (!glyphs.length) {
+			if (v.textData?.characters?.trim()) miss('Text with no stored letter outlines, left out');
+			return '';
+		}
+		counts.textLayers++;
+		const styleIds = v.textData?.characterStyleIDs || [];
+		const table = new Map((v.textData?.styleOverrideTable || []).map((o) => [o.styleID, o]));
+		const groups = new Map();
+		const groupFor = (styleId) => {
+			const own = table.get(styleId)?.fillPaints;
+			const key = own ? styleId : 'base';
+			if (!groups.has(key)) groups.set(key, { paints: own || v.fillPaints, d: [] });
+			return groups.get(key);
+		};
+		const emoji = [];
+		for (const g of glyphs) {
+			if (g.emojiCodePoints?.length) {
+				// The characters come from the file and go into the drawing as text, so only real characters are let
+				// through, and the three that would be read as markup are written as entities.
+				const real = g.emojiCodePoints.every((c) => Number.isInteger(c) && c >= 0x20 && c <= 0x10ffff && !(c >= 0x7f && c <= 0x9f) && !(c >= 0xd800 && c <= 0xdfff));
+				if (!real) {
+					miss('Emoji the file gives no valid character for, left out');
+					continue;
+				}
+				const characters = String.fromCodePoint(...g.emojiCodePoints).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+				emoji.push(`<text x="${round(g.position.x)}" y="${round(g.position.y)}" font-size="${round(g.fontSize)}" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">${characters}</text>`);
+				miss('Emoji, drawn with this computer\'s emoji font');
+				continue;
+			}
+			const bytes = fig.blobs[g.commandsBlob]?.bytes;
+			if (!bytes?.length) continue;
+			counts.letters++;
+			const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+			const d = groupFor(styleIds[g.firstCharacter ?? 0]).d;
+			const start = d.length;
+			for (let o = 0; o < bytes.length; ) {
+				const cmd = bytes[o++];
+				if (cmd === 0) {
+					if (d.length > start) d.push('Z');
+					continue;
+				}
+				const pairs = { 1: 1, 2: 1, 3: 2, 4: 3 }[cmd];
+				if (!pairs) throw new Error(`Unknown path command ${cmd}`);
+				const numbers = [];
+				// A letter's outline is in units of its font size, with y upwards, from its place on the baseline.
+				for (let i = 0; i < pairs; i++, o += 8) numbers.push(round(g.position.x + view.getFloat32(o, true) * g.fontSize), round(g.position.y - view.getFloat32(o + 4, true) * g.fontSize));
+				d.push('MLQC'[cmd - 1] + numbers.join(' '));
+			}
+		}
+		for (const decoration of derived.decorations || [])
+			for (const r of decoration.rects || []) groupFor(decoration.styleID).d.push(`M${round(r.x)} ${round(r.y)}h${round(r.w)}v${round(r.h)}h${-round(r.w)}Z`);
+		const out = [];
+		for (const group of groups.values()) {
+			if (!group.d.length) continue;
+			const shapes = [{ d: group.d.join(''), rule: 'nonzero' }];
+			const clip = clipFor(() => shapes);
+			for (const paint of shownOnly(group.paints)) out.push(paintOver(paint, shapes, size, clip));
+		}
+		return out.join('') + emoji.join('');
+	};
+
+	// How far a node draws, in its own space: its box, what its children draw outside it, and its shadows.
+	const reach = (n) => {
+		const v = n.v;
+		const size = v.size || { x: 0, y: 0 };
+		let pad = shownOnly(v.strokePaints).length ? v.strokeWeight || 0 : 0;
+		if (v.type === 'TEXT') pad = Math.max(pad, v.fontSize || 16);
+		const box = { x0: -pad, y0: -pad, x1: size.x + pad, y1: size.y + pad };
+		if (!clipsChildren(n) && v.type !== 'BOOLEAN_OPERATION')
+			for (const k of n.kids) {
+				const b = reach(k);
+				const m = k.v.transform || IDENTITY;
+				for (const [x, y] of [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1]]) {
+					const px = m.m00 * x + m.m01 * y + m.m02;
+					const py = m.m10 * x + m.m11 * y + m.m12;
+					box.x0 = Math.min(box.x0, px);
+					box.y0 = Math.min(box.y0, py);
+					box.x1 = Math.max(box.x1, px);
+					box.y1 = Math.max(box.y1, py);
+				}
+			}
+		let grow = 0;
+		for (const e of shownOnly(v.effects)) grow = Math.max(grow, Math.abs(e.offset?.x || 0) + Math.abs(e.offset?.y || 0) + 2 * (e.radius || 0) + Math.abs(e.spread || 0) + 2);
+		return { x0: box.x0 - grow, y0: box.y0 - grow, x1: box.x1 + grow, y1: box.y1 + grow };
+	};
+	const region = (b) => `filterUnits="userSpaceOnUse" x="${Math.floor(b.x0)}" y="${Math.floor(b.y0)}" width="${Math.ceil(b.x1 - b.x0) + 1}" height="${Math.ceil(b.y1 - b.y0) + 1}" color-interpolation-filters="sRGB"`;
+	const flood = (e) => {
+		const c = e.color || { r: 0, g: 0, b: 0, a: 1 };
+		return `<feFlood flood-color="${hexColor(c)}" flood-opacity="${round(c.a ?? 1, 3)}"/>`;
+	};
+	const spread = (e, from, name) => (e.spread ? `<feMorphology in="${from}" operator="${e.spread > 0 ? 'dilate' : 'erode'}" radius="${round(Math.abs(e.spread))}" result="${name}"/>` : '');
+	const blurAndMove = (e, from) => `<feGaussianBlur in="${from}" stdDeviation="${round((e.radius || 0) / 2, 3)}"/><feOffset dx="${round(e.offset?.x || 0)}" dy="${round(e.offset?.y || 0)}"`;
+	// Drop shadows under a node, cut away where the node itself is, and a blur of the node.
+	const outerFilter = (drops, blur, box) =>
+		def((id) => {
+			const steps = drops.map(
+				(e, i) =>
+					`${spread(e, 'SourceAlpha', `s${i}`)}${blurAndMove(e, e.spread ? `s${i}` : 'SourceAlpha')} result="o${i}"/>${flood(e)}<feComposite in2="o${i}" operator="in"${e.showShadowBehindNode ? ` result="h${i}"` : `/><feComposite in2="SourceAlpha" operator="out" result="h${i}"`}/>`
+			);
+			if (blur) steps.push(`<feGaussianBlur in="SourceGraphic" stdDeviation="${round((blur.radius || 0) / 2, 3)}" result="g"/>`);
+			const merge = [...drops.map((e, i) => `h${i}`).reverse(), blur ? 'g' : 'SourceGraphic'].map((name) => `<feMergeNode in="${name}"/>`).join('');
+			return `<filter id="${id}" ${region(box)}>${steps.join('')}<feMerge>${merge}</feMerge></filter>`;
+		});
+	// A shadow inside a shape: the shape's outside, blurred and moved, kept only where the shape is.
+	const innerFilter = (e, box) =>
+		def(
+			(id) =>
+				`<filter id="${id}" ${region(box)}><feComponentTransfer in="SourceAlpha" result="out"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>${spread(e, 'out', 'out')}${blurAndMove(e, 'out')} result="o"/>${flood(e)}<feComposite in2="o" operator="in"/><feComposite in2="SourceAlpha" operator="in"/></filter>`
+		);
+
+	const draw = (n, isRoot) => {
+		const v = n.v;
+		const size = v.size || { x: 0, y: 0 };
+		counts.layers++;
+		let stored = null;
+		const shapes = () => (stored ??= (() => {
+			const own = geometry(v.fillGeometry);
+			if (own.length || DRAWN.has(v.type) || v.type === 'LINE' || v.type === 'TEXT') return own;
+			return [boxShape(v)];
+		})());
+		const clip = clipFor(shapes);
+		const effects = shownOnly(v.effects);
+		const parts = [];
+
+		// A frame that clips its children is cut as one layer, fill and children together, with a mask. A browser
+		// applies a clip path to each shape in turn: where the frame's edge falls between pixels, every shape would
+		// be softened there separately and the fill would show through its children as a faint line.
+		const together = clipsChildren(n) && v.type !== 'BOOLEAN_OPERATION';
+		const inside = [];
+		if (v.type === 'TEXT') parts.push(drawText(v, size));
+		else {
+			const fills = shownOnly(v.fillPaints);
+			if (fills.length && !shapes().length && !v.fillGeometry?.length) miss('Shape with no stored outline, left out');
+			const whole = [{ d: `M-2 -2H${round(size.x + 2)}V${round(size.y + 2)}H-2Z`, rule: 'nonzero' }];
+			for (const paint of fills) (together ? inside : parts).push(together ? paintOver(paint, whole, size, null) : paintOver(paint, shapes(), size, clip));
+			for (const e of effects)
+				if (e.type === 'INNER_SHADOW' && shapes().length) {
+					const m = Math.abs(e.offset?.x || 0) + Math.abs(e.offset?.y || 0) + 2 * (e.radius || 0) + Math.abs(e.spread || 0) + 2;
+					const id = innerFilter(e, { x0: -m, y0: -m, x1: size.x + m, y1: size.y + m });
+					(together ? inside : parts).push(`<g filter="url(#${id})">${shapes().map((s) => `<path d="${s.d}"${ruleAttr('fill-rule', s)}/>`).join('')}</g>`);
+				}
+		}
+
+		if (v.type !== 'BOOLEAN_OPERATION' && n.kids.length) {
+			const inner = [];
+			let masked = false;
+			for (const k of n.kids) {
+				if (!k.v.mask) {
+					inner.push(draw(k, false));
+					continue;
+				}
+				// A mask shows the layers above it, up to the next mask, only where it is drawn.
+				if (masked) inner.push('</g>');
+				const outline = k.v.maskType === 'OUTLINE' ? [...geometry(k.v.fillGeometry), ...geometry(k.v.strokeGeometry)] : [];
+				const content = outline.length
+					? `<g transform="${matrixAttr(k.v.transform || IDENTITY)}">${outline.map((s) => `<path d="${s.d}" fill="#fff"${ruleAttr('fill-rule', s)}/>`).join('')}</g>`
+					: draw(k, false);
+				const b = reach(n);
+				const id = def(
+					(i) =>
+						`<mask id="${i}" maskUnits="userSpaceOnUse" x="${Math.floor(b.x0)}" y="${Math.floor(b.y0)}" width="${Math.ceil(b.x1 - b.x0) + 1}" height="${Math.ceil(b.y1 - b.y0) + 1}" style="mask-type:${k.v.maskType === 'LUMINANCE' ? 'luminance' : 'alpha'}">${content}</mask>`
+				);
+				inner.push(`<g mask="url(#${id})">`);
+				masked = true;
+			}
+			if (masked) inner.push('</g>');
+			inside.push(inner.join(''));
+		}
+		if (inside.join('') && together) {
+			const box = `x="-2" y="-2" width="${Math.ceil(size.x) + 4}" height="${Math.ceil(size.y) + 4}"`;
+			const id = def((i) => `<mask id="${i}" maskUnits="userSpaceOnUse" ${box}>${shapes().map((s) => `<path d="${s.d}" fill="#fff"${ruleAttr('fill-rule', s)}/>`).join('')}</mask>`);
+			parts.push(`<g mask="url(#${id})">${inside.join('')}</g>`);
+		} else parts.push(inside.join(''));
+
+		const strokes = shownOnly(v.strokePaints);
+		if (strokes.length) {
+			const outline = geometry(v.strokeGeometry);
+			if (!outline.length && v.strokeWeight) miss('Stroke with no stored outline, left out');
+			const strokeClip = clipFor(() => outline);
+			const drawn = strokes.map((paint) => paintOver(paint, outline, size, strokeClip)).join('');
+			// The stored outline is the stroke on the middle of the edge, at twice the weight when the stroke is inside
+			// or outside: the half on the wrong side is cut away.
+			const side = shapes().length ? v.strokeAlign : 'CENTER';
+			if (!drawn || (side !== 'INSIDE' && side !== 'OUTSIDE')) parts.push(drawn);
+			else if (side === 'INSIDE') parts.push(`<g clip-path="url(#${clip()})">${drawn}</g>`);
+			else {
+				const b = reach(n);
+				const box = `x="${Math.floor(b.x0)}" y="${Math.floor(b.y0)}" width="${Math.ceil(b.x1 - b.x0) + 1}" height="${Math.ceil(b.y1 - b.y0) + 1}"`;
+				const id = def((i) => `<mask id="${i}" maskUnits="userSpaceOnUse" ${box}><rect ${box} fill="#fff"/>${shapes().map((s) => `<path d="${s.d}" fill="#000"${ruleAttr('fill-rule', s)}/>`).join('')}</mask>`);
+				parts.push(`<g mask="url(#${id})">${drawn}</g>`);
+			}
+		}
+
+		let body = parts.join('');
+		if (!body) return '';
+		if (effects.some((e) => e.type === 'BACKGROUND_BLUR')) miss('Background blur, not applied');
+		const drops = effects.filter((e) => e.type === 'DROP_SHADOW');
+		const blur = effects.find((e) => e.type === 'FOREGROUND_BLUR');
+		if (drops.length || blur) body = `<g filter="url(#${outerFilter(drops, blur, reach(n))})">${body}</g>`;
+		const attrs = [];
+		const tf = v.transform || IDENTITY;
+		if (!isRoot && (tf.m00 !== 1 || tf.m11 !== 1 || tf.m01 || tf.m10 || tf.m02 || tf.m12)) attrs.push(`transform="${matrixAttr(tf)}"`);
+		if ((v.opacity ?? 1) < 1) attrs.push(`opacity="${round(v.opacity, 3)}"`);
+		const mode = blendOf(v.blendMode);
+		if (mode) attrs.push(`style="mix-blend-mode:${mode}"`);
+		return attrs.length ? `<g ${attrs.join(' ')}>${body}</g>` : body;
+	};
+
+	const body = draw(tree, true);
+	// Figma's own export of a frame is as many whole pixels as cover it.
+	const width = Math.ceil(round(tree.v.size?.x ?? 0, 2));
+	const height = Math.ceil(round(tree.v.size?.y ?? 0, 2));
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs>${defs.join('')}</defs>${body}</svg>\n`;
+	return { svg, width, height, counts, notDrawn: [...notDrawn].map(([what, layers]) => ({ what, layers })) };
+}
+
+// A Chromium browser on this computer, to turn the drawing into pixels.
+function findBrowser() {
+	const apps = ['Google Chrome', 'Chromium', 'Microsoft Edge', 'Brave Browser'].map((name) => `/Applications/${name}.app/Contents/MacOS/${name}`);
+	for (const file of [process.env.CHROME_PATH, ...apps]) if (file && fs.existsSync(file)) return file;
+	for (const name of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'microsoft-edge-stable', 'brave-browser'])
+		for (const dir of (process.env.PATH || '').split(path.delimiter)) if (dir && fs.existsSync(path.join(dir, name))) return path.join(dir, name);
+	return null;
+}
+
+function cmdRender(fig, opts) {
+	if (!opts.node || !opts.out) throw new Error('render needs --node <id or exact name> and --out <file.png>.');
+	const out = path.resolve(opts.out);
+	if (!/\.png$/i.test(out)) throw new Error('render writes a PNG: give --out a name ending in .png.');
+	const scale = opts.scale === undefined ? 1 : Number(opts.scale);
+	if (!(scale > 0)) throw new Error('--scale takes a number above 0, such as 1 or 2.');
+	const root = findNode(fig, opts.node);
+	const { tree } = resolveTree(fig, root);
+	if (!tree) throw new Error('That node is hidden.');
+	const side = Math.max(tree.v.size?.x ?? 0, tree.v.size?.y ?? 0);
+	if (side * scale > 16384) throw new Error(`This node is ${Math.ceil(tree.v.size.x)} by ${Math.ceil(tree.v.size.y)}, and at scale ${scale} that is past the 16384 pixels a side a browser can draw. Render its sections one at a time, or lower --scale.`);
+
+	const work = opts.work ? path.resolve(opts.work) : fs.mkdtempSync(path.join(os.tmpdir(), 'fig-to-html-render-'));
+	fs.mkdirSync(path.join(work, 'images'), { recursive: true });
+	const source = (hash) => fig.dir && path.join(fig.dir, 'images', hash);
+	// Take every picture the tree uses out of the .fig in one go.
+	if (fig.zip) {
+		const wanted = new Set();
+		const collect = (n) => {
+			for (const p of [...(n.v.fillPaints || []), ...(n.v.strokePaints || [])]) if (p.image?.hash?.length) wanted.add(Buffer.from(p.image.hash).toString('hex'));
+			n.kids.forEach(collect);
+		};
+		collect(tree);
+		const absent = [...wanted].filter((hash) => !fs.existsSync(source(hash)));
+		for (let i = 0; i < absent.length; i += 200) {
+			try {
+				execFileSync('unzip', ['-o', '-q', fig.zip, ...absent.slice(i, i + 200).map((hash) => `images/${hash}`), '-d', fig.dir], { stdio: 'ignore' });
+			} catch {} // unzip exits non-zero when one name is absent; the drawing reports which
+		}
+	}
+	const files = new Map();
+	const imageFile = (hash) => {
+		if (!files.has(hash)) {
+			let file = null;
+			const from = source(hash);
+			if (from && fs.existsSync(from)) {
+				const head = Buffer.alloc(16);
+				const fd = fs.openSync(from, 'r');
+				fs.readSync(fd, head, 0, 16, 0);
+				fs.closeSync(fd);
+				file = `images/${hash}.${sniff(head)}`;
+				fs.copyFileSync(from, path.join(work, file), fs.constants.COPYFILE_FICLONE);
+			}
+			files.set(hash, file);
+		}
+		return files.get(hash);
+	};
+
+	const { svg, width, height, counts, notDrawn } = renderSvg(fig, tree, imageFile);
+	const drawing = path.join(work, 'frame.svg');
+	fs.writeFileSync(drawing, svg);
+	const browser = findBrowser();
+	if (!browser) throw new Error(`No Chrome, Chromium, Edge or Brave was found to turn the drawing into a PNG. Set CHROME_PATH to one and run this again. The drawing is at ${drawing}.`);
+	const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'fig-to-html-browser-'));
+	fs.mkdirSync(path.dirname(out), { recursive: true });
+	fs.rmSync(out, { force: true });
+	try {
+		execFileSync(
+			browser,
+			['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${profile}`, '--default-background-color=00000000', `--force-device-scale-factor=${scale}`, `--window-size=${width},${height}`, `--screenshot=${out}`, pathToFileURL(drawing).href],
+			{ stdio: 'ignore', timeout: 180000 }
+		);
+	} finally {
+		fs.rmSync(profile, { recursive: true, force: true });
+	}
+	if (!fs.existsSync(out)) throw new Error(`The browser wrote no picture. The drawing is at ${drawing}.`);
+	const head = fs.readFileSync(out).subarray(0, 24);
+	const drawn = [head.readUInt32BE(16), head.readUInt32BE(20)];
+	const expected = [Math.round(width * scale), Math.round(height * scale)];
+	if (drawn[0] !== expected[0] || drawn[1] !== expected[1]) throw new Error(`The browser drew ${drawn.join(' by ')}, not ${expected.join(' by ')}. The drawing is at ${drawing}.`);
+	if (!opts.work) fs.rmSync(work, { recursive: true, force: true });
+	console.log(
+		JSON.stringify(
+			{ out, node: { id: gid(root.guid), name: root.name, page: fig.page(root)?.name ?? null }, width: drawn[0], height: drawn[1], scale, ...counts, notAsFigmaDrawsIt: notDrawn, ...(opts.work ? { drawing } : {}) },
+			null,
+			1
+		)
+	);
+}
+
 const HELP = `Read a Figma .fig export (or a folder it was unzipped into).
 
   fig.mjs pages   <fig>
   fig.mjs frames  <fig> [--page <part of a page name>]
   fig.mjs find    <fig> <part of a frame or component name>
   fig.mjs extract <fig> --node <id | exact name> --out <folder> [--split always|never]
+  fig.mjs render  <fig> --node <id | exact name> --out <file.png> [--scale <n>] [--work <folder>]
   fig.mjs annotations <folder of extracts> --out <file>
 
 extract writes node.json (the tree as drawn, instances expanded), outline.txt,
 layers.txt (the tree as text, a line per layer with its values), tokens.json,
 notes.md, notes.json and assets/ (images, and vector artwork as SVG).
+
+render draws the node as a PNG, a pixel for each pixel of the frame, from the
+outlines the file stores for every shape and letter. It needs Chrome, Chromium,
+Edge or Brave (CHROME_PATH names another). --work keeps the drawing it makes on
+the way, an SVG with its images, in that folder. Its summary lists what it could
+not draw as Figma does.
 
 annotations reads every extract in a folder and writes one log of the designer's
 annotations: each once, as written, with every frame and layer it is on.`;
@@ -1409,6 +1850,7 @@ function main(argv) {
 	else if (command === 'frames') cmdFrames(fig, opts);
 	else if (command === 'find') cmdFind(fig, opts._.join(' '));
 	else if (command === 'extract') cmdExtract(fig, opts);
+	else if (command === 'render') cmdRender(fig, opts);
 	else throw new Error(`Unknown command "${command}".\n\n${HELP}`);
 }
 

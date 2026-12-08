@@ -260,13 +260,13 @@ Convert frames of a Figma `.fig` export into responsive vanilla HTML, CSS and Ja
 **What's included:**
 
 - **fig-to-html skill** - Natural-language trigger for phrases like "convert the homepage in this .fig to HTML"
-- **scripts/fig.mjs** - Standalone reader for `.fig` files; uses only Node built-ins, so there is no npm install
+- **scripts/fig.mjs** - Standalone reader for `.fig` files, which also draws a frame as a PNG; uses only Node built-ins, so there is no npm install
 
 **What it does:**
 
-Reads the frames you name: structure, text, tokens, the images each frame draws, vector artwork as SVG, and the designer's annotations. Writes one HTML file per page with the desktop frame as the source of truth and the mobile frame as the narrow end, checks each page against the 1:1 PNG exports you supply, and writes the same handoff package as `sp-site-design-harness`: `DESIGN.md`, `decisions.md` (with the designer's notes) and `views.md`, beside a `source/` folder. In a project repository the package is written to `design/handoff/`, where `html-to-block-theme` finds it; anywhere else you name the directory.
+Reads the frames you name: structure, text, tokens, the images each frame draws, vector artwork as SVG, and the designer's annotations. Writes one HTML file per page with the desktop frame as the source of truth and the mobile frame as the narrow end, checks each page against a picture of its frame that the reader draws from the file (or a 1:1 PNG export from Figma, where you supply one), and writes the same handoff package as `sp-site-design-harness`: `DESIGN.md`, `decisions.md` (with the designer's notes) and `views.md`, beside a `source/` folder. In a project repository the package is written to `design/handoff/`, where `html-to-block-theme` finds it; anywhere else you name the directory.
 
-**Requirements:** Node.js 22.15+. `unzip` when reading a `.fig` directly. A folder of 1:1 PNG exports of the frames to convert.
+**Requirements:** Node.js 22.15+. `unzip` when reading a `.fig` directly. Chrome, Chromium, Edge or Brave to draw each frame's picture.
 
 **Usage:**
 
@@ -275,7 +275,7 @@ Reads the frames you name: structure, text, tokens, the images each frame draws,
 /plugin install fig-to-html@a8cteam51-claude-code-plugins
 
 # Then trigger the skill in natural language:
-# > Convert the homepage in ~/Downloads/Client.fig to HTML. The 1:1 exports are in ~/Downloads/client-exports.
+# > Convert the homepage in ~/Downloads/Client.fig to HTML.
 ```
 
 ## poseidon-local

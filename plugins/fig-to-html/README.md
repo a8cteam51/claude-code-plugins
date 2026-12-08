@@ -5,7 +5,7 @@ JavaScript, working from the file alone: no Figma app, account or API.
 
 Say to Claude:
 
-> Convert the homepage in `~/Downloads/Client.fig` to HTML. The 1:1 exports are in `~/Downloads/client-exports`.
+> Convert the homepage in `~/Downloads/Client.fig` to HTML.
 
 Run it from the project's repository (a clone of one generated from `a8cteam51/a8csp-project-template`) and the package is written to `design/handoff/` in that repository, which is where `html-to-block-theme` looks for it. Anywhere else, say where it goes: the skill asks if you do not, and never writes to wherever the session happens to be.
 
@@ -18,9 +18,10 @@ The skill starts by asking for whatever the request leaves out of these:
   dev", "Dev handoff" and the like), sorts that page into designs, style
   guides and theme assets, and has you confirm the list. Style guides are read
   as reference for the pages, not built.
-- A folder of 1:1 PNG exports of the designs. The `.fig` holds no picture of a
-  frame, so the exports are what the result is checked against. If none exist
-  yet, it lists the frames to export and their pixel sizes.
+- Optionally, a folder of 1:1 PNG exports of the designs from Figma. The `.fig`
+  holds no picture of a frame, so the reader draws one from the outlines the
+  file stores, and the result is checked against that. An export from Figma is
+  used instead wherever you supply one.
 - Anything the designer or client said outside the file, such as Figma comments.
 
 ## What you get
@@ -69,6 +70,7 @@ node scripts/fig.mjs pages   Client.fig
 node scripts/fig.mjs frames  Client.fig --page "Mockups"
 node scripts/fig.mjs find    Client.fig "homepage"
 node scripts/fig.mjs extract Client.fig --node 7311:4776 --out ./extract/home-desktop
+node scripts/fig.mjs render  Client.fig --node 7311:4776 --out ./pictures/home-desktop.png
 node scripts/fig.mjs annotations ./extract --out ./annotations.md
 ```
 
@@ -76,6 +78,13 @@ node scripts/fig.mjs annotations ./extract --out ./annotations.md
 expanded), `outline.txt`, `layers.txt` (the tree as text, one line per layer
 with its values), `tokens.json`, `notes.md`, `notes.json`, `assets.json` and
 `assets/`. Only the images the node draws are copied out of the file.
+
+`render` draws one node as a PNG at 1x, the picture Figma's own export would
+give. It draws the outline the file stores for every shape and every letter,
+each where Figma's layout put it, so it needs no font file and lays nothing
+out again. It turns the drawing into pixels with Chrome, Chromium, Edge or
+Brave (`CHROME_PATH` names another), and `--scale 2` draws at twice the size.
+Its summary lists what it could not draw as Figma does.
 
 `annotations` reads every extract in a folder and writes one log of the
 designer's annotations.
@@ -88,6 +97,21 @@ designer's annotations.
 - A component instance can read as complete while showing its component's
   default content. The check against the PNG export is what catches that.
 - An image fill with a custom crop is reported as cropped, without the crop.
+  `render` draws the crop.
+- `render` was measured against Figma's own exports of one page at two widths:
+  0.2% and 0.4% of pixels differed by more than 8%, nearly all at the edges of
+  shapes and letters, where a browser softens an edge in quarter-pixel steps.
+  Those frames hold solid and linear-gradient fills, cover and cropped images,
+  drop shadows, inside and centre strokes, opacity and text. Drawn, but never
+  checked against an export: masks, radial gradients, inner shadows, layer
+  blur, tiled and fitted images, outside strokes, underlines and blends.
+- `render` does not apply a background blur, an image adjustment, an angular
+  or diamond gradient, or a blend a browser lacks. It counts each in its
+  summary. Where two layers meet between whole pixels its picture can show a
+  hairline. A node past 16,384 pixels on a side is not drawn.
+- An instance resized with Figma's Scale tool is read at its scaled size and
+  position. Its paddings, gaps and stroke weights in `layers.txt` are still
+  the component's own.
 - Figma comment threads are stored on Figma's servers, not in the file.
 - Fonts are named in the file but not included. A freely licensed family is
   fetched and stored in the package; any other needs you to confirm its licence.
@@ -96,4 +120,4 @@ designer's annotations.
 
 ## Requirements
 
-Node.js 22.15 or later. `unzip` on `PATH` when reading a `.fig` directly. A browser the agent can drive, for the checks.
+Node.js 22.15 or later. `unzip` on `PATH` when reading a `.fig` directly. Chrome, Chromium, Edge or Brave for `render`. A browser the agent can drive, for the checks.
