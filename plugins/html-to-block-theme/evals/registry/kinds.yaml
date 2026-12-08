@@ -29,6 +29,7 @@ files:
       "Phase 2 — Foundation (theme.json is the source of truth)": process
       "Phase 3 — Build and refine, section by section (serial)": process
       "Phase 4 — Verify and report": process
+      "Phase 5 — Kosh, then its findings": process
       "Report": reference
       "Things that should stop the run": process
     overrides:
