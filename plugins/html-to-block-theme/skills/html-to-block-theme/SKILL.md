@@ -332,8 +332,8 @@ Set `phase` to `verify` in `run.json`.
    - Stop the design server, which also removes the harness copy from the site: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/serve-html.sh" --stop --site-path "<site-path>"`.
    - Remove the loose staged files in `<site-path>/.h2bt/` and keep everything else, as in Preconditions step 11.
    - Write the report (below) to `<site-path>/.h2bt/report.md`. `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/collate-results.py" --site-path "<site-path>"` prints its tables from the result files: use them, do not rebuild them from memory. Set `phase` to `done`, or to `kosh` when Kosh is installed (`kosh.installed` in `run.json`; look at the session's skills again if it is not recorded).
-   - Without Kosh: write under **Kosh** in the report that its tests were not run because it is not installed, and end with the report's summary and the path of `report.md`. With Kosh: do not end the turn. Go on to Phase 5.
-   - A run that is stopping (*Things that should stop the run*) ends here whether or not Kosh is installed: set `phase` to `done`, write under **Kosh** that its tests were not run and why, and end with the report. Kosh does not test a build whose own gates fail.
+   - Without Kosh: set `kosh.status` to `not-run`, write under **Kosh** in the report that its tests were not run because it is not installed, and end with the report's summary and the path of `report.md`. With Kosh: do not end the turn. Go on to Phase 5.
+   - A run that is stopping (*Things that should stop the run*) ends here whether or not Kosh is installed: set `phase` to `done` and `kosh.status` to `not-run`, with the reason under `kosh.stopped`, write under **Kosh** that its tests were not run and why, and end with the report. Kosh does not test a build whose own gates fail.
 
 ### Phase 5 — Kosh, then its findings
 
