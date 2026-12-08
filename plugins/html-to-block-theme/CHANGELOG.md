@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.13.1] - 2026-12-08
+
+### Fixed
+- **Monorepo block plugins do not update themselves.** `custom-blocks-guide.md` and `project-template-guide.md` said an installed block plugin updates itself from an internal service. The monorepo's README says they do not: a newer version is installed over the old one from the monorepo's releases, on any host. Both guides now say so.
+
 ## [0.13.0] - 2026-12-08
 
 Two changes to how a run starts and where it reads from. Neither has been through a run: the detection script was tried on a clone of `a8csp-project-template` with and without a package and with and without the `.deployignore` rule, and `npm run check` passes.

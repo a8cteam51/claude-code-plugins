@@ -202,7 +202,7 @@ Parity proves that nothing moved. A change to the template or the content of man
   - Apply the same rewrite to `.h2bt/pages/*.html`.
   - Rename only block-comment names and prefixed identifiers. Image filenames and outbound URLs that happen to contain the old slug stay as they are.
 - **Plugins the content depends on** (for example Jetpack Forms or a motion plugin) are installed on the host and listed in the README under "Site dependencies". Track one under `plugins/` only if the user decides to, following the template README's tracked-plugin recipe.
-- **Monorepo block plugins** are site dependencies too: installed on the host from their release ZIPs, updated from opsoasis, and never tracked here. List each with its version. A block still awaiting its monorepo release blocks deploying the pages that use it; say so in the README and the report.
+- **Monorepo block plugins** are site dependencies too: installed on the host from their release ZIPs, updated by installing a newer ZIP over the old one (they do not update themselves), and never tracked here. List each with its version. A block still awaiting its monorepo release blocks deploying the pages that use it; say so in the README and the report.
 
 ## Delivery
 
