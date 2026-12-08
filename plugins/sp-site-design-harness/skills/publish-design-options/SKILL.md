@@ -16,6 +16,11 @@ Read the `publish-to-spacefast` skill before publishing. Do not
 reimplement its API handling — this skill delegates all publish mechanics to
 the Spacefast CLI.
 
+Spacefast is Automattic's own hosting for shared previews, and
+`publish-to-spacefast` is not part of this plugin. Someone outside Automattic
+has neither. That is not a failure: see "Without Spacefast" below, which
+packages and checks the same folder and stops before publishing.
+
 **Standing constraints — do not deviate without being asked:**
 
 - The space is **private**. Report the Access URL only. Never run a public
@@ -32,8 +37,12 @@ the Spacefast CLI.
 
 ## 1. Resolve the scope root
 
-`$ARGUMENTS` if given, else `git rev-parse --show-toplevel`, else `$PWD`.
-Never `$HOME`, never `/`.
+The project folder, per `../../references/project-folder.md`: run
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/project-root.mjs"` and use the `root` it prints. In
+a project repository that is `<repository>/design/`. A folder of options or
+entry files in `$ARGUMENTS` says what to publish (step 2); it is the scope
+root only when it is the project folder itself, and then it is passed as
+`--root`. If the script fails, stop and report what it printed.
 
 ## 2. Discover the options
 
@@ -106,6 +115,9 @@ function`), and the standalone Bun binary warns that this CPU lacks AVX. If
 If `whoami` fails, stop and ask the user to re-authenticate. Do not attempt an
 anonymous publish.
 
+If there is no `sf` command and no `publish-to-spacefast` skill at all, ask
+once whether the user has Spacefast. If not, take "Without Spacefast" below.
+
 ## 6. Space identity
 
 Walk up from the scope root looking for `.spacefast/space.json`. Cross-check
@@ -175,9 +187,8 @@ options' markup is where silent, plausible-looking damage happens.
 
 Before filling anything, check whether a template was already chosen for this
 project earlier in the session (this run, or a prior publish/design run —
-check for a `.design-template` file at the scope root resolved in step 1,
-whether or not that root happens to be a `projects/<slug>/` folder). If so,
-reuse it without re-asking.
+check for a `.design-template` file at the scope root resolved in step 1).
+If so, reuse it without re-asking.
 
 Otherwise, read `${CLAUDE_PLUGIN_ROOT}/skills/publish-design-options/templates/
 MANIFEST.md`, list every template there (name + one-line description) with the
@@ -344,7 +355,7 @@ with these differences:
 - **The scope root is the project, not the source folder.** The folder given
   is what gets published; the project's state lives above it. When it is
   `handoff/source/`, the scope root is the folder that holds `handoff/` (the
-  project folder, `projects/<slug>/` inside the harness). Steps 6 and 9 read
+  project folder step 1 resolved). Steps 6 and 9 read
   `.spacefast/space.json` and `.design-template` from there, and anything
   this skill records is written there. **Nothing is ever written into the
   source folder:** html-to-block-theme builds from it, and a new file there
@@ -373,6 +384,23 @@ with these differences:
 - **Same space.** A site preview goes to the project's existing space (the
   one the options went to) as a new version, so the partner's link doesn't
   change. The publish message says `Site preview: <project> — <date>`.
+
+## Without Spacefast
+
+For someone with no Spacefast account. The packaging and the checks are the
+same; only the publishing is left out.
+
+- Run steps 1 to 4 and 7 to 11 as written. Skip steps 5, 6, 12 and 13, and
+  write no `.spacefast/` folder.
+- The staged folder is the deliverable: a folder of static files with the
+  overview page as its `index.html`, which any static host serves as it is.
+  The scratchpad it was staged in does not last, so ask where to keep it, and
+  copy it there or zip it there. Never into `handoff/source/`, and in a
+  project repository only under `design/`.
+- Report that folder's path, the option or view list, the audit's warnings,
+  and that nothing was published. Say that who can open the preview depends
+  on where the user hosts it: this command has set no access on it.
+- Do not publish it to another service on the user's behalf.
 
 ## 14. On failure
 

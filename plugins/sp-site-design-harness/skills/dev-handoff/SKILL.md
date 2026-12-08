@@ -37,6 +37,12 @@ what any lower-priority source prefers.
 - `research/brief.md` (produced by Phase 1's `research-intake` skill, if it
   ran)
 
+All of these, and the `handoff/` folder this skill writes, are in the project
+folder. Run on its own, this skill settles that folder first, per
+`../../references/project-folder.md`: run
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/project-root.mjs"` and use the `root` it prints (in
+a project repository, `<repository>/design/`).
+
 Inside the harness, `/prep-handoff` runs this skill in two parts: Steps 1–3
 right after the direction is confirmed, and Step 4 once the rest of the site
 has been designed into `handoff/source/` and the partner has signed off.

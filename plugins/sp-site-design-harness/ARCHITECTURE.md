@@ -272,14 +272,20 @@ projects/<slug>/
   .spacefast/             created by publish-to-spacefast when directions are shared
 ```
 
-This layout is the norm when a project lives inside the harness's own working
-area, but it is not required: `.design-template` and `.spacefast/` are
-resolved against each project's own scope root (an explicit path, else `git
-rev-parse --show-toplevel`, else `$PWD` — same resolution
-`/publish-design-options` step 1 uses), so a client project that lives in its
-own standalone folder outside this harness gets the same persistent,
-no-re-asking template memory at its own top level, sibling to `.spacefast/`,
-instead of silently having nowhere to record the choice.
+`projects/<slug>/` is only a name for the project folder. Which folder it is
+on disk is decided by `scripts/project-root.mjs`
+(`references/project-folder.md`), and every skill runs it:
+
+- in a project repository (one generated from
+  `a8cteam51/a8csp-project-template`), `<repository>/design/`, so the package
+  is at `design/handoff/`, where html-to-block-theme reads it. The script
+  refuses a repository whose `.deployignore` does not withhold `design/`,
+  because the repository is the site's `wp-content` and deploys as it is;
+- a folder the user named;
+- otherwise the git top level, else the working directory.
+
+`.design-template` and `.spacefast/` sit at the top of that folder, so a
+project keeps its template choice and its space wherever it lives.
 
 Any phase can be entered independently against an existing `projects/<slug>/`
 folder — e.g. re-running Phase 2 after Phase 1 already exists, or running
@@ -343,7 +349,9 @@ sp-site-design-harness/
 and shared across projects, same as today — only the commands are bundled.
 `publish-to-spacefast` stays a separate, independently-installed skill this
 plugin depends on rather than vendors, since it's a general-purpose publishing
-tool with no design-harness-specific logic to fork.
+tool with no design-harness-specific logic to fork. It and Spacefast are
+Automattic's own; `/publish-design-options` packages a folder to host
+elsewhere when they are not there.
 
 ---
 

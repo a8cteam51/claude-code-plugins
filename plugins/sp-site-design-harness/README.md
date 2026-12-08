@@ -16,8 +16,11 @@ theme itself. html-to-block-theme builds the theme from the handoff.
 Research  →  Design  →  (partner picks, /iterate)  →  Prep for Handoff
 ```
 
-Each phase is its own skill, independently usable, sharing one
-`projects/<slug>/` folder as the contract between them. Any phase can be run
+Each phase is its own skill, independently usable, sharing one project
+folder as the contract between them. In a project repository (one generated
+from `a8cteam51/a8csp-project-template`) that folder is `design/`, so the
+package lands at `design/handoff/`, where html-to-block-theme reads it.
+Anywhere else it is the folder you name, or the one the session is in. Any phase can be run
 standalone against an existing folder — e.g. run Dev Handoff against a
 direction that was hand-picked without ever running Research or Design
 through this plugin.
@@ -110,13 +113,19 @@ it can also be run on its own.
   block theme (each earlier stage freezes when the next begins)
 - `/publish-design-options` — package a session's built directions, or a
   full site preview, behind one private Spacefast share link for partner
-  review (requires the
-  `publish-to-spacefast` skill, installed separately — see below)
+  review (Spacefast is Automattic's own; without it the command packages a
+  folder to host elsewhere — see Dependencies below)
 
 ## The shared project folder
 
+`scripts/project-root.mjs` decides which folder this is
+(`references/project-folder.md`): `<repository>/design/` in a project
+repository, else the folder you name, else the git top level or the working
+directory. In a project repository it first checks that `.deployignore`
+withholds `design/` from a deploy, and stops with the two lines to add if not.
+
 ```
-projects/<slug>/
+<project folder>/
   research/
     inputs/              raw dropped-in files
     ledger.md            Used / Dismissed / Deferred / Unaccounted per file
@@ -152,10 +161,13 @@ each phase applies it.
 
 ## Dependencies
 
-`publish-to-spacefast` is a separate, independently-installed skill this
-plugin depends on for `/publish-design-options` — it is a general-purpose
-publishing tool with no design-harness-specific logic, so it's not vendored
-into this plugin. Install it separately if you want that command to work.
+`/publish-design-options` publishes to Spacefast, Automattic's own hosting
+for shared previews, through the `publish-to-spacefast` skill. That skill is
+installed separately and is not part of this plugin: it is a general-purpose
+publishing tool with no design-harness-specific logic. Both need an
+Automattic account. Without them the command still packages and checks the
+options or the site preview, and hands you the folder to host wherever you
+share previews. Nothing else in the plugin depends on Spacefast.
 
 `local-font-library`'s catalog (`~/.claude/local-font-sources/`) is external
 and shared across projects and plugins — only the `/find-font` and

@@ -22,8 +22,11 @@ It ends where html-to-block-theme begins. It never builds the theme.
 
 ## Step 0 — Where are we?
 
-Scope root: an explicit path in the arguments, else `git rev-parse
---show-toplevel`, else `$PWD` (same as `/publish-design-options`). The
+Scope root: the project folder, per `../../references/project-folder.md`. Run
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/project-root.mjs"` (with `--root` when the user
+named a project folder) and use the `root` it prints. In a project repository
+that is `<repository>/design/`, so the package this ends with is at
+`design/handoff/`. If it fails, stop and report what it printed. The
 project folder holds `directions/`, and maybe `research/` and `handoff/`.
 
 Work out the stage from what's on disk, say it in one line, and continue
@@ -98,7 +101,8 @@ lesson as authoring tokens straight into their destination file).
 Offer to publish the site preview: `/publish-design-options handoff/source/`
 runs in site-preview mode and updates the project's existing Spacefast space
 as a new version, so the partner's link stays the same. Publish only when
-the user says to.
+the user says to. Without Spacefast, the same command packages the preview
+as a folder for the user to host (its "Without Spacefast" section).
 
 Then stop and wait. Feedback goes through `/iterate`, which edits
 `handoff/source/` in this stage. After a batch of changes, offer to

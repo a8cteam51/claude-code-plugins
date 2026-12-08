@@ -437,7 +437,10 @@ behavior, accessibility, and strong execution of the original concept.
 
 The result must read as deliberately art-directed, not procedurally assembled.
 
-**Output requirements (`directions/`):** for each selected direction, write
+**Output requirements (`directions/`):** `directions/` is in the project
+folder. Settle that folder first, per `../../references/project-folder.md`: run
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/project-root.mjs"` and use the `root` it prints (in
+a project repository, `<repository>/design/`). For each selected direction, write
 `NN-<slug>.html` *and* `NN-<slug>.tokens.md` — the same token list (type scale,
 palette with roles, spacing, radius, border/shadow strategy) already produced
 in conversation, persisted to disk so Phase 3 (`dev-handoff`) has something
@@ -451,9 +454,8 @@ direction. This is a **required** output of every run, not an inconsistent
 one, and it must be the shared house template, not an improvised page.
 
 Before filling it, check `../publish-design-options/templates/MANIFEST.md`: if a
-`.design-template` file already exists at this project's scope root (`projects/<slug>/`
-when working inside this harness, otherwise the project's own top-level
-folder — this run, or an earlier run against that same root), reuse it.
+`.design-template` file already exists in the project folder (this run, or an
+earlier run against that same folder), reuse it.
 Otherwise present the available templates (name + one-line description,
 default pre-selected) and ask which to use — a bare confirmation picks the
 default. This is the same choice `/publish-design-options` presents, so ask

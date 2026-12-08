@@ -40,6 +40,14 @@ references/context — the shape Phase 2 (`create-design`) and Phase 3
 (`dev-handoff`) both consume. See `references/brief-schema.md` for the exact
 field list and `references/ledger-schema.md` for the disposition mechanics.
 
+## Where this works
+
+In the project folder. Settle it first, per
+`../../references/project-folder.md`: run
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/project-root.mjs"` and use the `root` it prints. In
+a project repository that is `<repository>/design/`. Every `research/` path
+below is inside it.
+
 ## Input
 
 Whatever the user drops into `research/inputs/` — brand PDFs, style guides,
@@ -53,7 +61,7 @@ an existing `theme.json`, or nothing at all.
 Enumerate every file in `research/inputs/`:
 
 ```bash
-find "research/inputs" -type f | sort
+find "<project folder>/research/inputs" -type f | sort
 ```
 
 Record each item in `research/ledger.md`, one line per item, with exactly

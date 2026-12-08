@@ -182,7 +182,7 @@ scope until merged.
 ## 2026-10-08 — Palette slugs follow the team project template
 
 Three vocabularies were in play: `contrast/base/accent` (design-standards.md,
-from beautyinbloom), the design's own CSS variable names (h2bt), and
+from an earlier team build), the design's own CSS variable names (h2bt), and
 `canvas/surface/ink/accent` (`a8cteam51/a8csp-project-template`). Chose the
 template's, because that's what new team sites start from and its CI
 enforces. design-standards.md gets aligned in M1.
@@ -345,3 +345,37 @@ other plugin in it.
 `MAINTENANCE.md` no longer describes a sync. In earlier entries here and in
 `STATUS.md`, "this repo", `main` and the sibling folders (`../…-plans/`,
 worktrees) are the former standalone repository.
+
+## 2026-12-08 — In a project repository the project folder is `design/`
+
+A project repository (one generated from `a8cteam51/a8csp-project-template`)
+is the site's `wp-content` and deploys as it is. The scope-root rule (an
+explicit path, else the git top level, else `$PWD`) put `research/`,
+`directions/` and `handoff/` at its top level, where a deploy would publish
+them. fig-to-html and html-to-block-theme had already settled on
+`<repository>/design/`, with `design/handoff/` as the package
+(claude-code-plugins#38), and the template's `.deployignore` withholds that
+folder. The harness now writes there too, and a script
+(`scripts/project-root.mjs`) decides it, so the place does not depend on how
+a request was worded or on the session's directory. Outside a project
+repository the old rule stands.
+
+Considered leaving the rule as prose in each skill. Rejected: six skills
+stated or assumed it separately, and the check that `.deployignore` withholds
+`design/` has to run before anything is written.
+
+Not decided: whether `research/` and `directions/` are committed to the
+project repository with `handoff/`. Nothing in the harness commits.
+
+## 2026-12-08 — Publishing is optional; the package is not
+
+`/publish-design-options` depends on Spacefast and on the
+`publish-to-spacefast` skill, both Automattic's own. Someone outside
+Automattic could not run it at all, though staging, the link audit and the
+browser check need neither. Those steps now run without Spacefast and end
+with a folder to host elsewhere. The command still never publishes
+anonymously and never publishes to another service for the user.
+
+The private repository and the internal handbook addresses cited in
+`design-standards.md` and `accessibility-standards.md` are no longer named:
+this repository is public, and both files already carried the values.

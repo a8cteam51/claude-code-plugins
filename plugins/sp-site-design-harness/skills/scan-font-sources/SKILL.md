@@ -13,7 +13,7 @@ duplicate the procedure here.
 
 Arguments (optional): `$ARGUMENTS` — `<name> <path>` to add or repoint a
 single source in `config.json` before scanning (e.g. `default
-/Users/allancole/Claude Projects/font-sources`). Omit to scan every
+~/Fonts/font-sources`). Omit to scan every
 configured source as-is.
 
 ## Steps
