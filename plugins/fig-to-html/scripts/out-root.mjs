@@ -14,8 +14,10 @@
 // A project repository is one generated from a8cteam51/a8csp-project-template: it has
 // mu-plugins/mu-loader.php and depends on a8csp/configs. The repository is the site's wp-content
 // and deploys as it is, so two lines have to be in it before anything is written:
-//   .deployignore   design, design/**  or a deploy publishes the design under /wp-content/design/
-//   .gitignore      design/extract/    the reader's output is large and nothing downstream reads it
+//   .deployignore   /design, design/**  or a deploy publishes the design under /wp-content/design/
+//   .gitignore      /design/extract/    the reader's output is large and nothing downstream reads it
+// The template writes them with the leading slash, which keeps a nested design/ folder deploying;
+// a line without it is accepted too.
 // A directory inside the repository other than design/ is refused, for the first reason.
 //
 // The last line says what happened:
@@ -63,7 +65,7 @@ const isProjectRepository = (repo) =>
 	(read(path.join(repo, 'composer.json')).includes('"a8csp/configs"') || read(path.join(repo, 'package.json')).includes('"@a8csp/configs"'));
 const hasLine = (file, wanted) => read(file).split('\n').some((line) => wanted.includes(line.trim()));
 // A deploy matches a directory rule to the directory entry alone, so the contents are a second line.
-const withheld = (file) => hasLine(file, ['design']) && hasLine(file, ['design/**']);
+const withheld = (file) => hasLine(file, ['/design', 'design']) && hasLine(file, ['design/**']);
 
 const from = out || cwd;
 const repo = topLevel(from);
@@ -84,8 +86,8 @@ if (out && named !== repo && named !== root) {
 }
 
 const missing = [];
-if (!withheld(path.join(repo, '.deployignore'))) missing.push('.deployignore: design and design/** (two lines)');
-if (!hasLine(path.join(repo, '.gitignore'), ['design/extract/', '/design/extract/', 'design/extract'])) missing.push('.gitignore: design/extract/');
+if (!withheld(path.join(repo, '.deployignore'))) missing.push('.deployignore: /design and design/** (two lines)');
+if (!hasLine(path.join(repo, '.gitignore'), ['design/extract/', '/design/extract/', 'design/extract'])) missing.push('.gitignore: /design/extract/');
 if (missing.length) {
 	fail('repository-not-ready', `Add to ${repo} before writing anything, then run this again:\n  ${missing.join('\n  ')}`, ` repo="${repo}"`);
 }

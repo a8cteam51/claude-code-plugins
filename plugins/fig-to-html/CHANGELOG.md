@@ -6,7 +6,7 @@ Where a run writes is decided by a script, not by how the request was worded or 
 
 ### Added
 - **`scripts/out-root.mjs`** gives the output directory. In a project repository (one generated from `a8cteam51/a8csp-project-template`) it is `<repository>/design/`, so the package is at `design/handoff/`, where html-to-block-theme 0.13.0 reads it. Anywhere else it is the directory named with `--out`. With neither, it fails and the skill asks.
-- It refuses a repository whose `.deployignore` lacks `design` or `design/**`, or whose `.gitignore` lacks `design/extract/`, naming the lines to add: the repository is the site's `wp-content`, and a deploy ships every path `.deployignore` does not name. It also refuses a folder of the repository other than `design/`.
+- It refuses a repository whose `.deployignore` lacks `/design` or `design/**`, or whose `.gitignore` lacks `/design/extract/`, naming the lines to add: the repository is the site's `wp-content`, and a deploy ships every path `.deployignore` does not name. It also refuses a folder of the repository other than `design/`.
 
 ### Changed
 - **There is no default output directory.** It was `./fig-to-html/<file name>/`, relative to wherever the session was.

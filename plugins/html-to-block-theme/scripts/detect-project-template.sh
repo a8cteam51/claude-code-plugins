@@ -33,7 +33,7 @@ Prints the detected layout. In template mode the sentinel carries:
   features_dir, features_text_domain, features_disabled, php_floor, wp_floor,
   node_engine, examples (template example features still present), allowlist,
   design (the quoted package folder <repo>/design/handoff, or none), design_deploy
-  (withheld when .deployignore names both design and design/**, otherwise served)
+  (withheld when .deployignore names both /design and design/**, otherwise served)
 
 mode=template-unreadable means a project-template clone whose theme could not be read
 (no single tracked theme, or its style.css is gone): stop and fix that, do not build
@@ -157,7 +157,7 @@ if compgen -G "$repo/design/handoff/source/*.html" >/dev/null; then
 	design_field="\"$design\""
 fi
 design_deploy="served"
-if awk '{ gsub(/\r/, ""); gsub(/^[ \t]+|[ \t]+$/, ""); if ($0 == "design") dir = 1; if ($0 == "design/**") contents = 1 } END { exit !(dir && contents) }' "$repo/.deployignore" 2>/dev/null; then
+if awk '{ gsub(/\r/, ""); gsub(/^[ \t]+|[ \t]+$/, ""); if ($0 == "/design" || $0 == "design") dir = 1; if ($0 == "design/**") contents = 1 } END { exit !(dir && contents) }' "$repo/.deployignore" 2>/dev/null; then
 	design_deploy="withheld"
 fi
 branch="$(git -C "$repo" branch --show-current 2>/dev/null || true)"
