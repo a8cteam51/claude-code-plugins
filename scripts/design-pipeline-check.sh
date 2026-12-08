@@ -108,6 +108,8 @@ for path in sys.argv[1:]:
         permissions = json.load(open(path)).get("permissions") or {}
     except (OSError, ValueError, AttributeError):
         continue
+    if not isinstance(permissions, dict):
+        continue
     allow.update(rule for rule in permissions.get("allow") or [] if isinstance(rule, str))
     for key in ("deny", "ask"):
         held.update(rule for rule in permissions.get(key) or [] if isinstance(rule, str))
