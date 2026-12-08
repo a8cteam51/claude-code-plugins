@@ -31,6 +31,8 @@ The source can also be an existing live site: the skill mirrors its pages into a
 
 On Claude Code 2.1.275 or later, one step: `/plugin install html-to-block-theme --marketplace a8cteam51/claude-code-plugins`.
 
+Where this sits among the other plugins, from a design to a built theme: [From a design to a block theme](../../README.md#from-a-design-to-a-block-theme). `scripts/design-pipeline-check.sh`, at the top of this repository, checks everything below at once.
+
 ## Prerequisites
 
 - **Claude Code on the pinned models.** The session and the analyzer run on `claude-fable-5-2`, which orchestrates, plans and verifies, and the builder on `claude-opus-5-5`, on a Claude Code recent enough to offer both: the builder at `xhigh` effort and the analyzer at `medium`. Both subagents are pinned, and the skill stops when the session is on another model. The evals check a guide against the model that reads it. The orchestration follows the session's effort: set it to the builder's. `scripts/model-pin.sh --set <model-id> --builder <model-id> [--effort <level>] [--analyzer-effort <level>]` moves every pin at once, after the evals have been run on the new pair.

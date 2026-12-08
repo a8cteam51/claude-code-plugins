@@ -373,6 +373,7 @@ Phase 4 compares the build with its design. [Kosh](https://github.com/a8cteam51/
 
 Write to `report.md`, and summarise in the last message. Every statement in it rests on a file or a tool result of this run: a builder's result, the audit's output, a measurement in `measurements/`. What was not checked is listed as not checked, and what failed is said first.
 
+- **Where everything is,** first, as absolute paths: the theme; the design it was built from (`design_dir`); this report and the run's records (`<site-path>/.h2bt/`), which are on this machine only and not in any repository; Kosh's reports (`kosh.reports`), when its tests ran; and in template mode the repository and the branch the work is on. The run's work ends in four places, and this is the one list of them.
 - The theme built (name + path) and the target table from the blueprint (what became a template, a part, or a page), with each view's status. A view that is `failed` or `partial` is said first, with its reason.
 - **What the run decided without asking:** the blueprint's summary, as written. Nobody approved the blueprint, so this is where each default is read: where the content is kept, defects fixed, stepped tokens made fluid, an accessible name kept by a filter, a document that was not followed.
 - Per-view fidelity at each viewport, and the **residual drift list** — every detail that did not match 1:1 and why.

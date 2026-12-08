@@ -157,10 +157,19 @@ handoff/
   source/       the site as HTML (home + views + states + sitemap pages + assets)
 ```
 
-Next: run html-to-block-theme 0.10.0 or later on `handoff/source/`. It
-reads `DESIGN.md`, `decisions.md` and `views.md` from `handoff/`, the folder
-above `source/`, and carries the content status into its report. An older
-version builds from the HTML alone.
+Next, and say it in these words so the user can act on it:
+
+- **In a project repository** (the project folder is `<repository>/design/`):
+  commit `design/handoff/`, which nothing has committed. Then, in a new
+  session with the Studio site running whose `wp-content` is this
+  repository: "Build the block theme from this repository's design on my
+  Studio site `<site>`." html-to-block-theme finds `design/handoff/` by
+  itself.
+- **Anywhere else:** "Build the block theme from `<absolute path of
+  handoff/source/>` on my Studio site `<site>`." It reads `DESIGN.md`,
+  `decisions.md` and `views.md` from `handoff/`, the folder above `source/`.
+
+Either way it carries the content status into its report.
 
 ## Reporting
 

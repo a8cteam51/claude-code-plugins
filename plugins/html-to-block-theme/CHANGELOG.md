@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.17.1] - 2026-12-08
+
+### Changed
+- **The report opens with where everything is,** as absolute paths: the theme, the design, the report and the run's records, Kosh's reports, and in template mode the repository and its branch. They were named in different sections, or not at all.
+- `README.md` links the page that puts the plugins in order (the repository's `README.md` § From a design to a block theme).
+
 ## [0.17.0] - 2026-12-08
 
 A run ended at its own checks, which compare the build with its design. Nothing tested the site as a visitor meets it. With the [Kosh](https://github.com/a8cteam51/kosh) plugin installed, a run now goes on after its report: it has Kosh test the finished site, and fixes what the tests find. The plugin's registry check passes (`H2BT_EVAL_CHECK_OK`). **No run has been through the new phase.** One earlier build was tested with Kosh and fixed from outside the plugin; its findings are where the kinds below come from.

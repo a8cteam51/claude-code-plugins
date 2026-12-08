@@ -9,6 +9,8 @@ Say to Claude:
 
 Run it from the project's repository (a clone of one generated from `a8cteam51/a8csp-project-template`) and the package is written to `design/handoff/` in that repository, which is where `html-to-block-theme` looks for it. Anywhere else, say where it goes: the skill asks if you do not, and never writes to wherever the session happens to be.
 
+Where this sits among the other plugins, from a design to a built theme: [From a design to a block theme](../../README.md#from-a-design-to-a-block-theme).
+
 ## What you supply
 
 The skill starts by asking for whatever the request leaves out of these:
