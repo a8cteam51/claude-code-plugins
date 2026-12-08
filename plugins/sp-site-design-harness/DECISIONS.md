@@ -333,3 +333,15 @@ leaves those to h2bt rather than repeating them:
 - `home.html` keeps its name. view-specs no longer claims every filename
   follows the hierarchy: `home.html` is the front page's content and builds
   as a page.
+
+## 2026-12-08 — `claude-code-plugins` is the source of truth
+
+The plugin was developed in a standalone repository and mirrored into
+`a8cteam51/claude-code-plugins` with `git subtree`, one sync pull request at a
+time. The plugin's owner has confirmed that `claude-code-plugins` is now its
+source of truth: changes are branches and pull requests there, like every
+other plugin in it.
+
+`MAINTENANCE.md` no longer describes a sync. In earlier entries here and in
+`STATUS.md`, "this repo", `main` and the sibling folders (`../…-plans/`,
+worktrees) are the former standalone repository.
