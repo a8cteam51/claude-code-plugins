@@ -190,10 +190,10 @@ Fill the chosen template (today, only `${CLAUDE_PLUGIN_ROOT}/skills/
 publish-design-options/templates/design-options-index.html`, the `deck`
 template) and write the
 result as `index.html` at the staging root. It follows the team's
-presentation pattern: full-bleed blue cover with the Automattic wordmark and
-an oversized tight-tracked headline, then a numbered table of contents in
-black on white, then a provenance footer. Do not restyle it per run —
-consistency across runs is the point. Change it only when the template
+presentation pattern: full-bleed blue cover with the Automattic logo (inline
+SVG) and an oversized tight-tracked headline, then a numbered table of
+contents in black on white, then a provenance footer. Do not restyle it per
+run — consistency across runs is the point. Change it only when the template
 itself changes. This is the same template `create-design` fills for
 `directions/index.html`, so a project's local nav page and its published
 partner-facing page match.
