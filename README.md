@@ -67,11 +67,19 @@ It covers Claude Code and each plugin's version, the Studio CLI and its MCP serv
 - The session that runs html-to-block-theme is on the model its README names.
 - A plugin installed or updated while a session is open is not in that session. Start a new one.
 
+### In one request
+
+The three steps below can be asked for as one, in a session on the model html-to-block-theme's README names:
+
+> Take `~/Downloads/Example.fig` all the way to a block theme. Make a new project repository called `example-site` and a Studio site from it.
+
+html-to-block-theme's `fig-to-block-theme` skill then asks every question at the start and runs the steps in order, with nobody between them. It commits on a branch and pushes nothing. The steps are also how to do it by hand, one at a time.
+
 ### 1. The repository and the site
 
 The design, the theme and the site's code all live in the project's repository, which is the site's `wp-content`.
 
-1. Make the repository from [`a8cteam51/a8csp-project-template`](https://github.com/a8cteam51/a8csp-project-template), as its README describes.
+1. Make the repository from [`a8cteam51/a8csp-project-template`](https://github.com/a8cteam51/a8csp-project-template), as its README describes. With the `team51` command: `team51 github:create-repository <name> --type=project`, which needs no site on any host.
 2. Put it in a Studio site as `wp-content`, with `studio-repo-clone`:
 
    > Set up a new Studio site called `example-site` from the repository `a8cteam51/example-site`.
