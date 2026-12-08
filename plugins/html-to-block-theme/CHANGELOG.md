@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.18.0] - 2026-12-08
+
+### Added
+- **`fig-to-block-theme` skill: a `.fig` to a built theme in one run, with nobody between the stages.** One request used to need three sessions and a person to start each: make the site, run fig-to-html, commit the design, run html-to-block-theme. Each of those skills asks its questions when it starts and ends on a report that tells the user what to run next, so an agent given the whole job stopped at the first report. The new skill does none of their work. It asks every stage's questions once, finds the frames and tries the permissions before the user leaves, makes the repository (`team51 github:create-repository --type=project`) and the site (`studio-repo-clone`) when there is none, runs fig-to-html into the repository, commits `design/handoff/` on a feature branch, and follows html-to-block-theme to its report and through Kosh. It pushes nothing.
+
+### Not verified
+- No run has been through the new skill. What it relies on was checked one piece at a time: `out-root.mjs --out <repository>` places the package in `design/`, fig-to-html's `pages` and `frames` need only the file, and the `team51` command's source shows it waits for the repository to fill in its names.
+
 ## [0.17.1] - 2026-12-08
 
 ### Fixed

@@ -1,0 +1,116 @@
+---
+name: fig-to-block-theme
+description: This skill should be used when one request asks for both ends, a Figma `.fig` file in and a WordPress block theme out — "take this .fig all the way to a block theme", "convert this Figma file to a block theme on a new Studio site", "do a fresh conversion of this Figma to a tested block theme", "from Figma to WordPress in one go", "set up the project and build the theme from this .fig". It runs the whole chain in one session without a person between the stages: it sets up the project's repository as a Studio site when there is none, runs fig-to-html, commits the design, runs html-to-block-theme and, with Kosh installed, its tests and their fixes. A request for the HTML alone is fig-to-html's. A request to build from HTML that already exists is html-to-block-theme's.
+---
+
+# From a `.fig` to a block theme, in one run
+
+Three skills take a Figma file to a built theme: `studio-repo-clone:clone-new-site` makes the site, `fig-to-html:fig-to-html` makes the design package, and `html-to-block-theme:html-to-block-theme` builds from it and, with Kosh installed, tests what it built. Each was written to be started by a person: it asks its questions when it starts and ends on a report that tells the person what to run next.
+
+This skill does none of their work. It holds what is between them, so that nobody has to be there after the start:
+
+- every question the three would ask, asked once, before any work;
+- each stage's report taken as the start of the next stage, and not as the end of the turn;
+- the commit of the design, which no stage makes.
+
+Follow each skill as it is written. Where one says to ask the user something this skill already asked, use that answer and do not ask again. Where one ends by telling the user the next step, take that step.
+
+## 1. Can this session finish
+
+Check now. Each of these is checked by a later stage too, but only when that stage starts, which here is after the conversion.
+
+1. **The skills are in the session.** It lists `fig-to-html:fig-to-html` and `html-to-block-theme:html-to-block-theme`, and `studio-repo-clone:clone-new-site` when a site is to be made. One missing: stop, name the plugin, and say that a session keeps the plugins it started with, so it is installed and then asked for again in a new session.
+2. **html-to-block-theme's preconditions 1 and 4**: the session is on the pinned model, and the browser tools, the Studio validator and its two subagent types are there. Read them in that skill and run them as written. They also say whether Kosh is installed: tell the user which it is.
+
+## 2. Ask everything once
+
+Take each answer from the request where it gives one. Ask for all the rest in one message, and ask nothing the request already answers. A request that answers everything gets no question.
+
+**The site and its repository.** One of three, and the first that the request fits:
+
+| The request names | Then |
+|---|---|
+| A Studio site that exists | Its `wp-content` must be a clone of a repository generated from `a8cteam51/a8csp-project-template`. Nothing is made. |
+| A repository that exists (`owner/name`) | A new Studio site is made from it. Ask the site's name when the request gives none; the repository's name is the default. |
+| Neither, or a new project | A repository is made from the template, then a site from it. Ask the repository's name and a one-line description. Making a repository is done on the user's word, never assumed: when the request does not say to make one, ask. |
+
+A new site also needs where it goes (default: beside the user's other Studio sites, as `clone-new-site` works out) and whether `WP_DEBUG_LOG` is on (default: on). Say the defaults in the question, so that one answer settles them.
+
+**The design.** fig-to-html's questions, from its step 1: the `.fig` file; what is to be converted; whether there are 1:1 PNG exports; what the designer or client said that is not in the file; whether there is an earlier package to add to. The last is answered by looking in `<repository>/design/handoff/` once the repository is there.
+
+**What happens without them.** Say it in the same message, so that it is agreed to and not found out: the run commits the design and builds the theme on a branch it makes (`add/block-theme`, or the name the user gives); it pushes nothing and opens no pull request; it takes hours and drives the user's Chrome for most of them; with Kosh, it tests the site and fixes what the tests find.
+
+## 3. Bring forward what would need them later
+
+In this order, and all of it before telling the user they can leave.
+
+1. **Find the frames.** Run fig-to-html's step 2 now, on the file alone: it needs no site and no repository. Its second round of questions (which node, which mobile frame pairs with which desktop frame) is the last thing the design needs from the user.
+2. **Make the repository,** when one is to be made:
+
+   ```bash
+   team51 github:create-repository <name> --type=project --description="<description>" --no-interaction
+   ```
+
+   It makes `a8cteam51/<name>` from the template and returns when the repository has filled in its own names. It makes no site on any host. Without the `team51` command, the repository is the user's to make, as the template's README describes: ask for its name once it exists.
+3. **Make the site,** when one is to be made: follow `studio-repo-clone:clone-new-site` with the repository, and the name, folder and `WP_DEBUG_LOG` answer from step 2. The name was asked for here as the project's name, so that skill's own question about it is answered.
+4. **Make the branch,** in `<site>/wp-content`: `git switch -c add/block-theme` from the default branch, unless the repository is already on a feature branch of the user's. The design and the theme are both committed to it. `trunk` and `develop` deploy, so nothing is committed to either.
+5. **Try the permissions.** Run html-to-block-theme's trial (*Then try everything the unattended run needs*, in its preconditions) as far as it goes without a design: the writes in the theme directory and in `.h2bt/`, `render-probe.sh`, the validator, the site's front page and `wp-admin/` in Chrome, and with Kosh its two skills. Opening the harness needs a design file and waits. html-to-block-theme runs its whole trial again when it starts, and by then nothing in it should ask.
+
+Then tell the user, in one line, that nothing more is needed from them, and go on in the same message.
+
+## 4. The design
+
+Follow `fig-to-html:fig-to-html` with the answers from step 2 and the frames from step 3, and with the repository as where the package goes (`out-root.mjs --out <site>/wp-content`). It writes `design/handoff/`.
+
+Its report is not the end of the turn. Keep what it says for step 7 and go on.
+
+**If its package check fails** (its step 9), stop here and say what failed. A theme built from a package that does not pass is hours spent on the wrong thing.
+
+## 5. The commit
+
+In `<site>/wp-content`, on the branch from step 3:
+
+```bash
+git add design/handoff .deployignore .gitignore
+git commit -m "Add the design handoff"
+```
+
+`design/extract/` is ignored by git and stays out. The two ignore files are in the commit because fig-to-html adds lines to them in a repository that lacked them.
+
+## 6. The theme
+
+Follow `html-to-block-theme:html-to-block-theme` for the site. It finds the repository's design by itself. Everything it asks at its start has an answer already: the site, the design, and the branch.
+
+It runs to its report by its own rules, and with Kosh installed through its Phase 5. Its stops are this run's stops.
+
+## 7. The report
+
+One message, at the end. html-to-block-theme's report leads: it opens with where everything is. Add to it, briefly:
+
+- from fig-to-html's report, what the build could not know: what was inferred, which fonts were substituted, what the package still lacks, and what the design fails that is the designer's to fix;
+- the branch, the commits on it, and that nothing was pushed;
+- the repository and the site that were made, when either was.
+
+## After an interruption
+
+The stages keep their own state, and what exists says where the run is:
+
+| What exists | Take it up at |
+|---|---|
+| No site | Step 3 |
+| A site, and no `design/handoff/views.md` in its repository | Step 4 |
+| `design/handoff/` with uncommitted files | Step 5 |
+| The design committed, and no `<site>/.h2bt/run.json` | Step 6 |
+| `<site>/.h2bt/run.json` | Step 6: html-to-block-theme resumes its own run from that file |
+
+Do not ask step 2's questions again when the conversation still holds the answers.
+
+## What stops the run
+
+- A missing skill, or a precondition of step 1 that does not hold.
+- A question of step 2 or step 3 with no answer.
+- A repository or a site that could not be made. Do not repair a half-made one: say what was left behind.
+- fig-to-html's package check failing.
+- Whatever html-to-block-theme names under *Things that should stop the run*.
+
+A stage's report never stops it.
