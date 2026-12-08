@@ -38,7 +38,7 @@ On Claude Code 2.1.275 or later, one step: `/plugin install html-to-block-theme 
 - A Studio site. The skill makes a new theme on it, and builds into an existing one only when you name it or an earlier run of the skill made it. It never builds into the active theme just because it is active.
 - **Google Chrome with the Claude in Chrome extension**, connected to your Claude Code session and granted site permission for `localhost` / `127.0.0.1` (both the served design files and the Studio site are local). The refine phase drives your real browser — expect tabs to open and close.
 - **Python 3** (`python3`) — used by `serve-html.sh` to serve the design files and the comparison harness locally, by `mirror-site.py`, `import-media.sh` and `standards-audit.sh`, and by `monorepo-blocks.sh`.
-- **The Safe SVG plugin**, when the design has SVG images: they are stored in the media library. The skill installs it, and says so in the blueprint summary.
+- **The Safe SVG plugin**, when the design has SVG images: they are stored in the media library. The skill installs it, and says so in its summary.
 - **git**, for the blocks monorepo catalog and clone. The GitHub CLI (`gh`), when signed in, is used for release lookups; otherwise the public GitHub API is.
 - **Node/npm and Composer**, only when a run builds a new block in the monorepo.
 - **Studio MCP server**, registered once at user scope (it ships with the `studio` CLI):
@@ -53,22 +53,26 @@ Browser checks use the Claude in Chrome extension's MCP tools (`mcp__claude-in-c
 
 ## Usage
 
-Point the skill at the directory of design files and (optionally) the target Studio site:
+In a project repository the design is already there, at `design/handoff/`, so the Studio site is all the skill needs:
 
-> Build a block theme from the designs in `./design` on my Studio site `my-theme-dev`.
+> Build the block theme on my Studio site `client-dev`.
+
+Anywhere else, name the design directory too:
+
+> Build a block theme from the designs in `~/designs/client/handoff` on my Studio site `my-theme-dev`.
 
 The skill then:
 
 1. Verifies preconditions (the model, the Studio CLI, the tools, the site) and decides which theme it builds into. If the site holds an interrupted run, it resumes that.
-2. Writes a blueprint to `<site-path>/.h2bt/blueprint.md` and surfaces it for review. The summary names what the run will change: the site, the theme, pages it will overwrite, plugins it will install. This is the one check-in: once you approve it, the run goes on to the report without waiting for you, and anything that needs your approval (a push, a pull request, a block proposal) is listed there. Before it asks, it tries everything the unattended part needs, so that a permission prompt reaches you while you are there.
+2. Tries everything the unattended run needs, so that a permission prompt reaches you while you are there, then writes a blueprint to `<site-path>/.h2bt/blueprint.md` and goes on. It does not wait for the blueprint to be approved. Its summary names what the run changes (the site, the theme, pages it overwrites, plugins it installs) and each decision it took without asking, such as fixing a defect of the design instead of copying it. The report repeats that summary, and lists anything that needs your approval: a push, a pull request, a block proposal.
 3. Builds the `theme.json` foundation and the block styles, and installs or builds the blocks the blueprint calls for.
 4. Builds each view, the shared header and footer first, validates the block markup, and refines it against the original in Chrome.
 5. Reports per-file fidelity, residual drift, custom CSS used (and why), and every block beyond core with its source (and why).
 
 ## Inputs
 
-- **Design directory** (required) — a folder of static `.html` files plus their linked `.css` / `.js` / image / font assets. Or the address of a live site to rebuild, which is mirrored into one.
-- **Design documents** (optional) — `DESIGN.md`, `decisions.md` and `views.md` in the design directory or its parent, as `sp-site-design-harness` and `fig-to-html` both leave them beside `source/`. The blueprint reads them, and the report says what they asked for and which content is still placeholder. A `fig-to-html` package may hold only some of a site's pages: the pages it lacks are reported, not built.
+- **Design directory** — a folder of static `.html` files plus their linked `.css` / `.js` / image / font assets. In a project repository it is the repository's `design/handoff/source/`, found by `scripts/detect-project-template.sh`, and need not be named. Anywhere else you name it, or the package folder that holds it. Or the address of a live site to rebuild, which is mirrored into one.
+- **Design documents** (optional) — `DESIGN.md`, `decisions.md` and `views.md`, read from the folder above a design directory named `source`, where `sp-site-design-harness` and `fig-to-html` both leave them, and otherwise from the design directory itself. The blueprint reads them, and the report says what they asked for and which content is still placeholder. A `fig-to-html` package may hold only some of a site's pages: the pages it lacks are reported, not built.
 - **Studio site** — path or name. If omitted, the skill lists your sites and asks, unless there is exactly one. It does not pick a site by its name.
 - **Project repository** (optional) — an `a8csp-project-template` repository to build into. If the site's `wp-content` isn't a clone of it yet, the skill sets that up with the [`studio-repo-clone`](../studio-repo-clone) plugin first.
 
@@ -108,5 +112,5 @@ A second skill, `change-built-theme`, is for what follows a run: a fix, a design
 - Page-content writes are SQLite-serial and use a sentinel-verified staged PHP script — do not parallelise them.
 - Design images are imported with `scripts/import-media.sh`, which can be run again without uploading anything twice and keeps the run's media manifest.
 - Many attribute forms the guides rely on (per-viewport values, hover states, block visibility) need WordPress 7.1 or later. `scripts/render-probe.sh` shows what the installed core prints for a piece of block markup, without writing to the database.
-- A run keeps its state and its records in `<site-path>/.h2bt/`: the facts of the run (`run.json`), the blueprint with each view's status, each builder's result, the page sources, the report, the lessons for that site, and `plugin-findings.md`, the generic findings to port back into this plugin. A run that was interrupted is resumed from those files: ask for the build again and it goes on from the blueprint, without analysing again, and without asking again for what was already approved.
+- A run keeps its state and its records in `<site-path>/.h2bt/`: the facts of the run (`run.json`), the blueprint with each view's status, each builder's result, the page sources, the report, the lessons for that site, and `plugin-findings.md`, the generic findings to port back into this plugin. A run that was interrupted is resumed from those files: ask for the build again and it goes on from the blueprint, without analysing again.
 - What the run changes for its own use it puts back: WordPress's development mode, the comparison harness, temporary files. What it changes and leaves (the active theme, the front page, plugins) is listed in the report.

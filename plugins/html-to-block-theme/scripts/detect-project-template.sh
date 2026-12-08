@@ -142,6 +142,20 @@ fi
 
 allowlist="no"
 [[ -f "$repo/.github/blocks-allowlist" ]] && allowlist="yes"
+
+# The design the run builds from, when the repository holds one: the handoff package that
+# fig-to-html and sp-site-design-harness write to design/handoff. A deploy ships every path
+# .deployignore does not name, so design/ has to be named there.
+design="none"
+design_field="none"
+if compgen -G "$repo/design/handoff/source/*.html" >/dev/null; then
+	design="$repo/design/handoff"
+	design_field="\"$design\""
+fi
+design_deploy="served"
+if grep -qxF 'design/**' "$repo/.deployignore" 2>/dev/null; then
+	design_deploy="withheld"
+fi
 branch="$(git -C "$repo" branch --show-current 2>/dev/null || true)"
 
 cat <<EOF
@@ -152,5 +166,6 @@ Template-mode repository: $repo
   floors:               PHP ${php_floor:-?}, WordPress ${wp_floor:-?}, Node ${node_engine:-?}
   template examples:    $examples_csv
   blocks allowlist:     $allowlist
+  design package:       $design (deploys: $design_deploy)
 EOF
-echo "H2BT_TEMPLATE mode=template repo=\"$repo\" branch=${branch:-} theme_slug=$theme_slug theme_dir=\"$theme_dir\" theme_text_domain=$theme_text_domain prefix=$prefix features_slug=$features_slug features_dir=\"$features_dir\" features_text_domain=$features_text_domain features_disabled=$features_disabled php_floor=$php_floor wp_floor=$wp_floor node_engine=\"$node_engine\" examples=$examples_csv allowlist=$allowlist"
+echo "H2BT_TEMPLATE mode=template repo=\"$repo\" branch=${branch:-} theme_slug=$theme_slug theme_dir=\"$theme_dir\" theme_text_domain=$theme_text_domain prefix=$prefix features_slug=$features_slug features_dir=\"$features_dir\" features_text_domain=$features_text_domain features_disabled=$features_disabled php_floor=$php_floor wp_floor=$wp_floor node_engine=\"$node_engine\" examples=$examples_csv allowlist=$allowlist design=$design_field design_deploy=$design_deploy"

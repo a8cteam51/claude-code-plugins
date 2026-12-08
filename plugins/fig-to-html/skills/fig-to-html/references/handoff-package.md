@@ -15,6 +15,8 @@ What fig-to-html writes, file by file. It is the same package `sp-site-design-ha
 
 `handoff/` is the package. Paths below are inside it.
 
+`<out>` is not chosen by the run. `scripts/out-root.mjs` gives it: `<repository>/design` in a project repository, where html-to-block-theme reads the package from `design/handoff/`, and otherwise the directory the user named. In a repository, `extract/` is ignored by git and all of `design/` is left out of a deploy.
+
 Where the two packages differ, and why:
 
 - **This one can be partial.** The harness designs every view of a site. fig-to-html converts the frames it was given and designs nothing the file lacks. `views.md` says which destinations have no file yet, and the next run adds to the same package.
@@ -169,4 +171,4 @@ How it sits with `decisions.md`: § The designer's notes there groups the notes 
 - Everything that moves can be paused, by keyboard and by touch.
 - `decisions.md` carries the content status in full, not summarised.
 
-Then say what the next step is: run html-to-block-theme 0.10.0 or later on `<out>/handoff/source/`. It reads the three documents from `<out>/handoff/`, the folder above `source/`.
+Then say what the next step is. In a project repository: commit `design/handoff/`, and html-to-block-theme 0.13.0 or later finds the package on a Studio site whose `wp-content` is a clone of the repository. Anywhere else: run html-to-block-theme on `<out>/handoff/source/`, which reads the three documents from `<out>/handoff/`, the folder above `source/`.

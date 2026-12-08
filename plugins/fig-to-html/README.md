@@ -7,6 +7,8 @@ Say to Claude:
 
 > Convert the homepage in `~/Downloads/Client.fig` to HTML. The 1:1 exports are in `~/Downloads/client-exports`.
 
+Run it from the project's repository (a clone of one generated from `a8cteam51/a8csp-project-template`) and the package is written to `design/handoff/` in that repository, which is where `html-to-block-theme` looks for it. Anywhere else, say where it goes: the skill asks if you do not, and never writes to wherever the session happens to be.
+
 ## What you supply
 
 The skill starts by asking for whatever the request leaves out of these:
@@ -34,7 +36,9 @@ The skill starts by asking for whatever the request leaves out of these:
 └── extract/           what was read from the file, per frame
 ```
 
-`handoff/` is the same package `sp-site-design-harness` writes with `/prep-handoff`, so `html-to-block-theme` (0.10.0 or later) builds from either: run it on `handoff/source/`. The file names, the single stylesheet, local fonts and the sections of the three documents are specified in `skills/fig-to-html/references/handoff-package.md`.
+`<out>` is the repository's `design/` folder, or the directory you named; `scripts/out-root.mjs` decides which, and checks that the repository keeps `design/` out of a deploy (`.deployignore`) and `design/extract/` out of git. Keep the `.fig` and the exports outside the repository.
+
+`handoff/` is the same package `sp-site-design-harness` writes with `/prep-handoff`, so `html-to-block-theme` builds from either. In a project repository, 0.13.0 or later finds it at `design/handoff/` by itself; anywhere else, run it (0.10.0 or later) on `handoff/source/`. The file names, the single stylesheet, local fonts and the sections of the three documents are specified in `skills/fig-to-html/references/handoff-package.md`.
 
 `annotations.md` is this plugin's own addition to that package: every annotation the designer left on the frames that were read, each once and exactly as written, with the frames and layers it is on. The reader writes it, so nothing in it is paraphrased. `html-to-block-theme` 0.11.1 or later reads it beside `decisions.md`.
 

@@ -190,7 +190,7 @@ Convert a set of static HTML/CSS/JS design files into a standards-driven **WordP
 
 **What it does:**
 
-- **Plans before building** — analyses every HTML file and its linked CSS/JS, then writes a blueprint to `<site-path>/.h2bt/blueprint.md` and surfaces it for review
+- **Plans before building** — analyses every HTML file and its linked CSS/JS, then writes a blueprint to `<site-path>/.h2bt/blueprint.md` and builds from it without waiting for approval; in a project repository the design is read from `design/handoff/`
 - **Makes `theme.json` the source of truth** — design tokens (colour, typography, spacing, layout widths) are unified across the whole design set
 - **Minimises custom CSS** — styling goes through block supports first, then block style variations registered with `register_block_style()`; any block CSS is split per block type under `assets/css/blocks/` and loaded on demand with `wp_enqueue_block_style()`, never as one monolithic stylesheet. Hand-written CSS is a last resort and every rule is reported
 - **Scaffolds build-less custom blocks** — `block.json` + PHP `render.php` + vanilla `view.js` / the Interactivity API, with no node/webpack step
@@ -264,7 +264,7 @@ Convert frames of a Figma `.fig` export into responsive vanilla HTML, CSS and Ja
 
 **What it does:**
 
-Reads the frames you name: structure, text, tokens, the images each frame draws, vector artwork as SVG, and the designer's annotations. Writes one HTML file per page with the desktop frame as the source of truth and the mobile frame as the narrow end, checks each page against the 1:1 PNG exports you supply, and writes the same handoff package as `sp-site-design-harness`: `DESIGN.md`, `decisions.md` (with the designer's notes) and `views.md`, beside a `source/` folder. `html-to-block-theme` builds from it.
+Reads the frames you name: structure, text, tokens, the images each frame draws, vector artwork as SVG, and the designer's annotations. Writes one HTML file per page with the desktop frame as the source of truth and the mobile frame as the narrow end, checks each page against the 1:1 PNG exports you supply, and writes the same handoff package as `sp-site-design-harness`: `DESIGN.md`, `decisions.md` (with the designer's notes) and `views.md`, beside a `source/` folder. In a project repository the package is written to `design/handoff/`, where `html-to-block-theme` finds it; anywhere else you name the directory.
 
 **Requirements:** Node.js 22.15+. `unzip` when reading a `.fig` directly. A folder of 1:1 PNG exports of the frames to convert.
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0] - 2026-12-08
+
+Where a run writes is decided by a script, not by how the request was worded or by the directory the session was in (issue #38). The script was run against a clone of `a8csp-project-template`, with and without the two ignore lines, from the repository's top level and from a folder inside it, and with `--out` naming the repository, its `design/` folder, another folder of it and a directory outside it. No conversion has been run with it yet.
+
+### Added
+- **`scripts/out-root.mjs`** gives the output directory. In a project repository (one generated from `a8cteam51/a8csp-project-template`) it is `<repository>/design/`, so the package is at `design/handoff/`, where html-to-block-theme 0.13.0 reads it. Anywhere else it is the directory named with `--out`. With neither, it fails and the skill asks.
+- It refuses a repository whose `.deployignore` lacks `design/**` or whose `.gitignore` lacks `design/extract/`, naming the lines to add: the repository is the site's `wp-content`, and a deploy ships every path `.deployignore` does not name. It also refuses a folder of the repository other than `design/`.
+
+### Changed
+- **There is no default output directory.** It was `./fig-to-html/<file name>/`, relative to wherever the session was.
+- The skill's first step runs the script before it asks anything, and asks where the package goes only when the script cannot say.
+- The report says where the package is, and in a repository that `design/handoff/` is not yet committed. The `.fig` and the PNG exports stay outside the repository.
+
 ## [0.4.0] - 2026-11-12
 
 The designer's annotations, logged by the reader as a file of the package. Until now they reached the build only as the section of `decisions.md` the converting agent wrote, so the build had no record to check that section against. Tried on a file with twelve extracted frames: 17 annotations on 28 layers, every one found in the log by the package check. For the eleven of those frames also extracted with 0.3.1, `notes.md`, `layers.txt` and `node.json` came out the same.
