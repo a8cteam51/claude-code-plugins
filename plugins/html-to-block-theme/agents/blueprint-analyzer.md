@@ -6,7 +6,7 @@ description: >
   view. It writes a report to the path it is given and returns a digest. Not for
   use outside that skill.
 tools: Read, Grep, Glob, Bash, Write
-model: claude-opus-5-5
+model: claude-fable-5-2
 effort: medium
 color: cyan
 ---

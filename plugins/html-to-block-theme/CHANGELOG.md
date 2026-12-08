@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0] - 2026-12-08
+
+### Changed
+- **Two models, where there was one.** The session and the analyzer are pinned to `claude-fable-5-2`, which orchestrates, plans and verifies. The builder stays on `claude-opus-5-5`. The skill stops when the session is on another model than the first. The foundation (`theme.json`, `functions.php`, the build pipeline) is written by the session, as before, so it is now on that model too.
+- **`scripts/model-pin.sh` keeps both pins.** `--set <model-id>` moves the session's and the analyzer's model, and the new `--builder <model-id>` the builder's. `--check` prints both. Tried on a copy of the plugin: both pins moved and moved back, leaving every file as it was.
+- **The evals have not been run on the new model.** `eval.config.json` names the builder's model, and the 31 probes whose reader is the builder are unaffected. The 4 probes whose reader is the orchestrator, and the routing check, were answered on `claude-opus-5-5`: `evals/README.md` says how to run them on the session's model.
+
 ## [0.15.0] - 2026-12-08
 
 ### Changed
