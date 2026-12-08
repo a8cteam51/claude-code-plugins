@@ -1,7 +1,8 @@
 # Design Standards & Defaults
-Sources: WP Special Projects Designer Handbook — "Designer Role Overview" and "QA
-Checklist and Performance Guidelines" (wpspecialprojectsp2.wordpress.com), and
-theme.json — a8cteam51/beautyinbloom (used as the default token fallback).
+Sources: the WP Special Projects Designer Handbook ("Designer Role Overview" and "QA
+Checklist and Performance Guidelines") and the `theme.json` of an earlier team build,
+used as the default token fallback. Both are internal to the team. Everything this file
+takes from them is written out here, and nothing is fetched from either.
 
 Most of this file is fallback values: a project's own DESIGN.md (from brand guidelines,
 brief, or client assets) always wins, and this file fills in only where the project

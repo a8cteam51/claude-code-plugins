@@ -1,13 +1,13 @@
 # Accessibility Standards
-Source: WP Special Projects Designer Handbook — "Accessibility Best Practices for
-Designers – At a Glance" (wpspecialprojectsp2.wordpress.com/designer-handbook/accessibility-guidelines/)
-and "QA Checklist and Performance Guidelines"
-(wpspecialprojectsp2.wordpress.com/developer-handbook/qa-checklist-and-performance-guidelines/).
+Source: the WP Special Projects Designer Handbook ("Accessibility Best Practices for
+Designers – At a Glance") and the team's "QA Checklist and Performance Guidelines". Both
+are internal to the team. Everything this file takes from them is written out here, and
+nothing is fetched from either.
 
 Note: the handbook references a deeper internal document, "Special Projects
 Accessibility Standards: Defining What Success Means" (Google Doc), as the comprehensive
 source of a11y success criteria beyond design. This file is built from the handbook's
-public quick-reference page only — treat it as the baseline, not the exhaustive source.
+quick-reference page only — treat it as the baseline, not the exhaustive source.
 
 ## Phase Labels
 

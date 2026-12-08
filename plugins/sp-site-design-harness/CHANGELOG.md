@@ -1,0 +1,21 @@
+# Changelog
+
+Earlier history is in `STATUS.md` and `DECISIONS.md`.
+
+## [0.4.0] - 2026-12-08
+
+Three things left undone while this plugin was a mirror of a standalone repository, now that it is developed here (`MAINTENANCE.md`).
+
+### Added
+- **`scripts/project-root.mjs`** decides the project folder, the one that holds `research/`, `directions/` and `handoff/`. In a project repository (one generated from `a8cteam51/a8csp-project-template`) it is `<repository>/design/`, so the package is at `design/handoff/`, where html-to-block-theme reads it and where fig-to-html writes its own. It refuses a repository whose `.deployignore` lacks `/design` or `design/**`, naming the lines to add, and a folder of the repository other than `design/`: the repository is the site's `wp-content`, and a deploy ships every path `.deployignore` does not name. Anywhere else it gives what the skills used before: the folder named, else the git top level, else the working directory. Run against a clone of the project template and against ordinary folders; no design run has used it yet.
+- **`references/project-folder.md`** states the rule once. Every skill that reads or writes the project folder runs the script first: `research-intake`, `create-design`, `dev-handoff`, `prep-handoff`, `iterate` and `publish-design-options`.
+- **`publish-design-options` § Without Spacefast.** Spacefast and the `publish-to-spacefast` skill are Automattic's own. Without them the command runs the same discovery, confirmation, staging, link audit and browser check, then hands over the staged folder to host elsewhere, and publishes nothing.
+
+### Changed
+- **In a project repository, a session at its top level no longer writes `research/`, `directions/` and `handoff/` there.** The old rule made the git top level the project folder, which in a project repository put the design where a deploy would publish it.
+- `README.md`, `ARCHITECTURE.md` and the template manifest describe the project folder by that rule. `projects/<slug>/` was the folder's name inside the standalone repository.
+- `README.md` says what needs an Automattic account (publishing to Spacefast) and that nothing else does.
+
+### Removed
+- The name of a private repository and the addresses of an internal handbook, from the source lines of `design-standards.md` and `accessibility-standards.md`, and the repository's name from one `DECISIONS.md` entry. The values were already written out in those files, and nothing fetched from either source.
+- A path on one person's computer, used as the example in `scan-font-sources`.

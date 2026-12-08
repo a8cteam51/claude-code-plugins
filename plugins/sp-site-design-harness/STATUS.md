@@ -1,6 +1,6 @@
 # STATUS
 
-**Current version:** 0.3.0 (per `.claude-plugin/plugin.json`)
+**Current version:** 0.4.0 (per `.claude-plugin/plugin.json`)
 
 ## Where things are
 
@@ -23,8 +23,8 @@ the HTML is frozen once handed off. create-design now writes two-layer role
 tokens in `:root` so L0 swaps are one line. See DECISIONS.md 2026-09-25.
 
 Supporting skills are in place: `/find-font`, `/scan-font-sources`,
-`/publish-design-options` (the last depends on the separately-installed
-`publish-to-spacefast` skill).
+`/publish-design-options` (the last publishes through the separately-installed
+`publish-to-spacefast` skill, and packages a folder to host elsewhere without it).
 
 Documentation (`README.md`, `ARCHITECTURE.md`, `references/instruction-priority.md`)
 describes the pipeline, the shared `projects/<slug>/` contract between phases, and

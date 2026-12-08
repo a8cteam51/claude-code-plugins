@@ -17,8 +17,12 @@ value, do exactly that.
 
 ## Step 0 — Resolve the target (cheap)
 
-Scope root: an explicit path in the arguments, else `git rev-parse
---show-toplevel`, else `$PWD` (same resolution as `/publish-design-options`).
+Scope root: the project folder, per `../../references/project-folder.md`. Run
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/project-root.mjs"` (with `--root` when the user
+named a project folder, or the folder that holds `directions/` or `handoff/`
+when they named a file in one; never a theme path) and use the `root` it
+prints. In a project repository that is
+`<repository>/design/`.
 
 | State | Target |
 |---|---|
