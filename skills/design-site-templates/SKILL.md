@@ -51,7 +51,9 @@ facts you can't find and whose default would be wrong to assume:
 | Search | On |
 
 If the user doesn't answer, go with the defaults and list them in the notes
-as assumptions.
+as assumptions. If nobody is there to ask (an unattended run), skip the
+question, take the defaults, leave out or fake-mark every fact the brief
+doesn't give, and say in Assumptions that the question was not put.
 
 **The sitemap.** List every destination a visitor can reach, from all of
 these sources together: the homepage's nav, footer and calls to action
@@ -71,6 +73,20 @@ inventory. Give each one a row in the notes' Sitemap table, of one of three kind
 
 A destination you can't classify from the inputs goes into the Step 0
 question. Don't drop it.
+
+**Repeating content.** A destination that lists repeating items (events,
+team members, a shop, a menu of services that changes) has no kind of its
+own. Flag it, ask in the Step 0 question how its items are managed, and
+record it under Open items: the page is designed as a static sample, and the
+build must decide how the listing is produced.
+
+**Facts the pages need.** List every fact a visitor would act on that the
+pages will show (view-specs § Everywhere): hours, phones, addresses,
+prices, staff names and credentials, claims in FAQ answers. Any the brief
+doesn't give goes into the Step 0 question. The homepage and its header and
+footer count too: a credential after a name in a caption, or a ZIP code in
+the footer's address, came from the homepage in one run and wasn't in the
+brief.
 
 ## Step 1 — Read the system
 
@@ -110,9 +126,8 @@ and redo it when the rules arrive.
 1. **Copy, don't edit.** Copy the homepage to `<out>/home.html`.
 2. **Assets.** Copy every local image, font and script the homepage uses into
    `<out>/assets/` and rewrite the paths **in the copy** so everything
-   resolves inside `<out>` (no `../` escaping it). Remote font CDN links stay
-   as they are for now. Give images descriptive, space-free names, but
-   **look at each image before naming it or writing its alt text**: source
+   resolves inside `<out>` (no `../` escaping it). Give images descriptive,
+   space-free names, but **look at each image before naming it or writing its alt text**: source
    filenames lie (an "Office-Pic" can be a statue).
 3. **One stylesheet.** Move the homepage's `<style>` content into
    `<out>/assets/site.css`, unchanged and in order, and link it from
@@ -120,22 +135,51 @@ and redo it when the rules arrive.
    added to the end of `site.css` under a comment per view
    (`/* view: single */`). This gives the set one `:root`, so a token change
    is one edit, never six.
-4. **Verify the move changed nothing.** Serve `<out>` and the original
+4. **Local fonts.** The builder needs the font files in the theme and has
+   no step to fetch them, so the set loads no remote font:
+   - Copy each font file the design uses, every weight and style it
+     actually loads, into `<out>/assets/fonts/`, with the family's licence
+     file beside it (`OFL.txt`). For a CDN family, fetch the files the CDN's
+     stylesheet serves, so the faces are the same ones the homepage
+     rendered with.
+   - Add an `@font-face` rule per file at the top of `site.css`, with the
+     same `font-family`, `font-weight`, `font-style`, `font-display` and
+     `unicode-range` the CDN stylesheet declared. Fetch that stylesheet with
+     a current browser User-Agent, or the CDN serves other formats. The one
+     exception to copying the declared weight: when the CDN serves one
+     variable file for several weights (the same URL under
+     `font-weight: 340` and `480`), write one rule for the file with the
+     weight range (`font-weight: 340 480`) rather than one per weight.
+   - Remove the CDN `<link>`s, `preconnect`s and `@import`s from
+     `home.html`.
+   - If DESIGN.md names the CDN as the fonts' source, change it to the
+     local files, so the handoff doesn't say two things.
+
+   A licensed family follows the licence gate in
+   `../create-design/references/typography.md` § Embedding: one without a
+   confirmed licence doesn't go into `<out>`. Stop and ask instead.
+5. **Verify the move changed nothing.** Serve `<out>` and the original
    homepage's folder over loopback HTTP (see "Browser checks"), load both at
    1440 and 375, and compare page height and the bounding boxes of each
    top-level section. Any difference over 1px means the move broke
-   something: find out why before going on.
-5. **Real nav.** Replace anchor-only nav items with the real IA from Step 0,
+   something: find out why before going on. After the font change, a
+   difference is usually a missing weight or style, or a different version
+   of the family.
+6. **Real nav.** Replace anchor-only nav items with the real IA from Step 0,
    linking per `references/view-specs.md` § Everywhere. If the homepage's
    nav was already real, leave it alone. Either way, point every internal
    link in the header, footer and homepage body at its sitemap file
    (`faq.html`, not `page.html`), and every external one at its real URL.
-6. **Shared chrome is byte-identical.** The header and footer markup must be
+7. **Shared chrome is byte-identical.** The header and footer markup must be
    identical in every view so a builder extracts each one as a single
    template part. The one allowed exception: if the homepage header sits
    over a hero (transparent, inverted, absolutely positioned), inner views
    need a solid header. Design it once as a second header, identical across
    all inner views, and name both headers in the notes.
+8. **The nav markup is well formed.** After the real nav is in, check that
+   every `<ul>` is closed and that only `<li>` sits inside one. A stray
+   unclosed `<ul>` before the mobile search form once passed every other
+   check, and fixing it later changed the open panel's spacing.
 
 ## Step 4 — Design the views
 
@@ -181,9 +225,16 @@ breakpoint between them):
 - No console errors, no same-origin request that fails (check network
   requests; a missing stylesheet renders a plain page that a screenshot can
   mistake for a design choice).
-- Every relative link in the view resolves to a file in `<out>`.
+- No request for a font leaves loopback (Step 3's local fonts).
+- Every relative link in the view resolves to a file in `<out>`, and every
+  fragment link (`#respond`, `#comments`) to an `id` on the same page. A
+  bare `#` is a placeholder, listed under Content status (Output).
 - The accessibility pass in `../create-design/references/polish.md` § 3,
-  with contrast checked numerically for any new color pairing.
+  with contrast checked numerically for any new color pairing. Text faded
+  with `opacity` makes a new pairing: measure it with the opacity applied,
+  on every background it can sit on. The 0.10.0 test's blog index reset the
+  date on its accent tile and left the category beside it at 0.7, about
+  3.5:1.
 - Headings, landmarks and form labels per view-specs § Everywhere.
 
 **Across the set**, before the critic:
@@ -241,7 +292,7 @@ edits; the pane caches stylesheets.
   home.html  page.html  single.html  index.html  search.html  404.html
   single--no-comments.html  single--comments-closed.html  search--no-results.html
   <slug>.html …                    one per sitemap page (about, faq, contact, …)
-  assets/site.css  assets/…        images and any local fonts or scripts
+  assets/site.css  assets/fonts/…  assets/…   stylesheet, font files with licences, images, scripts
 <notes>  (default <out>/views.md)
 ```
 
@@ -255,14 +306,24 @@ The notes file has these sections, in order:
    and the one-line concept note. Every sitemap page is listed.
 4. **Shared chrome**: the header(s) and footer, and which views use which.
 5. **Inventory** and **New components** (Step 2).
-6. **Content status**: every piece of sample content is placeholder; list
+6. **Content status**: one entry per view and sitemap page, each listing
+   the exact placeholder strings on it, each placeholder image, and every
+   `#` link with what it should point to. A page with none says so. Then
    what the client needs to supply (post content, author names, images,
-   external URLs).
+   external URLs, facts left out per view-specs § Everywhere).
+   html-to-block-theme copies this list into its report, so a string missing here looks
+   finished on the built site. Items the chrome repeats on every page (the
+   Book button's `#`, social `#` links, the newsletter form's `action`) may
+   be listed once under "On every page", with each page's entry listing only
+   what differs on it. A state file lists its own `#` links too, not "as
+   `single.html`": the package check reads each entry on its own.
 7. **Assumptions**: defaults used in Step 0 without confirmation.
 8. **Fixes to the homepage**: anything changed in `home.html` beyond the
-   stylesheet move and asset paths (real nav, a skip link), and why.
+   stylesheet move, asset paths and local fonts (real nav, a skip link),
+   and why.
 9. **Open items**: critic findings not resolved, anything that needs a
-   decision.
+   decision, and each page of repeating content (Step 0) with how its
+   listing should be produced, if known.
 
 ## Report
 

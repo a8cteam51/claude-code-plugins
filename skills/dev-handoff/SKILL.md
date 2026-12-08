@@ -78,6 +78,13 @@ Two rules the draft must carry, because the first test run got them wrong:
 - **Form states never change a field's size.** Hover, focus and error change
   colour or add an outline or inset ring; they never change border width,
   or the layout jumps. Write error and focus states that way.
+- **Error states only where the theme owns the messages.** WordPress core's
+  comment form has none to design: its fields are `required`, so the
+  browser stops an empty submit, and a rejected one ends on `wp_die`. A
+  plugin's form (a newsletter, a contact form) shows the plugin's messages,
+  which the theme styles. So the error criterion in Step 3 passes with that
+  stated, not with "the build must implement it"; a state the built site
+  can't show is one the design shouldn't ask for.
 
 ### Step 2 — Gap-fill against team standards
 
@@ -124,8 +131,10 @@ system will consume:
   `design-site-templates`), the views are already designed in
   `handoff/source/`. Summarize its Views and Shared chrome tables, point at
   it for the rest, and carry its Content status, Assumptions, Fixes to the
-  homepage and Open items into this file so the build sees them. Add how the
-  state files fold into their parent templates.
+  homepage and Open items into this file so the build sees them. Copy the
+  Content status in full, per page, with its exact strings, images and `#`
+  links; a summary ("sample posts are placeholder") loses what the build's
+  report needs. Add how the state files fold into their parent templates.
 - **Implied pages/templates/patterns not designed** — anything the brief
   or the chosen direction implies that no file in `handoff/source/` shows
   (extra archives, patterns). Named inner pages (About, FAQ, Contact) are
