@@ -67,7 +67,9 @@ reduce this class of issue. This is the immediate next step.
   - The run's 13 lessons are folded into the skills.
 
   Merged to `main` as 0.3.0 on 2026-10-16. Known gaps are in the README.
-  Synced to `a8cteam51/claude-code-plugins` as PR #19 (open).
+  It reached `a8cteam51/claude-code-plugins` as PR #19, merged 2026-12-08.
+  That repository is where the plugin is developed from then on (DECISIONS
+  2026-12-08).
 
   **S4 done (2026-10-27 to 10-29): html-to-block-theme 0.8.2 on the full
   set.** It built every view, folded the three state files into their parent
