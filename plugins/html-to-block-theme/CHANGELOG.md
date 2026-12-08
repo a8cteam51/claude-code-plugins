@@ -16,7 +16,7 @@ Two changes to how a run starts and where it reads from. Neither has been throug
 - Uncommitted changes under `design/` do not count as someone else's work in the way of a new run.
 
 ### Added
-- `detect-project-template.sh` prints `design=` and `design_deploy=withheld|served`. `served` is a repository whose `.deployignore` does not name `design/**`, so a deploy would publish the design files: the guide has the two lines added on the feature branch.
+- `detect-project-template.sh` prints `design=` and `design_deploy=withheld|served`. `served` is a repository whose `.deployignore` does not name both `design` and `design/**`, so a deploy would publish the design files: the guide has the two lines added on the feature branch.
 
 ## [0.12.0] - 2026-11-25
 

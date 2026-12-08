@@ -31,7 +31,9 @@ Usage:
 Prints the detected layout. In template mode the sentinel carries:
   repo, branch, theme_slug, theme_dir, theme_text_domain, prefix, features_slug,
   features_dir, features_text_domain, features_disabled, php_floor, wp_floor,
-  node_engine, examples (template example features still present), allowlist
+  node_engine, examples (template example features still present), allowlist,
+  design (the quoted package folder <repo>/design/handoff, or none), design_deploy
+  (withheld when .deployignore names both design and design/**, otherwise served)
 
 mode=template-unreadable means a project-template clone whose theme could not be read
 (no single tracked theme, or its style.css is gone): stop and fix that, do not build
@@ -145,7 +147,9 @@ allowlist="no"
 
 # The design the run builds from, when the repository holds one: the handoff package that
 # fig-to-html and sp-site-design-harness write to design/handoff. A deploy ships every path
-# .deployignore does not name, so design/ has to be named there.
+# .deployignore does not name, so design/ has to be named there: the directory and its contents,
+# as two lines. Lines are read without their line ending and surrounding spaces, as fig-to-html's
+# out-root.mjs reads them, so that the two give one verdict for one repository.
 design="none"
 design_field="none"
 if compgen -G "$repo/design/handoff/source/*.html" >/dev/null; then
@@ -153,7 +157,7 @@ if compgen -G "$repo/design/handoff/source/*.html" >/dev/null; then
 	design_field="\"$design\""
 fi
 design_deploy="served"
-if grep -qxF 'design/**' "$repo/.deployignore" 2>/dev/null; then
+if awk '{ gsub(/\r/, ""); gsub(/^[ \t]+|[ \t]+$/, ""); if ($0 == "design") dir = 1; if ($0 == "design/**") contents = 1 } END { exit !(dir && contents) }' "$repo/.deployignore" 2>/dev/null; then
 	design_deploy="withheld"
 fi
 branch="$(git -C "$repo" branch --show-current 2>/dev/null || true)"
