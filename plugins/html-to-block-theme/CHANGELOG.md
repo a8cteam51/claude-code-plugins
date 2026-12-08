@@ -12,6 +12,7 @@ A run ended at its own checks, which compare the build with its design. Nothing 
   - Kosh tests once more. Each fixed finding is marked `gone` or `still there`. A new finding that a fix caused is fixed; any other is recorded. There is no third test.
   - The report gains a **Kosh** section: the reports' paths, the counts before and after, and the findings table in full.
 - `run.json` has a `kosh` phase and a `kosh` key, so an interrupted Phase 5 is resumed from what is on disk, without bringing the design server back.
+- A run that stops on one of its own gates does not go on to Kosh, and a gate that still fails after a Kosh fix ends the run from Phase 5 with the failure said first. `kosh-findings.md` is archived with a run's other records when a new run starts.
 - The trial that ends Phase 1, step 1 loads one page in Kosh's browser, so its first permission prompt reaches the user while they are there.
 
 ### Changed
