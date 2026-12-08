@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.13.0] - 2026-12-08
+
+Two changes to how a run starts and where it reads from. Neither has been through a run: the detection script was tried on a clone of `a8csp-project-template` with and without a package and with and without the `.deployignore` rule, and `npm run check` passes.
+
+### Changed
+- **The run no longer stops for the blueprint to be approved.** The blueprint is still written, with a summary as its first section, and the run goes on in the same message. What the approval used to cover is handled in one of three ways:
+  - **Asked at the start, while the user is there:** Site Editor overrides to remove and uncommitted work in a repository (Preconditions step 10), and for a live site all of its questions, which were split between the start and the blueprint (`live-site-guide.md` § What to ask, and when).
+  - **Decided by a written default, and listed in the summary and the report:** defects of a design are fixed and not copied (`defects: fix`); a control whose accessible name differs from its visible text keeps the name through a render filter; a design document that asks for what the skill forbids is not followed, and one that disagrees with the HTML is followed for a decision and not for a value.
+  - **Tried at the start:** the trial of everything the unattended run needs is now the end of Phase 1 step 1, before the analysis, since that is the last point at which the user is known to be there.
+- `run.json` has no `approved` key. `phase: blueprint` is a run whose blueprint is not finished; a later phase is a run that was interrupted.
+- The report has a new first-page entry, **What the run decided without asking**.
+- **In a project repository the design is the repository's own** (issue #38): `design/handoff/source/`, with the documents in `design/handoff/`, where fig-to-html 0.5.0 writes its package. `detect-project-template.sh` prints it as `design=`, so the Studio site is the only input. Elsewhere the design directory is named as before, or as the package folder that holds `source/`.
+- **The design's documents are read from one place:** the folder above a design directory named `source`, and otherwise the design directory. The skill used to look in the directory and in its parent.
+- Uncommitted changes under `design/` do not count as someone else's work in the way of a new run.
+
+### Added
+- `detect-project-template.sh` prints `design=` and `design_deploy=withheld|served`. `served` is a repository whose `.deployignore` does not name both `/design` and `design/**`, so a deploy would publish the design files: the guide has the two lines added on the feature branch.
+
 ## [0.12.0] - 2026-11-25
 
 From one project followed from its first run to its last change: a live page-builder site rebuilt as a block theme in a project-template repository, more views added three weeks later on another machine, the old theme replaced on production, and then a post type's custom-field template moved into block content, on WordPress 7.1.4 with the Gutenberg plugin 24.3.1, Jetpack 16.4 and The Events Calendar 6.18.3. Fourteen of the project's findings are carried over as it recorded them: each passage says what it was seen in, and passages marked **(16.4)** were not checked a second time. Checked again for this release:

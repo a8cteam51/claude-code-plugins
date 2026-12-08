@@ -20,7 +20,7 @@ The bundled reader, `${CLAUDE_PLUGIN_ROOT}/scripts/fig.mjs`, does all the readin
 - **Which frames to convert**: page or frame names, or a part of a page.
 - **1:1 PNG exports** of those frames (required to convert, not to read): a folder the user fills by exporting each frame from Figma at 1x. A desktop export for every page; a mobile export wherever the design has a mobile frame.
 - **What the file does not hold**: Figma comments, a brief, behaviour agreed with the designer or client.
-- **Output directory**: default `./fig-to-html/<file name>/`. The package goes in its `handoff/` folder and the reader output in `extract/`. When `handoff/` already holds a package from an earlier run, this run adds to it.
+- **Output directory** (`<out>`): settled by `out-root.mjs` in step 1, never by the directory the session happens to be in. In a project repository it is `<repository>/design/`; anywhere else it is the directory the user names. The package goes in its `handoff/` folder and the reader output in `extract/`. When `handoff/` already holds a package from an earlier run, this run adds to it.
 
 Whatever the request leaves out of these is asked for, not guessed: steps 1 and 2.
 
@@ -68,13 +68,30 @@ Figma rounds a line of text to whole pixels and a browser does not, so a tall pa
 
 ### 1. Ask what to convert
 
-Start here, before reading the file. Take each answer below from the request where it gives one, and ask for all the rest together, in one message. Ask nothing the request already answers, and do not fill a gap with a guess.
+Start here, before reading the file.
+
+**First settle where the run writes**, with the script and not by judgement:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/out-root.mjs" [--out <the directory the request names, if it names one>]
+```
+
+Its last line is the answer:
+
+- `FIG_OUT root="<dir>" kind=repository …`: the session is inside a project repository (one generated from `a8cteam51/a8csp-project-template`), or `--out` named one. `<out>` is its `design/` folder, which is where html-to-block-theme looks for the package.
+- `FIG_OUT root="<dir>" kind=explicit`: `<out>` is the directory the request named.
+- `FIG_OUT_FAIL reason=no-output-directory`: there is no repository here and the request named no directory. Ask (question 6). Do not fall back to the working directory.
+- `FIG_OUT_FAIL reason=repository-not-ready`: the repository lacks the lines that keep the design out of a deploy and the reader's output out of git. Add the lines it prints to the repository's `.deployignore` and `.gitignore`, and run it again. Without them a deploy publishes the design files under `/wp-content/design/`.
+- `FIG_OUT_FAIL reason=inside-repository`: the request named a folder of the repository other than `design/`. Use `design/`, and say so.
+
+Then the questions. Take each answer below from the request where it gives one, and ask for all the rest together, in one message. Ask nothing the request already answers, and do not fill a gap with a guess.
 
 1. **Which file?** The path of the `.fig`, or of the folder it was unzipped into.
 2. **What is to be converted?** Whole pages or one part of a page (a header, a hero, a card), and their names as the user knows them. Everything on the file's hand-off page is a fine answer, and so is "I don't know what it's called": step 2 finds the hand-off page and lists what it holds.
 3. **Where are the 1:1 PNG exports?** A folder path. If nothing is exported yet, say that step 2 will name the exact frames to export and their sizes, and carry on to it.
 4. **What has the designer or client said that is not in the file?** A `.fig` holds annotations but not Figma's comment threads, and nothing agreed in a call or a brief. Ask the user to paste it or point at a file. "Nothing" is a fine answer.
-5. **Is there a package from an earlier run to add to?** Its folder, when there is one. Look in the default output directory before asking.
+5. **Is there a package from an earlier run to add to?** Its folder, when there is one. Look in `<out>/handoff/` before asking.
+6. **Where does the package go?** Only when `out-root.mjs` could not say: the project's repository, or a directory. Run it again with the answer as `--out`.
 
 ### 2. Find the frames and confirm them
 
@@ -214,8 +231,10 @@ It checks the files, links, fonts, shared header and footer, the three documents
 └── extract/           what the reader wrote, per frame
 ```
 
-The next step is html-to-block-theme 0.10.0 or later, run on `<out>/handoff/source/`. It reads the three documents from `<out>/handoff/`, the folder above `source/`.
+In a project repository `<out>` is `<repository>/design/`. `handoff/` is tracked, `extract/` is ignored by git, and nothing under `design/` is deployed. The `.fig` and the PNG exports stay outside the repository: the run writes neither into it.
+
+The next step is html-to-block-theme. In a project repository, the package is committed with the repository, and html-to-block-theme 0.13.0 or later finds it by itself on a Studio site whose `wp-content` is a clone of that repository. Anywhere else, run html-to-block-theme on `<out>/handoff/source/`: it reads the three documents from `<out>/handoff/`, the folder above `source/`.
 
 ## Report
 
-Tell the user which pages were converted and the file each became, how each compares with its export, what was inferred, which fonts were substituted, what the package still lacks, the open items, what the design fails that is the designer's to fix, what the file lacks against the hand-off checklist, and the result of the package check.
+Tell the user where the package is, and in a project repository that `design/handoff/` is in the working tree and not yet committed. Then which pages were converted and the file each became, how each compares with its export, what was inferred, which fonts were substituted, what the package still lacks, the open items, what the design fails that is the designer's to fix, what the file lacks against the hand-off checklist, and the result of the package check.

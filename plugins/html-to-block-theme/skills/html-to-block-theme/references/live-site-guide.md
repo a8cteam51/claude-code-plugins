@@ -6,18 +6,17 @@ The skill's usual source is a design handoff: a directory of static files. The s
 
 A live site carries more than a design. Put each answer in the blueprint.
 
-**Before the mirror is made,** because the answers decide what is fetched. A run that is resumed already has its mirror and its answers: the skill finds that out first (its Preconditions, step 6), and then nothing here is asked or fetched again.
+**All of it before the mirror is made.** The first three answers decide what is fetched, and the rest are asked with them because the run does not stop at its blueprint to ask anything. A run that is resumed already has its mirror and its answers: the skill finds that out first (its Preconditions, step 6), and then nothing here is asked or fetched again.
 
 1. **Which views are in scope.** List every distinct view the site has (pages, post type archives, single views, the not-found page) and let the user choose. Of a view the site has many of, such as its posts, two or three are enough to show the template.
 2. **Whether production may be read** beyond its public pages.
 3. **Whether licensed fonts may be copied** from the live site into the theme.
 
-**At blueprint time:**
-
 4. **Whether script-driven behaviour is in scope**, and where application code goes: accounts, forms that post to an endpoint, anything that depends on the visitor.
 5. **Exact copy, or fix defects** (§ Defects of the original). The answer goes into `run.json` as `defects`.
-6. **Where content and images live** (`mapping-guide.md` § Where content lives, § Asset routing).
-7. **Whether the build site is a copy of production's database** (§ When the build site is a clone of production). The summary says so.
+6. **Whether the build site is a copy of production's database** (§ When the build site is a clone of production). The summary says so.
+
+Where content and images live is not asked: the skill's defaults hold (`mapping-guide.md` § Where content lives, § Asset routing), and the summary states them.
 
 ## Mirror the pages
 
@@ -89,7 +88,7 @@ Routes, REST endpoints, script-driven regions, third-party scripts, redirects. P
 
 ## When the build site is a clone of production
 
-A rebuild is often built on a copy of the production database, so that page, attachment and form ids match and the built pages can move row by row. The run's defaults are wrong there. Say so in the blueprint summary, so that the approval covers it. Seen in one rebuild built on such a clone.
+A rebuild is often built on a copy of the production database, so that page, attachment and form ids match and the built pages can move row by row. The run's defaults are wrong there. Ask at the start (§ What to ask, and when), and say in the summary what the run then does not do. Seen in one rebuild built on such a clone.
 
 - **Create nothing production may create too.** Update existing pages in place: `write-page.sh` finds a page by its slug and parent and keeps its id. Do not import design images: `import-media.sh` makes new attachments, and production will give those ids to something else. Build the media manifest from the site's own attachments.
 - **Match an image to its attachment by its stored upload path:** strip the host (a CDN's included), the size suffix and an edit suffix, and keep what is part of the stored name (`-scaled`). Dropping `-scaled` matched a different photo. An attachment edited on production after the clone was made has another stored path there.
@@ -99,9 +98,9 @@ A rebuild is often built on a copy of the production database, so that page, att
 
 ## Defects of the original
 
-A design handoff is intent. A live site is intent plus years of collisions: two stylesheets disagreeing, markup a browser repairs, an accessibility gap. A literal copy reproduces them, and reproducing some of them costs more CSS than the design does. Ask the user to choose between an exact copy and fixing defects, and record the answer in the blueprint.
+A design handoff is intent. A live site is intent plus years of collisions: two stylesheets disagreeing, markup a browser repairs, an accessibility gap. A literal copy reproduces them, and reproducing some of them costs more CSS than the design does. Ask the user at the start to choose between an exact copy and fixing defects, and record the answer as `defects` in `run.json`.
 
-A generated design handoff can carry defects too. When its analyses or the first comparison show some, `SKILL.md` (Phase 1, step 5) asks the same question, and what follows applies to it as written.
+A generated design handoff can carry defects too. When its analyses or the first comparison show some, they are fixed without asking (`SKILL.md`, Phase 1, step 5), and what follows applies to it as written.
 
 When defects are fixed, three things make that workable:
 

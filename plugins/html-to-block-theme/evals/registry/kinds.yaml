@@ -25,7 +25,7 @@ files:
       "Preconditions to verify": process
       "Start or resume": process
       "Phase 1 — Analyze and blueprint (plan the map first)": process
-      "After approval — one run, to the report": steering
+      "One run, to the report": steering
       "Phase 2 — Foundation (theme.json is the source of truth)": process
       "Phase 3 — Build and refine, section by section (serial)": process
       "Phase 4 — Verify and report": process
