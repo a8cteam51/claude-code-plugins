@@ -10,7 +10,7 @@ opening the project folder locally see the same page.
 
 | id | file | description |
 |---|---|---|
-| `deck` | `design-options-index.html` | Full-bleed blue cover with the Automattic wordmark and an oversized tight-tracked headline, then a numbered table of contents in black on white, then a provenance footer. Matches the team's Figma presentation-deck cover. **Default — use this unless asked for another.** |
+| `deck` | `design-options-index.html` | Full-bleed blue cover with the Automattic logo (inline SVG) and an oversized tight-tracked headline, then a numbered table of contents in black on white, then a provenance footer. Matches the team's Figma presentation-deck cover. **Default — use this unless asked for another.** |
 
 ## Choosing a template
 
