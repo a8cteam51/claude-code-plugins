@@ -196,6 +196,7 @@ Convert a set of static HTML/CSS/JS design files into a standards-driven **WordP
 - **Scaffolds build-less custom blocks** — `block.json` + PHP `render.php` + vanilla `view.js` / the Interactivity API, with no node/webpack step
 - **Refines against the originals** — screenshots the original design and the WordPress output at matched viewports via Playwright, then iterates
 - Reports per-file fidelity, residual drift, custom CSS used (and why), and custom blocks created (and why)
+- **Then tests what it built**, when the [Kosh](https://github.com/a8cteam51/kosh) plugin is installed: runs Kosh's functional and accessibility tests on the finished site, fixes the findings that are the build's, and tests again
 
 **Requirements:**
 

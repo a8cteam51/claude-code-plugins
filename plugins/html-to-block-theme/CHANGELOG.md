@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.17.0] - 2026-12-08
+
+A run ended at its own checks, which compare the build with its design. Nothing tested the site as a visitor meets it. With the [Kosh](https://github.com/a8cteam51/kosh) plugin installed, a run now goes on after its report: it has Kosh test the finished site, and fixes what the tests find. The plugin's registry check passes (`H2BT_EVAL_CHECK_OK`). **No run has been through the new phase.** One earlier build was tested with Kosh and fixed from outside the plugin; its findings are where the kinds below come from.
+
+### Added
+- **Phase 5 — Kosh, then its findings** (`SKILL.md`). After Phase 4 has cleaned up and written the report, the run invokes `kosh:functional-design` and then `kosh:a11y` on the site, in Kosh's own browser.
+  - Every finding, at every severity, and each open question is written to `<site-path>/.h2bt/kosh-findings.md` before one is fixed, with what is done with it: `fix`, or one of six reasons it is not the build's to change (`design`, `content`, `not the theme's`, `local`, `not so`, `needs the user`). `not so` needs a measurement.
+  - Each `fix` finding is fixed under the same guides as the build (`change-built-theme` § *Read the guide the change needs* and *Make the change*), on the run's branch, with page content rewritten from `.h2bt/pages/`.
+  - Phase 4's gates run again on what changed: block validation and the editor, the standards audit, and in template mode the build and `template-checks.sh`.
+  - Kosh tests once more. Each fixed finding is marked `gone` or `still there`. A new finding that a fix caused is fixed; any other is recorded. There is no third test.
+  - The report gains a **Kosh** section: the reports' paths, the counts before and after, and the findings table in full.
+- `run.json` has a `kosh` phase and a `kosh` key, so an interrupted Phase 5 is resumed from what is on disk, without bringing the design server back.
+- The trial that ends Phase 1, step 1 loads one page in Kosh's browser, so its first permission prompt reaches the user while they are there.
+
+### Changed
+- **With Kosh installed, the run's last message is Phase 5's.** Phase 4 still cleans up and writes the report first, so the site is tested as the run leaves it, and the report exists whatever happens to a test.
+- The preconditions note whether Kosh is installed and tell the user which it is. It is not a precondition, and the run does not install it.
+- **Kosh is not a gate.** A test that cannot run, or a finding still there after its fix, is said in the report and does not fail the run.
+
+### Not included
+- Kosh's performance, AEO and shop tests. The first two say little about a local site.
+
 ## [0.16.0] - 2026-12-08
 
 ### Changed

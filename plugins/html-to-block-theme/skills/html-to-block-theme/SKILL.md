@@ -37,13 +37,14 @@ A run lasts hours, and what is in context at its start is summarised away before
 | `pages/<name>.html` | Each page's source markup. | the builders |
 | `media.json` | The media manifest: file name → attachment id, URL and dimensions. | the orchestrator |
 | `report.md` | The report. | the orchestrator |
+| `kosh-findings.md` | Every finding of the Kosh tests, and what the run did with each (Phase 5). | the orchestrator |
 
 `run.json` has these keys. Write a fact when it is settled; the builders read this file, so it is also what a brief does not have to repeat.
 
 | Key | Value |
 |---|---|
 | `design_dir`, `source` | The design directory, and `design` or `live-site`. For a live site also `source_url`, its address. |
-| `phase` | `blueprint`, `foundation`, `build`, `verify` or `done`. |
+| `phase` | `blueprint`, `foundation`, `build`, `verify`, `kosh` or `done`. |
 | `site` | `path`, `url` (its `localhost` address) and `wordpress` (the core version). |
 | `theme` | `slug`, `dir` and `made_by_run` (whether a run of this skill made it). |
 | `template` | Template mode only: `repo`, `features_dir`, `prefix` and the two text domains. |
@@ -52,6 +53,7 @@ A run lasts hours, and what is in context at its start is summarised away before
 | `builder` | The builder that is running: `name`, `agent`, `started`, `continuations`. `null` between builders. |
 | `temporary` | What the run made and must remove before it ends: a mu-plugin shim, a throwaway site. |
 | `changed` | What the run changed on the site and leaves, for the report: the PHP version, the active theme, the front page, plugins installed, pages overwritten. |
+| `kosh` | Phase 5: `installed` (noted in the preconditions), `status` (`testing`, `fixing`, `retesting`, `done`, or `not-run` with the reason) and `reports`, the absolute path of the `kosh-reports/` folder Kosh wrote. |
 
 **The files are the state, not your memory of them.** At the start of every turn once the blueprint is written, read the target table and `run.json` before acting.
 
@@ -74,6 +76,7 @@ This skill uses two MCP tool sets, the `studio` CLI, and the plugin's own script
 - **Studio MCP** — ships with the `studio` CLI; register once at user scope: `claude mcp add --scope user wordpress-studio -- studio mcp`. Relevant tools (confirm exact names in-session before relying on them — the validator has been renamed across Studio versions, e.g. earlier split `validate_html_blocks` / `validate_and_fix_blocks` tools):
   - `mcp__wordpress-studio__validate_blocks` — the combined validator: a static core/html policy check (policy: `mapping-guide.md`) followed by validation in the site's real block editor. Usage rules — argument forms, the two-call ceiling, what to do with rejects — live in the `section-builder` agent, which is what calls it.
   - `mcp__wordpress-studio__scaffold_theme` — makes the run's new theme. It fails when the directory exists, so it cannot overwrite one.
+- **Kosh** — [`a8cteam51/kosh`](https://github.com/a8cteam51/kosh), a separate plugin, optional. It tests a site in its own browser (its Playwright tools are `mcp__plugin_kosh_playwright__*`, not Claude in Chrome), and Phase 5 runs its `kosh:functional-design` and `kosh:a11y` skills on the finished build. It is not part of this plugin: a run without it ends at Phase 4 and says so.
 - **Blocks monorepo** — [`a8cteam51/special-projects-blocks-monorepo`](https://github.com/a8cteam51/special-projects-blocks-monorepo), public. `${CLAUDE_PLUGIN_ROOT}/scripts/monorepo-blocks.sh` lists its catalog with each plugin's latest release (`catalog`), installs release ZIPs on the Studio site (`install`), and clones it with its autoloader for building a new block (`clone`). It needs `git` and `python3`, and uses `gh` for release lookups when signed in. Building a new block also needs Node/npm, and Composer for PHPCS. See `custom-blocks-guide.md`.
 - **The plugin's own scripts** (`${CLAUDE_PLUGIN_ROOT}/scripts/`). Each prints a sentinel line (`H2BT_…`) that says what happened, and a failure has its own (`…_FAIL`, or a `reason=`). A script that ends without one, or with a non-zero exit, did not do its work: read what it printed, do not go on as if it had:
   - `serve-html.sh` serves the design files with the comparison harness and a results sink, and keeps `serve.json` (`visual-refinement.md`);
@@ -94,7 +97,7 @@ Check these before any work, in this order. Steps 1 to 6 only read, so that noth
 1. **The session is on the pinned model.** This plugin runs on two models. The session and the analyzer are on `claude-fable-5-2`: it orchestrates, plans and verifies. The builder is on `claude-opus-5-5`. Both subagents are pinned in their frontmatter. The orchestration runs on the session's model, which a skill cannot hold across turns. If this session is on another model, say which, ask the user to switch (`/model claude-fable-5-2`), and stop. A suffix for the context window, such as `[1m]`, is the same model. The builder runs at `xhigh` effort and the orchestration at the session's, which is `${CLAUDE_EFFORT}`: if that is lower, say so in the blueprint summary and carry on.
 2. **`studio` CLI installed.** `command -v studio` and `studio --version`. If missing, point the user to https://developer.wordpress.com/studio/ and stop.
 3. **Design directory exists** and contains at least one `.html` file. When the user named none, run step 9's detection now, which only reads: in a project repository the sentinel's `design` is the package folder. `design=none`, or `mode=standalone`, means there is no design to build from: ask for one. When the source is a live site there is no directory yet: skip this check here. The mirror is made after step 6 (`references/live-site-guide.md`), because it lives in the site and a resumed run already has one, and the check runs on it then.
-4. **Tools and subagents exposed.** Confirm the Claude in Chrome browser tools and the Studio validator (see Tooling) are available in the session, and that the `html-to-block-theme:blueprint-analyzer` and `html-to-block-theme:section-builder` subagent types resolve (they ship with this plugin). A missing subagent type means the plugin is not installed whole: stop. A general-purpose agent is no substitute, because it has neither the agent's instructions nor its pinned model. Load `SendMessage` and `TaskStop` now if they are deferred: the first continues a builder that stopped short, the second stops one that is stuck, and both are needed when nobody is there to ask.
+4. **Tools and subagents exposed.** Confirm the Claude in Chrome browser tools and the Studio validator (see Tooling) are available in the session, and that the `html-to-block-theme:blueprint-analyzer` and `html-to-block-theme:section-builder` subagent types resolve (they ship with this plugin). A missing subagent type means the plugin is not installed whole: stop. A general-purpose agent is no substitute, because it has neither the agent's instructions nor its pinned model. Load `SendMessage` and `TaskStop` now if they are deferred: the first continues a builder that stopped short, the second stops one that is stuck, and both are needed when nobody is there to ask. Also note whether Kosh is installed: the session lists the skills `kosh:functional-design` and `kosh:a11y` when it is. This is not a precondition. Record it as `kosh.installed` in `run.json` and tell the user now which it is, while they are there: with Kosh, the run goes on after its report to test the site and fix what the tests find (Phase 5), which adds to its length; without it, the run ends at its report, and Kosh's README says how to install it. Do not install it.
 5. **Site resolves, and its address is loopback.** `studio site status --path=<site-path>` exits zero. The comparison harness frames only loopback addresses, so the site is addressed as `http://localhost:<port>` (`url` and `port` in `studio site list --format=json`). If the site has a custom domain and does not answer on its `localhost` address without redirecting to it, say so and ask the user to switch the custom domain off in Studio for the build.
 6. **Is there a run on this site already?** Read `<site-path>/.h2bt/run.json` and `blueprint.md`, if they are there, and follow *Start or resume* below before any later step. A run that is resumed must not be set up as a new one.
 7. **Site is running.** If stopped, `studio site start --path=<site-path>` and wait. If start fails, stop.
@@ -118,6 +121,7 @@ Step 6 reads `<site-path>/.h2bt/run.json` and `blueprint.md`. What it finds deci
 - **A run for this design directory, or for this live site:**
   - `phase` is `blueprint`: the run stopped before its blueprint was finished. Keep what the analysis left in `analysis/`, take Phase 1 up at the first step whose output is missing, and go on from there. Do not analyse a view again unless the user asks for it or its design file changed.
   - `phase` is `foundation`, `build` or `verify`: the run was interrupted. Do not analyse again, and do not rewrite the blueprint: its statuses and its build notes are the run. Go through the remaining preconditions, which refresh what `run.json` holds about the site. Then turn development mode on and bring the design server back, as Phase 1 does (steps 1 and 7), and go on: from the first step of Phase 2 when `phase` is `foundation`, looking at what each step left before redoing it, and otherwise from the target table.
+  - `phase` is `kosh`: the build is finished, its report is written and the site is cleaned up; Phase 5 was interrupted. Do not bring the design server back. Read `kosh` in `run.json` and `kosh-findings.md`, and take Phase 5 up at the first step whose output is missing: a test with no report is run again from its start, and a finding marked `fix` with nothing in its last column is still to fix.
   - `phase` is `done`: the run finished. Ask what is wanted now: changes on top of it, which keep the records, or a new run. Changes on top of it follow the `change-built-theme` skill.
 - **A run for another design,** or the user wants a new run: ask first. Then stop the design server (`serve-html.sh --stop --site-path`), move the run's own records to `<site-path>/.h2bt/archive-<date>/` (`run.json`, `blueprint.md`, `analysis/`, `results/`, `pages/`, `media.json`, `measurements/`, `report.md`), and start a new run. What belongs to the site stays where it is: `lessons.md`, `plugin-findings.md`, `dev-mode.prior`.
 
@@ -142,6 +146,7 @@ This is also where a turn starts after the conversation has been summarised: the
    - Open the harness with a design file and the site's front page, and run `h2bt.ready()`: it must report `status: 200` for both panes. If the extension asks before it runs the script, have the user grant it `localhost` and `127.0.0.1` for good: a builder cannot answer that prompt, and its script calls then time out while navigation and screenshots still work.
    - Open `<site-url>/wp-admin/` in Chrome. If it asks to log in, ask the user to open WP Admin from Studio once. Do not type the site's password into the browser yourself.
    - In template mode, run `npm run build` once.
+   - With Kosh installed, load the site's front page once in Kosh's own browser (`mcp__plugin_kosh_playwright__browser_navigate`), then close it. Phase 5 is hours away, and a first prompt for that browser would wait there with nobody to answer it.
 
 2. Group the design files:
 
@@ -211,6 +216,7 @@ Everything after the preconditions is one run, Phase 1 included. The user answer
 - on a summary of what was just built or checked that announces the next step. Take the next step in the same message;
 - on an offer to carry on unless the user would prefer otherwise;
 - on a list of decisions for the user when none of them blocks the remaining views. Record each in the blueprint's build notes for the report, and carry on with everything it does not block;
+- on the report Phase 4 writes, when Kosh is installed. Phase 5 follows in the same message, and the run ends with its last step;
 - because a phase or a view is finished, or the turn has been long.
 
 Status notes are welcome, in the same message as the next tool call. Waiting for a running builder or analyzer is not an early stop: its completion notification restarts the run. The stops that are wanted are the ones under *Things that should stop the run*, and a question without whose answer nothing can move. Work that waits for the user's approval (a push, a pull request, a block proposal) does not stop the run either: finish everything else and list it in the report. None of this removes a confirmation this skill asks for.
@@ -321,12 +327,45 @@ Set `phase` to `verify` in `run.json`.
 5. **Record lessons, in two files.**
    - `<site-path>/.h2bt/lessons.md`: anything a future run against **this site** should know — corrections, confirmed approaches, environment quirks discovered this run. One lesson per entry, a one-line summary first, then why it mattered. Don't record what `blueprint.md` or the theme itself already captures; update an existing entry rather than duplicating it, and delete entries this run proved wrong.
    - `<site-path>/.h2bt/plugin-findings.md`: what this run learned that applies to **any** site built with this skill, ready to be ported into the plugin's guides. Keep it through the run, not at the end: add each builder's `plugin_findings` as it reports. Nothing in it names the site, its owner or a design value. Each entry says what was observed, how it was checked (or that it was derived and not checked), and which plugin file it changes. Mark an entry that is the user's decision on this project, as opposed to an observation.
-6. **Clean up, write the report, then say so.** In that order: the report says what was put back, so that has to have happened, and the message that carries the report ends the turn, so nothing can come after it.
+6. **Clean up, write the report, then say so.** In that order: the report says what was put back, so that has to have happened, and the message that carries the report ends the turn, so nothing can come after it. With Kosh installed that message is Phase 5's, not this step's.
    - Put back what the run borrowed: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dev-mode.sh" restore --site-path "<site-path>"`, then everything under `temporary` in `run.json`. The restore must end `H2BT_DEV_MODE restored …`; an `H2BT_DEV_MODE_FAIL` goes into the report as it is. Reload one view per template afterwards: with WordPress's caches back on, the site must still show the build.
    - Stop the design server, which also removes the harness copy from the site: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/serve-html.sh" --stop --site-path "<site-path>"`.
    - Remove the loose staged files in `<site-path>/.h2bt/` and keep everything else, as in Preconditions step 11.
-   - Write the report (below) to `<site-path>/.h2bt/report.md`. `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/collate-results.py" --site-path "<site-path>"` prints its tables from the result files: use them, do not rebuild them from memory. Set `phase` to `done`.
-   - End with the report's summary and the path of `report.md`.
+   - Write the report (below) to `<site-path>/.h2bt/report.md`. `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/collate-results.py" --site-path "<site-path>"` prints its tables from the result files: use them, do not rebuild them from memory. Set `phase` to `done`, or to `kosh` when Kosh is installed (`kosh.installed` in `run.json`; look at the session's skills again if it is not recorded).
+   - Without Kosh: write under **Kosh** in the report that its tests were not run because it is not installed, and end with the report's summary and the path of `report.md`. With Kosh: do not end the turn. Go on to Phase 5.
+
+### Phase 5 — Kosh, then its findings
+
+Phase 4 compares the build with its design. [Kosh](https://github.com/a8cteam51/kosh) tests the site as a visitor meets it: it follows journeys, links and forms in its own browser, and checks the pages against WCAG 2.2 Level AA. This phase runs when Kosh is installed, after Phase 4 has cleaned up and written the report, so that what is tested is the site as the run leaves it. It is still the run: *One run, to the report* holds to its last step.
+
+1. **Run the two tests, one after the other.** They share one browser. Set `kosh.status` to `testing`. Invoke the skill `kosh:functional-design` with `<site url> local`, follow it to its end, then `kosh:a11y` with the same. The site's address is `site.url` in `run.json`.
+   - Follow each skill as Kosh wrote it. Do not shorten a test, and fix nothing while one runs: a finding fixed in the middle of a test is missing from the report that should hold it.
+   - Each test ends with an HTML report in `kosh-reports/`, in the session's directory, and its findings as JSON under `kosh-reports/data/archive/`. Record that folder's absolute path as `kosh.reports`. Leave it where Kosh put it. In template mode, when the session's directory is in the repository, say in the report that the folder is there: Kosh writes its own `.gitignore` into it, so it is not committed.
+   - Only these two. Kosh's performance and AEO tests say little about a local site, and its shop test is the user's to ask for.
+   - A test that cannot finish (its browser does not start, or it stops on something only the user can give) is not the run's failure. Record in `kosh` which test it was and why, carry on with the other test, and say it in the report. When neither test could run, set `kosh.status` to `not-run`, write that under **Kosh** in the report, set `phase` to `done` and end with the report's summary.
+2. **Write every finding down before fixing one,** in `<site-path>/.h2bt/kosh-findings.md`: a table with a row for each finding in the two reports' JSON, at every severity, and for each of the functional report's open questions. Its columns are the test, the severity, the finding in a line, the pages, what is done with it, and a last column that is empty until step 3 or 5 fills it. What is done with it is one of:
+
+   | | When | Then |
+   |---|---|---|
+   | `fix` | The build is wrong: something in the theme, or in a page the run wrote. Every finding is this unless it is one of the rows below. A low severity does not excuse one. | Step 3. |
+   | `design` | The design itself has the fault (a contrast it specifies, a heading order it draws) and `defects` in `run.json` is `copy`. With `defects: fix`, or with no `defects` key, it is `fix`. | Not changed. It joins the defects register's "found, not changed" list. |
+   | `content` | Copy, an image or a link that the blueprint's content status already lists as a placeholder. It looks unfinished because it is. | Not changed. Name the content-status entry. |
+   | `not the theme's` | What WordPress core or a plugin prints (a form plugin's error handling), or what only a site setting or another plugin supplies (a meta description, Open Graph tags). A theme is not where those belong. | Not changed. Say who owns it. |
+   | `local` | True only of this local site: no HTTPS, a `localhost` address, mail that is not sent. | Not changed. |
+   | `not so` | Checked on the site and found wrong, with the measurement that shows it: the computed contrast, the element's accessible name, the response a link returns. Never without one. | Not changed. Give the measurement. |
+   | `needs the user` | The fix needs a fact nobody here has: the real address a `#` link should go to, a choice between two readings of the brief. | Listed in the report as theirs. |
+
+   With no `fix` row, skip steps 3 to 5.
+
+3. **Fix every `fix` finding.** Set `kosh.status` to `fixing`. The fix is held to the same guides as the build, so the `change-built-theme` skill's *Read the guide the change needs* and *Make the change* apply as written. Three things differ, because this is still the run:
+   - Turn development mode on again first: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dev-mode.sh" on --site-path "<site-path>"`. Phase 4 put it back.
+   - There is no new branch. In template mode the fixes go on the run's branch.
+   - Page content is still what the run wrote, and nobody has edited it since. Change the page's source in `<site-path>/.h2bt/pages/` and write it with `write-page.sh`, as a builder does, so that the audit reads what the site holds.
+
+   Make the fixes yourself, one finding at a time: what is shared first (`theme.json`, a part, a block style), then the pages. One fix often answers several findings; say so in each row. After each, write in the row's last column what changed and where, or what was tried and why it did not hold. A fix that moves the build away from the design goes on the residual drift list, with the finding as its reason. The rules for blocks do not loosen: nothing here creates a block in a theme.
+4. **Run the gates again on what changed.** Phase 4's steps 2, 3 and 4: validate each template, part and page a fix touched and open each once in the editor; the standards audit, which must end `H2BT_AUDIT_OK`; and in template mode the build and `template-checks.sh`. Then look at each changed view on the site at desktop and phone width, in Claude in Chrome, with the checks of `change-built-theme` § *Before calling it done*, step 5. The comparison harness is gone and is not needed for this. A gate that fails is fixed here. One that still fails is a gate of Phase 4 failing, and *Things that should stop the run* says what follows. Then `dev-mode.sh restore` again, and reload one view per template.
+5. **Test again, once.** Set `kosh.status` to `retesting`. Run again each test that had a `fix` finding, in the same way. Then, for each `fix` row, add `gone` or `still there` to its last column from the new report. A finding that is new in the second report is added as a row. If a fix of step 3 caused it, fix it and run its gate again. Any other new finding is recorded and not fixed. There is no third test: what is still there after one round is said in the report, first.
+6. **Add to the report, then say so.** Under **Kosh** in `report.md`: the absolute paths of the HTML reports, first and second; the count of findings by test and severity, before and after; and the table from `kosh-findings.md`, in full. Correct the report's earlier sections where a fix changed them: the custom CSS rules, the residual drift list, the audit line, the block-validation summary. Add to `lessons.md` and `plugin-findings.md` what this phase taught, in the form Phase 4, step 5 gives: a finding that was the build's to fix is something a guide could have prevented. Set `kosh.status` to `done` and `phase` to `done`. End with the report's summary and the path of `report.md`.
 
 ## Report
 
@@ -341,6 +380,7 @@ Write to `report.md`, and summarise in the last message. Every statement in it r
   - Say where the record a migration needs is, and how it reaches whoever migrates: `<site-path>/.h2bt/` stays on this machine (`project-template-guide.md` § Content and dependencies).
 - **What the design's documents asked for,** when the run had them: each fix, integration and decision, and whether it was applied. And the blueprint's content status in full, naming the pages it is on: this copy, these images and these links (`#` included) look finished on the site and are not.
 - **What the run changed on the site and left** (`changed` in `run.json`): the active theme, the front page, the posts page, the PHP version, plugins installed, pages overwritten. And what it put back.
+- **Kosh:** whether its tests ran, and if not, why (not installed, or what stopped a test). When they ran, what Phase 5, step 6 lists. A finding that is `still there`, or that a fix caused, is said first. The findings that were not the build's to fix are named with who owns each: they are real, and somebody has to pick them up.
 - **What was not checked:** other browsers, touch devices, screen readers, the editor beyond the pages opened, and anything a local site cannot show (a connected plugin's output, production-scale content).
 - **First-screen images:** the `loading` attribute of the largest image on each view's first screen, and whether the theme changes the lazy-loading threshold.
 - **Every custom CSS rule written and why** (which ladder rung it sits on), plus the total custom-CSS footprint from the audit.
@@ -362,7 +402,7 @@ Each precondition and each post-write verification is a hard gate. Never report 
 What stopping means depends on whether the user is there:
 
 - **During the preconditions, and the trial that ends Phase 1 step 1,** stop and say why, after stopping the design server if it runs. The user is there to answer. Say what the run has made so far, which is at most an inactive theme and its records in `.h2bt/`.
-- **After that,** nobody is assumed to be. One view that fails is not the run: set it to `failed` with its reason and build the next. When what failed is the run's (the environment cannot be repaired, a gate of Phase 4 still fails after its fixes, the work would land on a deploy branch), build nothing more on top of it. Finish what does not depend on it, write the report with what failed and what was checked, clean up as in Phase 4 step 6, and end with that.
+- **After that,** nobody is assumed to be. One view that fails is not the run: set it to `failed` with its reason and build the next. When what failed is the run's (the environment cannot be repaired, a gate of Phase 4 still fails after its fixes, the work would land on a deploy branch), build nothing more on top of it. Finish what does not depend on it, write the report with what failed and what was checked, clean up as in Phase 4 step 6, and end with that. Kosh is not a gate: a test that cannot run, or a finding that is still there after its fix, does not fail the run. It is said in the report.
 
 Never leave the comparison harness in the site: every way out of the run goes through `serve-html.sh --stop --site-path`, which removes `<site-path>/_h2bt/viewport.html`. The harness runs code it is sent, by design, and only loopback origins can reach it.
 

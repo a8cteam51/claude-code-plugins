@@ -39,6 +39,7 @@ On Claude Code 2.1.275 or later, one step: `/plugin install html-to-block-theme 
 - **Google Chrome with the Claude in Chrome extension**, connected to your Claude Code session and granted site permission for `localhost` / `127.0.0.1` (both the served design files and the Studio site are local). The refine phase drives your real browser — expect tabs to open and close.
 - **Python 3** (`python3`) — used by `serve-html.sh` to serve the design files and the comparison harness locally, by `mirror-site.py`, `import-media.sh` and `standards-audit.sh`, and by `monorepo-blocks.sh`.
 - **The Safe SVG plugin**, when the design has SVG images: they are stored in the media library. The skill installs it, and says so in its summary.
+- **[Kosh](https://github.com/a8cteam51/kosh)**, optional. When it is installed, a run goes on after its report: it runs Kosh's functional and accessibility tests on the finished site, fixes what they find in the build, and tests again. Without it the run ends at its report and says the tests were not run.
 - **git**, for the blocks monorepo catalog and clone. The GitHub CLI (`gh`), when signed in, is used for release lookups; otherwise the public GitHub API is.
 - **Node/npm and Composer**, only when a run builds a new block in the monorepo.
 - **Studio MCP server**, registered once at user scope (it ships with the `studio` CLI):
@@ -68,6 +69,7 @@ The skill then:
 3. Builds the `theme.json` foundation and the block styles, and installs or builds the blocks the blueprint calls for.
 4. Builds each view, the shared header and footer first, validates the block markup, and refines it against the original in Chrome.
 5. Reports per-file fidelity, residual drift, custom CSS used (and why), and every block beyond core with its source (and why).
+6. With Kosh installed, tests the site it has just finished with Kosh's functional and accessibility tests, in Kosh's own browser. It writes every finding down, fixes each one that is the build's (the theme, or a page the run wrote), runs its own gates again on what changed, and has Kosh test once more. A finding that is not the build's to fix is named in the report with who owns it: a plugin's output, placeholder content, something only a site setting supplies. Kosh is not a gate: a finding that is still there after its fix is reported, first, and does not fail the run.
 
 ## Inputs
 
