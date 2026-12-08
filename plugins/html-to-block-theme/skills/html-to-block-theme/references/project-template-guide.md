@@ -119,7 +119,8 @@ Detection lists what generation left behind. **The examples are there to show ho
 - **`<features-dir>/.disabled`:** generation creates it. Delete it once the features plugin carries real features, or the build's blocks and redirects never load. The plugin's examples are stripped by then: enabling it with one in place publishes the example post type on the site.
 - **`includes/theme-dynamic-content.php`:** a build that shows the year uses this example. Keep its `current-year` binding source and extend it, for example with a `format` argument that places the year in a sentence. Never rename it: a test names it, and no test is rewritten to match a new name. A build that shows no year removes it by its recipe.
 - **The template's example theme content** (`parts/header.html`, `parts/footer.html`, `templates/index.html`, `templates/singular.html`, `patterns/footer-default.php`, `patterns/index-query.php`, the Sass partials, `assets/js/src/index.js`): the build replaces it. The example patterns are removed, not replaced, unless the blueprint calls for patterns, and `templates/singular.html` is removed unless a view owns it.
-- **The scaffold's `theme.json` values are not givens.** Fluid typography in particular is decided from the design (`theme-json-guide.md`).
+  - **One rule in the partials is the team's, not the example's: the type-rendering baseline** on `body` in `assets/sass/base/_typography.scss` (`font-synthesis: none`, `text-rendering: geometricprecision`, `-webkit-font-smoothing: antialiased`, `-moz-osx-font-smoothing: grayscale`). Keep those four declarations in the partial that replaces it, also where the design's own CSS has only some of them, and do not write the design's copy a second time. A repository made before the template had them lacks them: add them in that partial.
+- **The scaffold's `theme.json` values are not givens.** The template turns `settings.typography.fluid` on: a build turns it off, and writes its fluid sizes as the presets' own values (`theme-json-guide.md` § Fluid tokens).
 
 ## What fails CI, and the fix
 
@@ -202,7 +203,7 @@ Parity proves that nothing moved. A change to the template or the content of man
   - Apply the same rewrite to `.h2bt/pages/*.html`.
   - Rename only block-comment names and prefixed identifiers. Image filenames and outbound URLs that happen to contain the old slug stay as they are.
 - **Plugins the content depends on** (for example Jetpack Forms or a motion plugin) are installed on the host and listed in the README under "Site dependencies". Track one under `plugins/` only if the user decides to, following the template README's tracked-plugin recipe.
-- **Monorepo block plugins** are site dependencies too: installed on the host from their release ZIPs, updated from opsoasis, and never tracked here. List each with its version. A block still awaiting its monorepo release blocks deploying the pages that use it; say so in the README and the report.
+- **Monorepo block plugins** are site dependencies too: installed on the host from their release ZIPs, updated by installing a newer ZIP over the old one (they do not update themselves), and never tracked here. List each with its version. A block still awaiting its monorepo release blocks deploying the pages that use it; say so in the README and the report.
 
 ## Delivery
 

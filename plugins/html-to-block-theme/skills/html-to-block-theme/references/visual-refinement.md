@@ -75,6 +75,7 @@ The run's widths are in `<site-path>/.h2bt/run.json` (`widths`, `narrowest`): th
 - **One pixel either side of every breakpoint.** Where a `max-width` rule and a `min-width` rule overlap at exactly one width, a measurement taken at that width describes that width only.
 - **The narrowest width the design must hold** (320px unless the design says otherwise), for sideways overflow. A closed hover card or menu that is still laid out widens a narrow page.
 - **`1900px`, on every view, whatever breakpoints the design declares.** Designs are usually authored narrower, so this is where unconstrained containers, stretched images, and full-bleed backgrounds that should stop at a max-width break. It is a sanity pass, not a pixel-match target: fix anything that visibly breaks; don't chase 1:1 fidelity at a width the design never specified.
+- **A token the run made fluid is matched at its two ends only.** Between them a stepped original and the build differ by decision (`theme-json-guide.md` § Fluid tokens). Before treating a difference in height or in line breaks at a width in between as a defect, read the token's computed value in both panes at that width. Where the token accounts for the difference, it goes into the drift list as decided, and is not fixed.
 - **More than one height** for a view whose first block is at least a screen tall, including one shorter than its content.
 
 ### Sweep widths in one call

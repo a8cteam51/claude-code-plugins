@@ -167,7 +167,7 @@ This is also where a turn starts after the conversation has been summarised: the
      - The colours beyond the team's four are named from the designer's Figma variables, and `DESIGN.md` lists the variables beside every colour. The design's CSS holds each palette colour as `--color-<slug>`. Its other tokens (font sizes, spacing) carry the Figma names.
      - `decisions.md` § Standards says what the design fails that was built as drawn. Those are the designer's to change, not defects in the HTML: carry them into the summary, and do not correct them in the theme.
      - An `extract/` folder beside the package is the Figma reader's output. It is not part of the design and is not read.
-   - A single unified token set for `theme.json` (merge near-duplicate colours/sizes; one source of truth), with no reserved slug, and whether typography is fluid (`theme-json-guide.md`).
+   - A single unified token set for `theme.json` (merge near-duplicate colours/sizes; one source of truth), with no reserved slug. Type and spacing tokens are fluid by default: one the design steps becomes a single `clamp()` between its two ends, except in the three cases that keep the step, a live site among them (`theme-json-guide.md` § Fluid tokens).
    - The design's two main breakpoints, which become `settings.viewport` on WordPress 7.1 and later as whole pixels, and the list of other widths at which something changes: each of those costs a block style. From them, the widths every view is swept at (`run.json` `widths` and `narrowest`): desktop, one pixel either side of each breakpoint, the narrowest width and `1900`.
    - The design's text column and wide column, which become `contentSize` and `wideSize`. Post content is laid out with them in every template; a section wider than the text column is an aligned block in the page.
    - The shared chrome (header/footer/nav present across files) → template parts, and the design file that shows each variant of it.
@@ -195,7 +195,7 @@ This is also where a turn starts after the conversation has been summarised: the
    - pages that exist and that the run will overwrite, by slug, and the change of front page and posts page;
    - plugins it will install, and Site Editor overrides it removed (Preconditions step 10);
    - the design documents it read, by path;
-   - each default taken in step 5: where the content and the images are kept, defects fixed and not copied, an accessible name kept by a filter, a document that was not followed;
+   - each default taken in step 5: where the content and the images are kept, defects fixed and not copied, stepped type and spacing tokens made fluid, an accessible name kept by a filter, a document that was not followed;
    - for a live site, the answers given at the start, and whether the build site is a clone of production with what the run then does not do (`live-site-guide.md` § When the build site is a clone of production).
 
    Then, in the same message:
@@ -333,7 +333,7 @@ Set `phase` to `verify` in `run.json`.
 Write to `report.md`, and summarise in the last message. Every statement in it rests on a file or a tool result of this run: a builder's result, the audit's output, a measurement in `measurements/`. What was not checked is listed as not checked, and what failed is said first.
 
 - The theme built (name + path) and the target table from the blueprint (what became a template, a part, or a page), with each view's status. A view that is `failed` or `partial` is said first, with its reason.
-- **What the run decided without asking:** the blueprint's summary, as written. Nobody approved the blueprint, so this is where each default is read: where the content is kept, defects fixed, an accessible name kept by a filter, a document that was not followed.
+- **What the run decided without asking:** the blueprint's summary, as written. Nobody approved the blueprint, so this is where each default is read: where the content is kept, defects fixed, stepped tokens made fluid, an accessible name kept by a filter, a document that was not followed.
 - Per-view fidelity at each viewport, and the **residual drift list** — every detail that did not match 1:1 and why.
 - **Where the content is.** Page content and design images live in the site's database and media library, not in the theme: another environment gets them by a content migration, and stored image blocks name this environment's attachment ids and URLs. Name the plugins the content depends on (Safe SVG when any image is an SVG).
   - The menu is content too: list each published navigation post, which another environment needs before the theme is activated (`mapping-guide.md` § core/navigation notes).

@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.14.0] - 2026-12-08
+
+The points still open from issues #11 and #13. No build has run with these changes. What each rests on is said with it.
+
+### Changed
+- **Type and spacing tokens are fluid by default** (#11). A font size or a space that the design steps, one value and another inside a media query, becomes a single `clamp()` preset that runs between its two ends. The rule used to be "a per-design decision": a stepped design was built stepped, with token overrides in `style.css`. A step is kept where a design document says it is meant, where a token has three or more values that do not sit on one line, and for a live site. Between its two ends such a build differs from a stepped original by decision: the summary and the report list it, and the comparison matches the token at its two ends only (`theme-json-guide.md` § Fluid tokens, `visual-refinement.md` § Widths and heights to check, SKILL.md Phase 1 steps 5 and 7). The form of the expression is the one a 16-view build already used for tokens its design wrote as `clamp()`, where WordPress 7.1 prints it unchanged for font sizes and spacing.
+- **In a project repository the type-rendering baseline is the template's** (#11). The build replaces the template's Sass partials, and now keeps the four declarations on `body` in `base/_typography.scss` when it does (`project-template-guide.md`). This goes with a8csp-project-template#41, which adds them to the template.
+
+### Added
+- **Jetpack's "(required)" marker** (#11), in `jetpack-forms-guide.md`: `requiredText` on the label block sets its text, `requiredIndicator` on the field block removes it, and the input keeps `required` either way. Rendered six ways on Jetpack 16.4. The note on the submit button now says the rule sets its `min-height` and padding.
+- **Why declarative style variations are not used** (#13), in `block-styles-guide.md`, with the count from one build: 30 of 589 declarations under a style variation were ones a `theme.json` variation could hold.
+
+## [0.13.1] - 2026-12-08
+
+### Fixed
+- **Monorepo block plugins do not update themselves.** `custom-blocks-guide.md` and `project-template-guide.md` said an installed block plugin updates itself from an internal service. The monorepo's README says they do not: a newer version is installed over the old one from the monorepo's releases, on any host. Both guides now say so.
+
 ## [0.13.0] - 2026-12-08
 
 Two changes to how a run starts and where it reads from. Neither has been through a run: the detection script was tried on a clone of `a8csp-project-template` with and without a package and with and without the `.deployignore` rule, and `npm run check` passes.
