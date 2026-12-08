@@ -251,4 +251,9 @@ The next step is html-to-block-theme. In a project repository, the package is co
 
 ## Report
 
-Tell the user where the package is, and in a project repository that `design/handoff/` is in the working tree and not yet committed. Then which pages were converted and the file each became, how each compares with its export, what was inferred, which fonts were substituted, what the package still lacks, the open items, what the design fails that is the designer's to fix, what the file lacks against the hand-off checklist, and the result of the package check.
+Tell the user where the package is, and in a project repository that `design/handoff/` is in the working tree and not yet committed. Say whether the run added lines to the repository's `.deployignore` or `.gitignore`, which are to be committed with it. Then which pages were converted and the file each became, how each compares with its export, what was inferred, which fonts were substituted, what the package still lacks, the open items, what the design fails that is the designer's to fix, what the file lacks against the hand-off checklist, and the result of the package check.
+
+End with the next step, in words the user can act on:
+
+- **In a project repository:** commit `design/handoff/`. Then, in a new session with the Studio site running whose `wp-content` is this repository: "Build the block theme from this repository's design on my Studio site `<site>`." html-to-block-theme finds `design/handoff/` by itself.
+- **Anywhere else:** "Build the block theme from `<absolute path of handoff/source/>` on my Studio site `<site>`."

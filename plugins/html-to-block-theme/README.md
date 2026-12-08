@@ -31,6 +31,8 @@ The source can also be an existing live site: the skill mirrors its pages into a
 
 On Claude Code 2.1.275 or later, one step: `/plugin install html-to-block-theme --marketplace a8cteam51/claude-code-plugins`.
 
+Where this sits among the other plugins, from a design to a built theme: [From a design to a block theme](../../README.md#from-a-design-to-a-block-theme). `scripts/design-pipeline-check.sh`, at the top of this repository, checks everything below at once.
+
 ## Prerequisites
 
 - **Claude Code on the pinned models.** The session and the analyzer run on `claude-fable-5-2`, which orchestrates, plans and verifies, and the builder on `claude-opus-5-5`, on a Claude Code recent enough to offer both: the builder at `xhigh` effort and the analyzer at `medium`. Both subagents are pinned, and the skill stops when the session is on another model. The evals check a guide against the model that reads it. The orchestration follows the session's effort: set it to the builder's. `scripts/model-pin.sh --set <model-id> --builder <model-id> [--effort <level>] [--analyzer-effort <level>]` moves every pin at once, after the evals have been run on the new pair.
@@ -40,6 +42,10 @@ On Claude Code 2.1.275 or later, one step: `/plugin install html-to-block-theme 
 - **Python 3** (`python3`) — used by `serve-html.sh` to serve the design files and the comparison harness locally, by `mirror-site.py`, `import-media.sh` and `standards-audit.sh`, and by `monorepo-blocks.sh`.
 - **The Safe SVG plugin**, when the design has SVG images: they are stored in the media library. The skill installs it, and says so in its summary.
 - **[Kosh](https://github.com/a8cteam51/kosh)**, optional. When it is installed, a run goes on after its report: it runs Kosh's functional and accessibility tests on the finished site, fixes what they find in the build, and tests again. Without it the run ends at its report and says the tests were not run.
+  Claude Code asks before a run may start a Kosh test by itself, because the test approves its own browser tools. The run brings that prompt to its start, while you are there. To be sure it never asks, in a session that is not in auto mode, add these to `permissions.allow` in `~/.claude/settings.json`:
+  ```json
+  { "permissions": { "allow": ["Skill(kosh:functional-design)", "Skill(kosh:a11y)"] } }
+  ```
 - **git**, for the blocks monorepo catalog and clone. The GitHub CLI (`gh`), when signed in, is used for release lookups; otherwise the public GitHub API is.
 - **Node/npm and Composer**, only when a run builds a new block in the monorepo.
 - **Studio MCP server**, registered once at user scope (it ships with the `studio` CLI):

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.17.1] - 2026-12-08
+
+### Fixed
+- **Kosh's tests no longer stop the run to ask.** Measured in Claude Code 2.1.339: a skill that approves tools of its own asks before the session may start it, and its approvals last for the message it was started in and no longer. So the first Kosh test of Phase 5 asked, hours into a run nobody was watching, and a run resumed in the middle of a test asked at every browser step. Three changes:
+  - The trial at the start invokes the two Kosh skills, so their prompt comes while the user is there. It loaded a page in Kosh's browser, which asked about something else and carried nothing forward.
+  - A resumed run starts an interrupted test again by invoking its skill, and never carries one on.
+  - Where a Kosh test would wait for the user (a gated site, a redirect, a refused call), the run records that the test could not finish and goes on.
+- `README.md` gives the two permission rules that make this certain, for a session that is not in auto mode.
+
+### Changed
+- **The report opens with where everything is,** as absolute paths: the theme, the design, the report and the run's records, Kosh's reports, and in template mode the repository and its branch. They were named in different sections, or not at all.
+- `README.md` links the page that puts the plugins in order (the repository's `README.md` § From a design to a block theme).
+
 ## [0.17.0] - 2026-12-08
 
 A run ended at its own checks, which compare the build with its design. Nothing tested the site as a visitor meets it. With the [Kosh](https://github.com/a8cteam51/kosh) plugin installed, a run now goes on after its report: it has Kosh test the finished site, and fixes what the tests find. The plugin's registry check passes (`H2BT_EVAL_CHECK_OK`). **No run has been through the new phase.** One earlier build was tested with Kosh and fixed from outside the plugin; its findings are where the kinds below come from.

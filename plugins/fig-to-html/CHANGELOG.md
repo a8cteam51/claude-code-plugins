@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.1] - 2026-12-08
+
+### Changed
+- **The report ends with the next step in words the user can act on:** what to commit, and the sentence that starts html-to-block-theme, for a project repository and for any other folder. It also says when the run added lines to the repository's `.deployignore` or `.gitignore`.
+- `README.md` links the page that puts the plugins in order (the repository's `README.md` § From a design to a block theme).
+
 ## [0.6.0] - 2026-12-08
 
 The reader draws a frame's picture from the `.fig`, so a run no longer waits for a person to export every frame from Figma. A `.fig` stores the outline of every shape and of every letter, each where Figma's layout put it, and `render` draws those: nothing is laid out again and no font file is needed. Measured against Figma's own exports of one page: 0.2% of pixels differed by more than 8% at 1440 wide and 0.4% at 390 wide, nearly all at the edges of shapes and letters. An open-source renderer that lays text out again from font files differed on 1.0% and 3.1% of the same two frames, with lines breaking at other words.

@@ -2,6 +2,13 @@
 
 Earlier history is in `STATUS.md` and `DECISIONS.md`.
 
+## [0.4.1] - 2026-12-08
+
+### Changed
+- **A project repository without the `.deployignore` lines no longer stops the run.** The skill adds the two lines the script prints, runs the script again, and says the file was changed and is to be committed. fig-to-html and html-to-block-theme already did this; the harness handed the lines to the user.
+- **`/prep-handoff` ends with the next step in words the user can act on:** what to commit, and the sentence that starts html-to-block-theme, for a project repository and for any other folder. It named a version of html-to-block-theme and a folder.
+- `README.md` has the install line, and links the page that puts the plugins in order (the repository's `README.md` § From a design to a block theme).
+
 ## [0.4.0] - 2026-12-08
 
 Three things left undone while this plugin was a mirror of a standalone repository, now that it is developed here (`MAINTENANCE.md`).

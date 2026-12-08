@@ -116,6 +116,14 @@ it can also be run on its own.
   review (Spacefast is Automattic's own; without it the command packages a
   folder to host elsewhere — see Dependencies below)
 
+## Install
+
+```bash
+/plugin install sp-site-design-harness --marketplace a8cteam51/claude-code-plugins
+```
+
+Where it sits among the other plugins, from a design to a built theme: [From a design to a block theme](../../README.md#from-a-design-to-a-block-theme).
+
 ## The shared project folder
 
 `scripts/project-root.mjs` decides which folder this is

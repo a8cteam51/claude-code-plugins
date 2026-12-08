@@ -11,6 +11,8 @@ Add the marketplace once, then install whichever plugins you need:
 /plugin install <plugin-name>@a8cteam51-claude-code-plugins
 ```
 
+Taking a design to a block theme uses several of these in a row: [From a design to a block theme](#from-a-design-to-a-block-theme) has the order, what each needs, and where each leaves its work.
+
 | Plugin | What it does | Trigger |
 | --- | --- | --- |
 | [plugin-review](#plugin-review) | Security review a WordPress plugin and produce an approve/conditional/reject report | `/plugin-review [slug or URL]` |
@@ -20,12 +22,116 @@ Add the marketplace once, then install whichever plugins you need:
 | [html-to-block-theme](#html-to-block-theme) | Turn static HTML/CSS/JS designs into a standards-driven WordPress block theme | Natural language |
 | [figma-extract](#figma-extract) | Pull images and design context out of the current Figma selection | `/figma-extract:extract` |
 | [fig-to-html](#fig-to-html) | Convert frames of a Figma `.fig` export to responsive HTML/CSS/JS, from the file alone | Natural language |
+| [sp-site-design-harness](plugins/sp-site-design-harness/README.md) | Design a site from a brief: research, homepage options, the rest of the site as HTML, and a handoff package for html-to-block-theme | Natural language, `/prep-handoff`, `/iterate` |
 | [poseidon-local](#poseidon-local) | Run the Poseidon plan/implement agents locally instead of via GitHub Actions | `/poseidon-plan`, `/poseidon-implement` |
 | [ai-canvas](#ai-canvas) | Design a WordPress page locally as a full-width Custom HTML block, then move it to the site through your logged-in Chrome with no connection setup | Natural language |
 | [site-launch-comparison](#site-launch-comparison) | Screenshot two versions of a site and build a side-by-side before/after report | Natural language |
 | [vip-plugin-updates](#vip-plugin-updates) | Turn a folder of plugin zips into one PR per plugin against a VIP repo that vendors its plugins | Natural language |
 | [fresh-eyes-review](#fresh-eyes-review) | Re-check a change Claude just made for missed bugs and regressions, then fix them | Natural language |
 | [exposed-files](#exposed-files) | Find database dumps, exports, backups and logs anyone can download from a site, rate them, and guide the cleanup | Natural language |
+
+## From a design to a block theme
+
+Four plugins take a design to a WordPress block theme on a local Studio site. Each has its own README; this section is the order they go in, what each needs, and where each leaves its work.
+
+```text
+a Figma .fig file ──► fig-to-html ─────────────┐
+                                               ├──► design/handoff/ ──► html-to-block-theme ──► Kosh
+a brief, no design ──► sp-site-design-harness ─┘        (in the project's repository)
+```
+
+### Before you start
+
+Add the marketplace and install the plugins, from a terminal:
+
+```bash
+claude plugin marketplace add a8cteam51/claude-code-plugins
+claude plugin marketplace update a8cteam51-claude-code-plugins
+claude plugin install studio-repo-clone@a8cteam51-claude-code-plugins
+claude plugin install fig-to-html@a8cteam51-claude-code-plugins
+claude plugin install html-to-block-theme@a8cteam51-claude-code-plugins
+claude plugin install sp-site-design-harness@a8cteam51-claude-code-plugins   # only to design from a brief
+
+claude plugin install kosh --marketplace a8cteam51/kosh   # optional: tests the finished build
+```
+
+Then check the computer. The script changes nothing, and prints the command that puts right each thing it finds missing or out of date:
+
+```bash
+bash ~/.claude/plugins/marketplaces/a8cteam51-claude-code-plugins/scripts/design-pipeline-check.sh
+```
+
+It covers Claude Code and each plugin's version, the Studio CLI and its MCP server, Node, Python, `unzip`, `git`, and the browsers. Three things it cannot see, and names for you to check:
+
+- The Claude in Chrome extension is installed, connected to the session, and allowed on `localhost` and `127.0.0.1`.
+- The session that runs html-to-block-theme is on the model its README names.
+- A plugin installed or updated while a session is open is not in that session. Start a new one.
+
+### 1. The repository and the site
+
+The design, the theme and the site's code all live in the project's repository, which is the site's `wp-content`.
+
+1. Make the repository from [`a8cteam51/a8csp-project-template`](https://github.com/a8cteam51/a8csp-project-template), as its README describes.
+2. Put it in a Studio site as `wp-content`, with `studio-repo-clone`:
+
+   > Set up a new Studio site called `example-site` from the repository `a8cteam51/example-site`.
+
+A repository made from the template before December 2026 has no rule that keeps `design/` out of a deploy. Each plugin checks for it before it writes anything, adds the missing lines to `.deployignore` (and `.gitignore`), and says so. Commit them with the design.
+
+### 2. The design, as HTML
+
+Start Claude Code **in the repository** (`<site>/wp-content`), so the package lands in `design/handoff/` without being told where.
+
+**From a Figma file.** Save a local copy of the file from Figma (File → Save local copy), keep the `.fig` outside the repository, and say:
+
+> Convert the homepage in `~/Downloads/Example.fig` to HTML.
+
+fig-to-html asks which frames, draws each frame's picture from the file to check its pages against, and writes the package. If you have 1:1 PNG exports from Figma, name their folder and it checks against those instead.
+
+**From a brief.** With no design, `sp-site-design-harness` makes one: `research-intake`, then `create-design` for homepage options, then `/prep-handoff` once a direction is chosen. It writes `research/`, `directions/` and `handoff/` under `design/`.
+
+Either way the result is the same package:
+
+```text
+design/
+  handoff/
+    DESIGN.md  decisions.md  views.md
+    source/            the pages as HTML, and their assets
+```
+
+Commit `design/handoff/` on a branch. Nothing commits it for you.
+
+### 3. The theme
+
+Start a **new** Claude Code session on the model html-to-block-theme's README names, with the Studio site running and Chrome open, and say:
+
+> Build the block theme from this repository's design on my Studio site `example-site`.
+
+It finds `design/handoff/` by itself. It asks its questions at the start, tries each permission it will need while you are there, and then runs to its report without stopping. With Kosh installed it goes on from there: it tests the site, fixes what the tests find in the build, and tests once more.
+
+What to expect while it runs:
+
+- **It takes hours, not minutes.** One earlier build of sixteen views ran across two days.
+- **It drives your real Chrome.** Tabs open and close for the whole run. Kosh uses a browser of its own.
+- **A permission prompt stops it until you answer.** The trial at the start is there to bring those forward, Kosh's included: Claude Code asks before a run may start a Kosh test by itself. In auto mode it does not ask. In any other mode, answer that prompt so it does not ask again, or add the two rules html-to-block-theme's README gives, and the Kosh phase runs with no prompt. Kosh's own `approve_browser_tools` option is not needed for this.
+- **It can be resumed.** Its state is on disk. Say the same sentence again and it takes up where it stopped.
+
+### Where everything is afterwards
+
+| What | Where |
+|---|---|
+| The design package | `<repository>/design/handoff/`, committed with the repository |
+| What fig-to-html read from the `.fig` | `<repository>/design/extract/`, ignored by git |
+| The theme | Under `<repository>/themes/`, on the run's branch |
+| The build's report, blueprint and records | `<site>/.h2bt/` (`report.md` first). On this computer only: not in the repository |
+| Kosh's reports | `kosh-reports/` in the folder the session started in. The build's report gives the path |
+| Page content, images and menus | The Studio site's database and media library. Another environment gets them by a content migration, not by a deploy |
+
+Pushing the branch and opening a pull request are yours to do, or to ask for.
+
+### A later change
+
+Do not run the conversion again over a built theme. Say what to change; the `change-built-theme` skill (part of html-to-block-theme) holds the change to the same guides and ends with the same audit. For a change to the design itself before the build, the harness has `/iterate`.
 
 ## plugin-review
 
