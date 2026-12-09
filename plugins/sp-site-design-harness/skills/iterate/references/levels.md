@@ -45,4 +45,6 @@ weight"), then apply the principle at the lowest level that satisfies it.
   made through html-to-block-theme's `change-built-theme`. If WordPress
   Studio tools are available, use them to screenshot the affected page.
 - Never hand-write hex values into block markup when a preset exists. Use the
-  preset slug (`var:preset|color|border` / `has-border-color`).
+  preset slug (`var:preset|color|accent` / `has-accent-color`). A slug is never
+  `border`, `text` or `link`: html-to-block-theme's standards audit fails a
+  theme whose palette has one.
