@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.23.3] - 2026-12-09
+
+### Changed
+- **`fig-to-block-theme` says what fig-to-html 0.7.0 now does in its stage.** With Kosh installed, fig-to-html tests the pages, fixes what is theirs and tests once more before the design is committed. The skill says so where it tells the user what happens without them, commits `design/kosh-findings.md` with the design when there is one, and takes an unfinished round of those tests (no `design/kosh-findings.md` with Kosh installed, or one whose first line is not `Status: done`) as an interrupted conversion. html-to-block-theme's own tests on the built site are unchanged.
+
 ## [0.23.2] - 2026-12-09
 
 ### Changed

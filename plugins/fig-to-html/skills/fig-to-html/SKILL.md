@@ -12,6 +12,8 @@ What comes out is a handoff package: the pages in `source/`, and beside them `DE
 
 Matching the designer's picture is half the job. The page must also meet the team's standards, and the file must be checked for what a hand-off should hold. `references/standards.md` has both, with what wins when the file and a standard disagree: read it before step 2.
 
+With the [Kosh](https://github.com/a8cteam51/kosh) plugin installed, the run ends by testing the pages it wrote: Kosh's functional and accessibility tests, one round of fixes, and the tests once more (step 10). Without it the run ends at the package check and says the pages were not tested.
+
 The bundled reader, `${CLAUDE_PLUGIN_ROOT}/scripts/fig.mjs`, does all the reading. Do not parse the file by hand.
 
 ## Inputs
@@ -95,6 +97,11 @@ Then the questions. Take each answer below from the request where it gives one, 
 4. **What has the designer or client said that is not in the file?** A `.fig` holds annotations but not Figma's comment threads, and nothing agreed in a call or a brief. Ask the user to paste it or point at a file. "Nothing" is a fine answer.
 5. **Is there a package from an earlier run to add to?** Its folder, when there is one. Look in `<out>/handoff/` before asking.
 6. **Where does the package go?** Only when `out-root.mjs` could not say: the project's repository, or a directory. Run it again with the answer as `--out`.
+
+**Then note whether Kosh is installed**, and tell the user which it is: the session lists the skills `kosh:functional-design` and `kosh:a11y` when it is. Step 10 runs its tests at the end of the run, when nobody may be there.
+
+- With Kosh installed, invoke `kosh:functional-design` and then `kosh:a11y` with the Skill tool now, and follow neither: this only brings their prompt forward. A skill that approves tools of its own, as Kosh's do, asks before the session may start it, and that prompt would otherwise come at step 10. Tell the user first that two prompts are coming, and to choose the answer that does not ask again when the prompt offers one. No prompt means the session's permission mode or a rule already allows it. If a call is refused, do not call again: step 10 runs no test, writes that down as it says, and the report says why.
+- Do not load a page in Kosh's browser as a trial.
 
 ### 2. Find the frames and confirm them
 
@@ -232,6 +239,46 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/check-package.mjs" <out>/handoff
 
 It checks the files, links, fonts, shared header and footer, the three documents, the log of annotations against what was extracted, the colours and their contrast, the type-rendering baseline, and each page's structure. It exits non-zero on any failure. Then do the checks it cannot (`references/handoff-package.md` § What it cannot check). Fix what fails and run it again: a package with a failing check is not handed over.
 
+### 10. Kosh, then its findings
+
+Steps 7 and 9 compare the pages with the design and with the package's rules. [Kosh](https://github.com/a8cteam51/kosh), a separate plugin, tests them as a visitor meets them. Its functional test follows the links and looks at each page at desktop and phone width, and its accessibility test checks the pages against WCAG 2.2 Level AA. This step runs when Kosh is installed (step 1 found out), once the package check passes. It is still the run: nobody is asked anything, and the turn ends with the report.
+
+Without Kosh, skip this step, and say in the report that the pages were not tested and why. With Kosh installed and its prompt refused at step 1, run no test: write `<out>/kosh-findings.md` with `Status: done` and the reason on the next line, so that a run taken up later does not come back here, and say the same in the report.
+
+**The step keeps its place in the first line of `<out>/kosh-findings.md`**, which is beside `handoff/` and not in it: `Status: testing`, `fixing`, `retesting` or `done`. Write the file with `Status: testing` before the first test, and change the line as each step below says. A run that finds the file there takes the step up from that line: at `testing`, run both tests again from the start; at `fixing`, go on from the first `fix` row whose last column is empty; at `retesting`, run step 4 again; at `done`, go to the report. No file means the step has not started. A file at `done` that an earlier conversion left is not this run's: when this run wrote or changed a page, rename it `kosh-findings-<the date it was written>.md` and start a new one.
+
+1. **Run the two tests, one after the other.** They share one browser, Kosh's own. Serve `<out>/handoff/source/` on loopback as in step 7. Invoke the skill `kosh:functional-design` with the Skill tool and `<address of the home view> local`, follow it to its end, then `kosh:a11y` with the same.
+   - Follow each skill as Kosh wrote it. Do not shorten a test, and fix nothing while one runs: a finding fixed in the middle of a test is missing from the report that should hold it.
+   - Run every command of a test from the folder the session started in, and write nothing of Kosh's anywhere else. Kosh's browser records each page it loads in `kosh-reports/` there. In one trial the reports were written from another folder, and both came out with no list of pages.
+   - Only these two. Kosh's performance and AEO tests say little about pages served from this computer, and its shop test needs a shop.
+   - **The pages are not a WordPress site, and Kosh's tests are written for one.** Three things follow, each seen in a trial on one package:
+     - A test asks for more pages than a small package has. Test every page in `source/`, and write the test's report all the same.
+     - A test asks the site for its list of published pages, and a folder of files has none. The pages are the files in `source/`: load each by its address.
+     - A test loads an address that does not exist, to see the 404 page. The server answers it, not the design. When the package has a 404 view, load that view by its own address as well.
+   - Nobody is there to answer Kosh. Where a test would wait for the user, do not wait, do not ask, and do not send a notification: that test cannot finish.
+   - A test that cannot finish (its browser does not start, a tool call is refused) is not the run's failure. Say which test and why in the report, and carry on with the other. When neither could run, go to the report.
+2. **Write every finding down before fixing one,** in `<out>/kosh-findings.md`, under its status line: a table with a row for each finding in the two reports' JSON, at every severity, and for each of the functional report's open questions. Its columns are the test, the severity, the finding in a line, the pages, what is done with it, and a last column that is empty until step 3 or 4 fills it. What is done with it is one of:
+
+   | | When | Then |
+   |---|---|---|
+   | `fix` | The page is wrong: markup, CSS or script this run wrote, or something the file drew whose fix cannot be seen (`references/standards.md` § Two kinds of criterion). Every finding is this unless it is one of the rows below. A low severity does not excuse one. | Step 3. |
+   | `design` | The file itself has the fault, and putting it right would change the look: a colour, a size, the spacing between controls, the wording. Also a finding that asks for more than the team's standard where that standard is met (a 48px tap target where `references/standards.md` asks for 44px). | Built as drawn. Recorded in `decisions.md` § Standards for the designer, with the measured value and the value asked for. |
+   | `content` | A placeholder, or a `#` link, that the content status in `views.md` already lists. It looks unfinished because it is. | Not changed. Name the content-status entry. |
+   | `the site's` | What only a built site or its server supplies: the page for an address that does not exist, when the package has no 404 view; a meta description and share tags; a site icon; HTTPS. | Not changed. html-to-block-theme's own tests look at these on the built site. |
+   | `not so` | Checked on the page and found wrong, with the measurement that shows it: the computed contrast, the element's accessible name, its size. Never without one. In the trial, the accessibility test's contrast script read past a button's gradient and reported 1:1, where the colours measure above 6:1. | Not changed. Give the measurement. |
+   | `needs the user` | The fix needs a fact nobody here has: the real address a `#` link should go to, a choice between two readings of a note. | Listed in the report as theirs. |
+
+   Add each `design` row to `decisions.md` § Standards now. With no `fix` row, skip steps 3 and 4.
+
+   Set the status to `fixing` only when the table is whole.
+
+3. **Fix every `fix` finding,** in the pages and in `site.css`, as step 6 has them written: what every page shares first (`site.css`, the header, the footer), then each page. One fix often answers several findings; say so in each row. After each, write in the row's last column what changed and where, or what was tried and why it did not hold. Then:
+   - repeat step 7's Measure, Look and Every width on each page a fix changed, and measure the pages it did not: their heights must not have moved;
+   - correct the documents where a fix made a line untrue;
+   - run the package check again (step 9). It must pass.
+4. **Test again, once.** Set the status to `retesting`. First copy each HTML report of step 1 to a name of its own beside it (`<name>_first.html`): Kosh names a report by site, test and day, so a second test on the same day writes over the first one's HTML. Run again each test that had a `fix` finding, in the same way. Then, for each `fix` row, add `gone` or `still there` to its last column from the new report. A finding that is new in the second report is added as a row, with whether a fix of step 3 caused it. **Nothing the second test finds is fixed, and there is no third test:** what it leaves is said in the report, first. When the build goes on to a theme, html-to-block-theme tests the built site and fixes what is the build's.
+5. **Go to the report.** Stop the server, and set the status to `done`. It is `done` too when no test could run, with the reason on the next line.
+
 ## Output
 
 ```text
@@ -242,15 +289,18 @@ It checks the files, links, fonts, shared header and footer, the three documents
 │   ├── annotations.md every annotation in the frames read, as the reader found it
 │   ├── views.md       sitemap, each view, what it builds as, content status
 │   └── source/        home.html, <slug>.html …, assets/site.css, assets/fonts/, assets/…
-└── extract/           what the reader wrote, per frame
+├── extract/           what the reader wrote, per frame
+└── kosh-findings.md   every finding of Kosh's tests and what was done with each (step 10)
 ```
 
-In a project repository `<out>` is `<repository>/design/`. `handoff/` is tracked, `extract/` is ignored by git, and nothing under `design/` is deployed. The `.fig` and the PNG exports stay outside the repository: the run writes neither into it.
+In a project repository `<out>` is `<repository>/design/`. `handoff/` is tracked, `extract/` is ignored by git, and nothing under `design/` is deployed. `kosh-findings.md` is the run's record of its tests and not part of the package: commit it with the design to keep it. The `.fig` and the PNG exports stay outside the repository: the run writes neither into it.
 
 The next step is html-to-block-theme, as `references/handoff-package.md` § After the package is written gives it.
 
 ## Report
 
 Tell the user where the package is, and in a project repository that `design/handoff/` is in the working tree and not yet committed. Say whether the run added lines to the repository's `.deployignore` or `.gitignore`, which are to be committed with it. Then which pages were converted and the file each became, how each compares with its export, what was inferred, which fonts were substituted, what the package still lacks, the open items, what the design fails that is the designer's to fix, what the file lacks against the hand-off checklist, and the result of the package check.
+
+**Kosh:** whether its tests ran, and if not, why (not installed, or what stopped a test). When they ran: first, each finding the second test still has or that a fix caused; then the absolute paths of the HTML reports, first and second, which are in `kosh-reports/` in the folder the session started in; the count of findings by test and severity, before and after; and the table from `kosh-findings.md`, in full. Say that the pages were tested as files on this computer, so what only a built site has was not.
 
 End with the next step, in the words `references/handoff-package.md` § After the package is written gives it.
