@@ -54,6 +54,8 @@ In this order, and all of it before telling the user they can leave.
 
    It makes `a8cteam51/<name>` from the template and returns when the repository has filled in its own names. It makes no site on any host. Without the `team51` command, the repository is the user's to make, as the template's README describes: ask for its name once it exists.
 3. **Make the site,** when one is to be made: follow `studio-repo-clone:clone-new-site` with the repository, and the name, folder and `WP_DEBUG_LOG` answer from step 2. The name was asked for here as the project's name, so that skill's own question about it is answered.
+   - **Without Safety Net, for a repository this run made.** When item 2 has just made the repository, pass `--no-safety-net`, provided the script's `--help` lists it: the site starts empty and no database is pulled into it in this run, so it holds nothing for Safety Net to protect. A `studio-repo-clone` whose script does not list the flag is older: make the site as usual and say in the report that Safety Net is installed.
+   - **With it, for a repository that already existed.** It may belong to a live project, and its site may later hold that project's data.
 4. **Make the branch,** in `<site>/wp-content`: `git switch -c <branch>` from the default branch, where `<branch>` is the name the user gave in step 2 and `add/block-theme` when they gave none. A repository already on a feature branch of the user's stays on it, and that branch is `<branch>`. The design and the theme are both committed to it. `trunk` and `develop` deploy, so nothing is committed to either.
 5. **Try the permissions.** Run html-to-block-theme's trial (*Then try everything the unattended run needs*, in its preconditions) as far as it goes without a design: the writes in the theme directory and in `.h2bt/`, `render-probe.sh`, the validator, the site's front page and `wp-admin/` in Chrome, and with Kosh its two skills. Opening the harness needs a design file and waits. html-to-block-theme runs its whole trial again when it starts, and by then nothing in it should ask.
 
@@ -91,7 +93,7 @@ One message, at the end. html-to-block-theme's report leads: it opens with where
 - from fig-to-html's report, what the build could not know: what was inferred, what the package still lacks, and what the design fails that is the designer's to fix;
 - the typefaces, in full: each family the design uses, the weights, and the font file the theme ships for it. Then any the design names that was substituted, with what stands in for it, and any that was left out, with why. "None substituted" on its own says nothing a reader can check;
 - the branch, the commits on it, and that nothing was pushed;
-- the repository and the site that were made, when either was.
+- the repository and the site that were made, when either was, and whether the site has Safety Net. A site made without it gets it when a database is pulled into it with `studio-repo-clone`.
 
 ## After an interruption
 

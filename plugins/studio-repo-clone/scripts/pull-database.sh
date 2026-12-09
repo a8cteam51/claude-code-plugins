@@ -12,6 +12,10 @@
 # deactivated by the import and MUST be reactivated afterwards. This script does
 # that itself so the caller cannot forget.
 #
+# A site need not have safety-net when this runs: scaffold.sh --no-safety-net makes
+# one without it. So this script installs and activates it before the import, and
+# stops before the import when it cannot.
+#
 # Usage:
 #   pull-database.sh --site <id-or-domain> --host <pressable|wpcom> \
 #     --target-dir <site-root> --source-host <production-hostname> \
@@ -122,6 +126,18 @@ case "$dump" in
 esac
 mkdir -p "$(dirname "$abs_dump")"
 
+# The import below brings in production's user accounts. A site made with
+# scaffold.sh --no-safety-net has no safety-net, and one where it was switched off
+# has it inactive. Put it in place first: the helper leaves an existing copy alone
+# and activates it. Its activation step never fails the helper, so the snapshot
+# below is what proves it is active.
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+echo "==> making sure safety-net is installed and active"
+if ! bash "$script_dir/install-safety-net.sh" --target-dir "$abs_target" >&2; then
+  echo "pull-database.sh: could not install safety-net; aborting before the import" >&2
+  exit 1
+fi
+
 # Capture which plugins are active locally BEFORE the import blows away wp_options, so
 # they can be restored afterwards. A failed listing must abort rather than read as "no
 # plugins active": continuing without the snapshot would leave safety-net deactivated
@@ -134,6 +150,11 @@ if ! pre_active_raw="$(studio wp --path "$abs_target" plugin list --status=activ
   exit 1
 fi
 pre_active="$(printf '%s\n' "$pre_active_raw" | tr -d '\r' | grep -E '^[A-Za-z0-9._-]+$' || true)"
+
+if ! printf '%s\n' "$pre_active" | grep -qxF "safety-net"; then
+  echo "pull-database.sh: safety-net is not active on this site; aborting before the import. Activate it (studio wp --path \"$abs_target\" plugin activate safety-net) and run this again." >&2
+  exit 1
+fi
 
 if [[ -s "$abs_dump" ]]; then
   # Recovery path: a re-run after a failed import reuses the dump instead of repeating

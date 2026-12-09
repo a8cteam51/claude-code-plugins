@@ -11,7 +11,7 @@
 # uses SQLite (the only DB the CLI currently supports as of 1.8).
 #
 # Usage:
-#   scaffold.sh --target-dir <path> --repo <owner/repo|git-url> [--site-name <name>] [--debug-log]
+#   scaffold.sh --target-dir <path> --repo <owner/repo|git-url> [--site-name <name>] [--debug-log] [--no-safety-net]
 
 set -euo pipefail
 
@@ -20,7 +20,7 @@ WP_SHA1_URL="${WP_ZIP_URL}.sha1"
 
 usage() {
   cat <<EOF
-Usage: scaffold.sh --target-dir <path> --repo <owner/repo|git-url> [--site-name <name>] [--debug-log]
+Usage: scaffold.sh --target-dir <path> --repo <owner/repo|git-url> [--site-name <name>] [--debug-log] [--no-safety-net]
 
   --target-dir   Path to scaffold into. Must be empty or not exist.
                  Created if it does not exist.
@@ -29,6 +29,11 @@ Usage: scaffold.sh --target-dir <path> --repo <owner/repo|git-url> [--site-name 
   --site-name    Studio site name. Defaults to the target dir basename.
   --debug-log    Enable WP_DEBUG_LOG on the created site via
                  'studio site set --debug-log --path <target>'.
+  --no-safety-net
+                 Do not install the safety-net plugin. Only for a site that
+                 starts empty and stays that way, such as a new build from a
+                 design. pull-database.sh installs safety-net before it
+                 imports a hosted site's database.
 
   -h, --help     Show this help.
 
@@ -40,6 +45,7 @@ target_dir=""
 repo=""
 site_name=""
 debug_log=0
+safety_net=1
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --target-dir)
@@ -52,6 +58,7 @@ while [[ $# -gt 0 ]]; do
       [[ $# -ge 2 ]] || { echo "scaffold.sh: --site-name needs a value" >&2; exit 2; }
       site_name="$2"; shift 2 ;;
     --debug-log) debug_log=1; shift ;;
+    --no-safety-net) safety_net=0; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "scaffold.sh: unknown arg: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -236,10 +243,15 @@ if (( debug_log == 1 )); then
 fi
 
 # Install + activate safety-net. Non-fatal: a failure here leaves the site
-# usable; the user can re-run install-safety-net.sh manually.
+# usable; the user can re-run install-safety-net.sh manually. --no-safety-net
+# leaves it out: the site holds no production data, and pull-database.sh
+# installs it before any arrives.
 echo
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if ! bash "$script_dir/install-safety-net.sh" --target-dir "$abs_target"; then
+if (( safety_net == 0 )); then
+  echo "==> skipping safety-net (--no-safety-net)"
+  safety_net_status="not installed (--no-safety-net)"
+elif ! bash "$script_dir/install-safety-net.sh" --target-dir "$abs_target"; then
   echo "scaffold.sh: safety-net install failed; continuing anyway" >&2
   safety_net_status="failed (re-run install-safety-net.sh manually)"
 else

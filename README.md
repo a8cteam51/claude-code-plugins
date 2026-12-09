@@ -217,7 +217,7 @@ Back a local WordPress [Studio](https://developer.wordpress.com/studio/) site wi
 - **clone-new-site skill** - Natural-language trigger for phrases like "spin up a Studio site from <repo>"
 - **clone-into-existing-site skill** - Converts an already-working site's `wp-content` into a clone, preserving uploads, the SQLite database, the `db.php` drop-in, the `sqlite-database-integration` mu-plugin, and installed plugins/themes
 - **scaffold.sh / clone-into-existing-site.sh** - Deterministic bash scripts that do all filesystem work; the agent only gathers inputs
-- **install-safety-net.sh** - Installs and activates [safety-net](https://github.com/a8cteam51/safety-net) into every site it sets up, so a fresh clone of a production `wp-content` can't email real users or reach Jetpack from a developer's laptop
+- **install-safety-net.sh** - Installs and activates [safety-net](https://github.com/a8cteam51/safety-net) into every site it sets up, so a fresh clone of a production `wp-content` can't email real users or reach Jetpack from a developer's laptop. `scaffold.sh --no-safety-net` leaves it out of a site that starts empty, and `pull-database.sh` installs it before a hosted site's database is imported
 
 **What it does (new sites):**
 

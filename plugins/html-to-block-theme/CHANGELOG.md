@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.19.1] - 2026-12-09
+
+### Changed
+- **`fig-to-block-theme` makes the site without Safety Net when it made the repository itself.** `studio-repo-clone` installs Safety Net on every site, to keep a clone of production from mailing real users. A site made for a new build is empty and has no database pulled into it, so it holds nothing for the plugin to protect. The chain passes `scaffold.sh --no-safety-net` (studio-repo-clone 1.4.0) for a repository it has just made, and not for one that already existed. With an older `studio-repo-clone` it makes the site as before and says so. The last message says whether the site has Safety Net.
+
+### Not verified
+- No run has been through the chain with the flag. The flag itself was tried on a throwaway site (studio-repo-clone 1.4.0).
+
 ## [0.19.0] - 2026-12-09
 
 The first run through `fig-to-block-theme` finished: one homepage, from a `.fig` to a theme tested twice by Kosh, with nobody between the stages. The build passed every gate of its own, and Kosh then found five things that were the build's to fix. All five were in places the design never drew, or drew wrong itself. This release carries what that run showed into the skills and guides.
