@@ -627,10 +627,13 @@ def reads_menu_slug():
         for root, folders, names in os.walk(theme_dir):
             folders[:] = [folder for folder in folders if folder not in ('node_modules', 'vendor', 'patterns')]
             for name in names:
-                if name.endswith('.php'):
+                if not name.endswith('.php'):
+                    continue
+                try:
                     with open(os.path.join(root, name), encoding='utf-8', errors='replace') as handle:
-                        if 'menuSlug' in handle.read():
-                            found = True
+                        found = found or 'menuSlug' in handle.read()
+                except OSError:
+                    continue
         MENU_SLUG_READ.append(found)
     return MENU_SLUG_READ[0]
 

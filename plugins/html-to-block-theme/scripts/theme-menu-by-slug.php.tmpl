@@ -110,9 +110,9 @@ function __PREFIX__menu_in_template( $template ) {
 	}
 
 	$content = \preg_replace_callback(
-		'/<!--\s+wp:navigation\s+(\{.*?\})\s+(\/?)-->/s',
+		'/<!--\s+wp:((?:core\/)?navigation)\s+(\{.*?\})\s+(\/?)-->/s',
 		static function ( array $delimiter ): string {
-			$attributes = \json_decode( $delimiter[1], true );
+			$attributes = \json_decode( $delimiter[2], true );
 			if ( ! \is_array( $attributes ) ) {
 				return $delimiter[0];
 			}
@@ -122,7 +122,7 @@ function __PREFIX__menu_in_template( $template ) {
 				return $delimiter[0];
 			}
 
-			return '<!-- wp:navigation ' . serialize_block_attributes( $with_ref ) . ' ' . $delimiter[2] . '-->';
+			return '<!-- wp:' . $delimiter[1] . ' ' . serialize_block_attributes( $with_ref ) . ' ' . $delimiter[3] . '-->';
 		},
 		(string) $template->content
 	);
