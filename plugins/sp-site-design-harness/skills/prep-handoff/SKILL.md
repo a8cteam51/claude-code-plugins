@@ -38,7 +38,7 @@ from there. Don't redo a finished stage unless asked.
 | `.chosen-direction`, no `handoff/DESIGN.md` | 2 |
 | `DESIGN.md`, and the set is not complete (below) | 3: resume it, keeping the views already written |
 | The set is complete, no `handoff/decisions.md` | 4 (or 5 if the user says the partner signed off) |
-| `decisions.md` newer than every file in `handoff/source/` | Done: report the package and stop |
+| `decisions.md` newer than every file in `handoff/source/` | Done: run the checker (Step 5), report the package and stop |
 | `decisions.md` older than something in `handoff/source/` | 5 again: the set changed after packaging |
 
 **The set is complete** only when `handoff/source/` holds every file in
@@ -113,7 +113,14 @@ republish. When the user says the partner has signed off, continue to Step 5
 
 1. Read `../dev-handoff/SKILL.md` and run its Step 4 to write
    `handoff/decisions.md`. It folds in `handoff/views.md` and the change logs.
-2. Check the package, reading the results rather than assuming:
+2. Check the package, reading the results rather than assuming. First run
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-package.mjs" "<root>/handoff"`,
+   the checker fig-to-html and html-to-block-theme run on the same package.
+   Under each failure it names the file and what to change: fix it and run
+   it again. Stop when it exits 0, or when what still fails is not the
+   package's to fix: a rule the approved design itself breaks is the
+   designer's to change, and is reported in item 3. Then the checks it can
+   make only in part:
    - Every `*.html` in `handoff/source/` loads over loopback HTTP with no
      same-origin request failing and no console errors.
    - No path in `handoff/source/` reaches outside it (`grep` for `../` and
@@ -147,7 +154,9 @@ republish. When the user says the partner has signed off, continue to Step 5
      DESIGN.md first, so a stale line there becomes a question in the
      blueprint, or a feature that can't work. The set wins; update
      DESIGN.md and say so.
-3. Report what's in the package and the next step:
+3. Report what's in the package and the next step. A package that still
+   fails a check is not reported as ready: name each check that fails, and
+   why it was left.
 
 ```
 handoff/

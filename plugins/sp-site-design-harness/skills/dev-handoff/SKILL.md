@@ -134,6 +134,11 @@ deliberate, explained exception.
 Write the structured, agent-readable notes the separate downstream build
 system will consume:
 
+Two of its sections are found by name, by the package check and by
+html-to-block-theme, so head them exactly: `## Content status`, the copy
+from `views.md` the first item below asks for, and `## Interactions`, the
+item on interactions. The rest take the headings that suit them.
+
 - **Designed views** — if `handoff/views.md` exists (written by
   `design-site-templates`), the views are already designed in
   `handoff/source/`. Summarize its Views and Shared chrome tables, point at
@@ -160,6 +165,12 @@ system will consume:
 - **Partner feedback applied** — if `directions/NN-<slug>.changes.md` or
   `handoff/changes.md` exists, summarize it here so the build agent knows
   which choices came from partner review and shouldn't be "corrected" back.
+
+Then, when `handoff/` holds `source/` and `views.md`, check the package
+before reporting: `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-package.mjs" "<root>/handoff"`.
+Fix what fails and run it again. A package that still fails is reported with
+each failing check named, never as ready. Under `/prep-handoff`, leave this to
+its Step 5, which runs the same check.
 
 ## Output (`handoff/`)
 

@@ -84,7 +84,7 @@ git commit -m "Add the design handoff"
 
 Follow `html-to-block-theme:html-to-block-theme` for the site. It finds the repository's design by itself. Everything it asks at its start has an answer already: the site, the design, and the branch.
 
-It runs to its report by its own rules, and with Kosh installed through its Phase 5. Its stops are this run's stops.
+It runs to its report by its own rules, and with Kosh installed through its Phase 5. Its stops are this run's stops. Its package check at the start is the one step 4 ran: if it fails there, stop as step 4 does, and do not ask whether to go on.
 
 ## 7. The report
 

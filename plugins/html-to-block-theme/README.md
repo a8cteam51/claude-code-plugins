@@ -55,7 +55,7 @@ The `fig-to-block-theme` skill asks everything the stages need at the start, the
   { "permissions": { "allow": ["Skill(kosh:functional-design)", "Skill(kosh:a11y)"] } }
   ```
 - **git**, for the blocks monorepo catalog and clone. The GitHub CLI (`gh`), when signed in, is used for release lookups; otherwise the public GitHub API is.
-- **Node/npm and Composer**, only when a run builds a new block in the monorepo.
+- **Node 22 or later**, to check a handoff package (`scripts/check-package.mjs`). Node/npm and Composer otherwise only when a run builds a new block in the monorepo.
 - **Studio MCP server**, registered once at user scope (it ships with the `studio` CLI):
 
   ```bash

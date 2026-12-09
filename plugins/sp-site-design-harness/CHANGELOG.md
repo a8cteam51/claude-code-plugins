@@ -2,6 +2,18 @@
 
 Earlier history is in `STATUS.md` and `DECISIONS.md`.
 
+## [0.5.0] - 2026-12-09
+
+### Added
+- **`scripts/check-package.mjs` checks the package before it is reported.** It is fig-to-html's checker, shipped here as a byte-identical copy, and html-to-block-theme runs the same file when it starts on a package. `/prep-handoff` runs it in Stage 5 and when it finds the package done, fixes what fails and runs it again, and reports a package that still fails with each failing check named, never as ready. `dev-handoff` run on its own does the same when `handoff/` holds `source/` and `views.md`.
+- **It holds this plugin's package to this plugin's rules.** It tells the two producers' packages apart as html-to-block-theme does: a package with no `annotations.md`, whose Sitemap names no Figma frame and nothing "not converted", is this plugin's. Its colours are right when `:root` holds each `DESIGN.md` value, following `var()`: under `--color-<slug>` when there is one, and otherwise under any property, such as the palette's own name. The type-rendering baseline is not required in `site.css`, because this plugin has the build apply it. Of `views.md` it reads the file names in the Sitemap, Views, Shared chrome and Content status, so a name in Fixes to the homepage is not taken for a missing file. What only fig-to-html's package has is not checked: `annotations.md`, § Differences from the exports, § The designer's notes, § Standards, `pairs`, and that nothing in `assets/` is unused, which is listed to read instead.
+
+### Changed
+- **`dev-handoff` Step 4 names the two headings of `decisions.md` that are found by name,** `## Content status` and `## Interactions`. The package check and html-to-block-theme look for both, and the step had named neither as a heading.
+
+### Not verified
+- No `/prep-handoff` or `dev-handoff` has run with it. It was run on two packages written by earlier versions of this plugin. Each still fails something this version's rules ask for: the `text-wrap` shorthand in `site.css` (0.4.2), a header that differs between pages, or a `decisions.md` with no section named Interactions.
+
 ## [0.4.3] - 2026-12-09
 
 ### Changed
