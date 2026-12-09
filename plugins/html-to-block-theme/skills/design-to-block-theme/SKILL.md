@@ -65,7 +65,7 @@ Its report is not the end of the turn. Keep what it says for step 8 and go on.
 
 **If its package check still fails** when that step ends, stop here and say what failed. A theme built from a package that does not pass is hours spent on the wrong thing.
 
-**A package outside the site's repository** is copied in now, whole and unchanged: `<project folder>/handoff/` to `<site>/wp-content/design/handoff/`. A `design/handoff/` that is already there is never overwritten: stop and say what is in it. Then run `prep-handoff`'s Step 0 again from the repository. It must end `kind=repository`; when it ends `repository-not-ready` instead, add the lines it prints to `.deployignore` and run it again, since without them a deploy publishes the design. `research/` and `directions/` stay where they were, and the report says so.
+**A package outside the site's repository** is copied in now, whole and unchanged, with each file's time kept: `cp -Rp "<project folder>/handoff" "<site>/wp-content/design/handoff"`. `prep-handoff` knows a finished package by `decisions.md` being newer than every file in `source/`, and a copy that gives every file the time of the copy loses that. A `design/handoff/` that is already there is never overwritten: stop and say what is in it. Then run `prep-handoff`'s Step 0 again from the repository. It must end `kind=repository`; when it ends `repository-not-ready` instead, add the lines it prints to `.deployignore` and run it again, since without them a deploy publishes the design. `research/` and `directions/` stay where they were, and the report says so.
 
 ## 6. The commit
 
@@ -88,12 +88,12 @@ One message, at the end. html-to-block-theme's report leads: it opens with where
 
 ## After an interruption
 
-The stages keep their own state, and what exists says where the run is:
+The stages keep their own state, and what exists says where the run is. Read the rows from the top and take the first that fits:
 
 | What exists | Take it up at |
 |---|---|
-| A project folder whose `prep-handoff` Step 0 does not say done | Step 5 |
-| A finished package, and no site | Step 4 |
+| No site, when one was to be made | Step 4, whatever state the package is in |
+| A site, and a project folder whose `prep-handoff` Step 0 does not say done | Step 5 |
 | A finished package outside the site's repository | Step 5, the copy |
 | `design/handoff/` in the repository with uncommitted files | Step 6 |
 | The design committed, and no `<site>/.h2bt/run.json` | Step 7 |
