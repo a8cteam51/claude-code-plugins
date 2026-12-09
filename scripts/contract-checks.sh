@@ -3,8 +3,8 @@
 # contract-checks.sh — do the plugins in this marketplace agree with the manifest and with each other?
 #
 # It checks only what a machine can decide: the manifest against the files, each plugin's
-# versions, the references between plugins and to each plugin's own files, copies of a script
-# that must stay identical, the syntax of every script, and html-to-block-theme's eval check.
+# versions, the references between plugins and to each plugin's own files, the symlinks to
+# files that plugins share, the syntax of every script, and html-to-block-theme's eval check.
 # It needs no secrets, changes nothing, and is what CI runs on every pull request.
 #
 #   bash scripts/contract-checks.sh [root]
@@ -38,7 +38,7 @@ files() {
 	find "$1" -name node_modules -prune -o -name .git -prune -o -type f -name "$2" -print | LC_ALL=C sort
 }
 
-# 1-4: the manifest, versions, references and identical copies, in one Python program.
+# 1-4: the manifest, versions, references and shared files, in one Python program.
 if have python3; then
 	python3 -I - "$ROOT" >"$tmp/structure.txt" 2>"$tmp/structure.err" <<'PY'
 import json
@@ -353,52 +353,63 @@ for name in sorted(local):
     if count and not problems:
         ok("%s: ${CLAUDE_PLUGIN_ROOT} paths exist (%d)" % (name, count))
 
-# 4. Files that say they are copies of each other.
-print("Identical copies")
-marker = re.compile(br"^\s*(?://|#)\s*identical-copy:\s*([A-Za-z0-9._-]+)\s*$")
-groups = {}
+# 4. Files that plugins share: one file under shared/, and a symlink to it in each plugin that
+# ships it. Installing a plugin copies the file into the symlink's place, but only when the
+# symlink is relative and stays inside this repository.
+print("Shared files")
 plugins_dir = os.path.join(root, "plugins")
+shared_dir = os.path.join(root, "shared")
+real_root = os.path.realpath(root)
+used = {}
+links = 0
 for plugin in sorted(os.listdir(plugins_dir)):
-    scripts = os.path.join(plugins_dir, plugin, "scripts")
-    for base, dirs, names in os.walk(scripts):
-        dirs[:] = sorted(d for d in dirs if d not in ("node_modules", ".git"))
-        for file_name in sorted(names):
-            path = os.path.join(base, file_name)
-            with open(path, "rb") as handle:
-                head = [handle.readline() for _ in range(5)]
-            for line in head:
-                found = marker.match(line.rstrip(b"\r\n"))
-                if found:
-                    groups.setdefault(found.group(1).decode(), []).append(path)
-                    break
-if not groups:
-    ok("no file under plugins/*/scripts/ has an identical-copy line")
-for group in sorted(groups):
-    members = groups[group]
-    if len(members) == 1:
-        fail("%s is the only file in identical-copy group %s" % (rel(members[0]), group), "add the copy it is meant to match, or remove the line")
+    plugin_dir = os.path.join(plugins_dir, plugin)
+    if not os.path.isdir(plugin_dir):
         continue
-    with open(members[0], "rb") as handle:
-        first = handle.read()
-    differ = []
-    for path in members[1:]:
-        with open(path, "rb") as handle:
-            if handle.read() != first:
-                differ.append(path)
-    for path in differ:
-        fail("%s differs from %s (identical-copy: %s)" % (rel(path), rel(members[0]), group), "make the two files the same, byte for byte")
-    if not differ:
-        ok("identical-copy %s: %d files, byte-identical" % (group, len(members)))
+    for base, dirs, names in os.walk(plugin_dir):
+        dirs[:] = sorted(d for d in dirs if d not in ("node_modules", ".git"))
+        for name in sorted(dirs + names):
+            path = os.path.join(base, name)
+            if not os.path.islink(path):
+                continue
+            links += 1
+            target = os.readlink(path)
+            resolved = os.path.realpath(path)
+            if os.path.isabs(target):
+                fail("%s is a symlink to an absolute path, %s" % (rel(path), target), "make it relative, so that it holds on every machine")
+            elif not os.path.exists(resolved):
+                fail("%s is a symlink to %s, which is not there" % (rel(path), target), "correct the symlink, or add the file under shared/")
+            elif os.path.commonpath([resolved, os.path.realpath(shared_dir)]) == os.path.realpath(shared_dir):
+                used.setdefault(resolved, []).append(plugin)
+            elif os.path.commonpath([resolved, os.path.realpath(plugin_dir)]) == os.path.realpath(plugin_dir):
+                pass  # Inside its own plugin: kept as a symlink when the plugin is installed.
+            elif os.path.commonpath([resolved, real_root]) == real_root:
+                fail("%s is a symlink into %s" % (rel(path), os.path.relpath(resolved, real_root)), "a file two plugins share goes under shared/, with a symlink in each")
+            else:
+                fail("%s is a symlink to %s, outside this repository" % (rel(path), target), "installing the plugin leaves such a file out: put it under shared/")
+if os.path.isdir(shared_dir):
+    for base, dirs, names in os.walk(shared_dir):
+        dirs[:] = sorted(dirs)
+        for name in sorted(names):
+            path = os.path.realpath(os.path.join(base, name))
+            # A symlinked folder shares every file in it.
+            owners = sorted(set(plugin for target, plugins in used.items() for plugin in plugins if path == target or path.startswith(target + os.sep)))
+            if not owners:
+                fail("%s is in shared/ and no plugin has a symlink to it" % os.path.relpath(path, real_root), "add the symlink in each plugin that needs it, or remove the file")
+            else:
+                ok("%s: in %s" % (os.path.relpath(path, real_root), ", ".join(owners)))
+if not links and not os.path.isdir(shared_dir):
+    ok("no plugin shares a file")
 PY
 	status=$?
 	cat "$tmp/structure.txt"
 	count="$(grep -c '^  FAIL ' "$tmp/structure.txt")"
 	failed=$((failed + count))
 	if [ "$status" -ne 0 ]; then
-		bad "the manifest, version, reference and identical-copy checks stopped: $(tail -1 "$tmp/structure.err")" "fix scripts/contract-checks.sh, or the file it names"
+		bad "the manifest, version, reference and shared-file checks stopped: $(tail -1 "$tmp/structure.err")" "fix scripts/contract-checks.sh, or the file it names"
 	fi
 else
-	bad "python3 is not installed, so the manifest, version, reference and identical-copy checks cannot run" "install python3"
+	bad "python3 is not installed, so the manifest, version, reference and shared-file checks cannot run" "install python3"
 fi
 
 # 5. Syntax.
@@ -425,11 +436,11 @@ syntax() {
 	[ "$bad_here" -eq 0 ] && ok "$label: $n files"
 	return 0
 }
-{ files "$ROOT/plugins" '*.sh'; files "$ROOT/scripts" '*.sh'; } >"$tmp/sh.txt"
+{ files "$ROOT/plugins" '*.sh'; files "$ROOT/scripts" '*.sh'; files "$ROOT/shared" '*.sh'; } >"$tmp/sh.txt"
 syntax "bash -n" "$tmp/sh.txt" "$BASH" -n
 
 : >"$tmp/js.txt"
-for dir in "$ROOT"/plugins/*/scripts; do
+for dir in "$ROOT"/plugins/*/scripts "$ROOT/shared"; do
 	files "$dir" '*.mjs' >>"$tmp/js.txt"
 	files "$dir" '*.js' >>"$tmp/js.txt"
 done
@@ -439,7 +450,7 @@ else
 	skip "node --check: node is not installed"
 fi
 
-{ files "$ROOT/plugins" '*.py'; files "$ROOT/scripts" '*.py'; } >"$tmp/py.txt"
+{ files "$ROOT/plugins" '*.py'; files "$ROOT/scripts" '*.py'; files "$ROOT/shared" '*.py'; } >"$tmp/py.txt"
 if have python3; then
 	# The compiled files go to the temporary folder, not beside the sources.
 	syntax "py_compile" "$tmp/py.txt" python3 -I -X pycache_prefix="$tmp/pycache" -m py_compile

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.5] - 2026-12-09
+
+### Changed
+- **`scripts/check-package.mjs` is a symlink to `shared/check-package.mjs`,** at the root of the repository, in place of one of three copies that had to be kept byte-identical. Installing the plugin puts the file itself there, so an installed plugin is as it was. The checker's own behaviour is unchanged.
+
 ## [0.6.4] - 2026-12-09
 
 ### Changed
