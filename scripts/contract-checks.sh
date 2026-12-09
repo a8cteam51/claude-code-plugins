@@ -259,7 +259,7 @@ for entry in plugins:
 
 # 3. References between plugins, and to a plugin's own files.
 print("References")
-CHAIN = ("studio-repo-clone", "fig-to-html", "sp-site-design-harness", "html-to-block-theme")
+CHAIN = ("studio-repo-clone", "fig-to-html", "sp-site-design-harness", "html-to-block-theme", "studio-site-delivery")
 # Left of the colon, these are not plugins: npm script names in the project template.
 NOT_PLUGINS = {"wp-env"}
 
