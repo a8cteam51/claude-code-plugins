@@ -2,6 +2,11 @@
 
 Earlier history is in `STATUS.md` and `DECISIONS.md`.
 
+## [0.5.2] - 2026-12-09
+
+### Changed
+- **`scripts/project-root.mjs` takes what a project repository is from `scripts/project-repository.mjs`,** a symlink to `shared/project-repository.mjs` at the root of the repository. Fig-to-html's `out-root.mjs` had the same eight functions, written out a second time: the test for a project repository and for the two `.deployignore` lines that keep `design/` out of a deploy. The script takes the same options and prints the same lines as before.
+
 ## [0.5.1] - 2026-12-09
 
 ### Changed
