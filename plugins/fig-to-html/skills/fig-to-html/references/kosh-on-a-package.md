@@ -1,0 +1,1 @@
+../../../../../shared/kosh-on-a-package.md

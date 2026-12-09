@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.1] - 2026-12-09
+
+### Changed
+- **The Kosh step is one document, `references/kosh-on-a-package.md`, shared with sp-site-design-harness** (a symlink to `shared/kosh-on-a-package.md` at the root of the repository), which now ends its handoff with the same tests. `SKILL.md` step 10 keeps what is this plugin's own: how the pages are served, what a fix covers and how it is written, where a fault the file drew is recorded, and what is checked after a fix. What a run does has not changed.
+
 ## [0.7.0] - 2026-12-09
 
 ### Added

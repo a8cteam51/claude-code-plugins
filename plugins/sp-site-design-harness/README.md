@@ -71,6 +71,14 @@ you, then works in stages and can be re-run to resume:
    `/iterate`.
 5. **Package**: `decisions.md` via `dev-handoff` Step 4, then a package
    check.
+6. **Kosh's tests on the pages**, when the
+   [Kosh](https://github.com/a8cteam51/kosh) plugin is installed: its
+   functional and accessibility tests, one round of fixes to what the
+   partner would not see as a change to the design, and the tests once
+   more. What the second test still finds is reported and not fixed, and a
+   fault in the approved design is reported as the designer's. The findings
+   are in `kosh-findings.md` beside `handoff/`. Without Kosh the report
+   says the pages were not tested.
 
 **Output:** `handoff/DESIGN.md`, `handoff/decisions.md`, `handoff/views.md`,
 `handoff/source/` (the site as HTML, ready for html-to-block-theme). What

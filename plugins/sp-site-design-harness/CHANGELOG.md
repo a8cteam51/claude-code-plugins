@@ -2,6 +2,17 @@
 
 Earlier history is in `STATUS.md` and `DECISIONS.md`.
 
+## [0.5.4] - 2026-12-09
+
+### Added
+- **`/prep-handoff` ends by testing the pages with Kosh, when Kosh is installed** (its new Step 6). It serves the pages on loopback and runs `kosh:functional-design` and then `kosh:a11y` on them, writes every finding to `kosh-findings.md` beside `handoff/` with what is done with each, fixes each one the partner would not see as a change to the design, and runs the tests once more. Nothing the second test finds is fixed: it is reported, first. A fault in the approved design is not changed: it is recorded under Open items in `views.md`, which `decisions.md` carries to the build, and reported as the designer's, with its measured value. Without Kosh the report says the pages were not tested.
+  - The step is `references/kosh-on-a-package.md`, one document shared with fig-to-html (a symlink to `shared/kosh-on-a-package.md` at the root of the repository).
+  - A fix is logged in `handoff/changes.md`, and `decisions.md` is written again after the fixes, so that it carries them and stays newer than every page.
+  - Step 5 brings Kosh's permission prompt forward, while the user is there.
+
+### Changed
+- **Step 0 sends a packaged design to Step 6** when Kosh is installed and `kosh-findings.md` is missing or not at `Status: done`, so a handoff that was interrupted during the tests, or packaged before this version, is tested when `/prep-handoff` runs again.
+
 ## [0.5.3] - 2026-12-09
 
 ### Changed

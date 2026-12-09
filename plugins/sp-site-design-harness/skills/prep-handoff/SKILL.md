@@ -17,6 +17,7 @@ those skills:
 | 3. The rest of the site | `design-site-templates` |
 | 4. Partner review | `/publish-design-options` (site preview) and `/iterate` |
 | 5. Package | `dev-handoff` Step 4, then a package check here |
+| 6. Kosh's tests on the pages, when Kosh is installed | this skill, by `../../references/kosh-on-a-package.md` |
 
 It ends where html-to-block-theme begins. It never builds the theme.
 
@@ -38,7 +39,8 @@ from there. Don't redo a finished stage unless asked.
 | `.chosen-direction`, no `handoff/DESIGN.md` | 2 |
 | `DESIGN.md`, and the set is not complete (below) | 3: resume it, keeping the views already written |
 | The set is complete, no `handoff/decisions.md` | 4 (or 5 if the user says the partner signed off) |
-| `decisions.md` newer than every file in `handoff/source/` | Done: run the checker (Step 5), report the package and stop |
+| `decisions.md` newer than every file in `handoff/source/`, Kosh installed, and `kosh-findings.md` beside `handoff/` is missing or its first line is not `Status: done` | 6 |
+| `decisions.md` newer than every file in `handoff/source/`, otherwise | Done: run the checker (Step 5), report the package and stop |
 | `decisions.md` older than something in `handoff/source/` | 5 again: the set changed after packaging |
 
 **The set is complete** only when `handoff/source/` holds every file in
@@ -111,6 +113,12 @@ republish. When the user says the partner has signed off, continue to Step 5
 
 ## Step 5 — Package
 
+First bring Kosh's prompt forward, as `../../references/kosh-on-a-package.md`
+§ Before the run leaves the user says: Step 6 runs Kosh's tests after the
+package check, and this is the last point at which the user is known to
+be here. Do it each time Step 5 starts, also when Step 0 sent the run
+here because the set changed after packaging.
+
 1. Read `../dev-handoff/SKILL.md` and run its Step 4 to write
    `handoff/decisions.md`. It folds in `handoff/views.md` and the change logs.
 2. Check the package, reading the results rather than assuming. First run
@@ -155,7 +163,8 @@ republish. When the user says the partner has signed off, continue to Step 5
      DESIGN.md first, so a stale line there becomes a question in the
      blueprint, or a feature that can't work. The set wins; update
      DESIGN.md and say so.
-3. Report what's in the package and the next step. A package that still
+3. Go on to Step 6 when Kosh is installed and the package passes. Then
+   report what's in the package and the next step. A package that still
    fails a check is not reported as ready: name each check that fails, and
    why it was left.
 
@@ -171,6 +180,28 @@ Next, the step `../../references/handoff-package.md` § After the package is
 written gives, in its words, so the user can act on it. In a project
 repository the project folder is `<repository>/design/`, so the package is
 `design/handoff/`.
+
+## Step 6 — Kosh, then its findings
+
+Step 5 checks the package against its rules. With the
+[Kosh](https://github.com/a8cteam51/kosh) plugin installed, the pages are
+then tested as a visitor meets them: Kosh's functional and accessibility
+tests, one round of fixes, and the tests once more.
+
+Follow `../../references/kosh-on-a-package.md` from its § Without the tests
+to its end. It is one document, shared with fig-to-html. `<out>` there is
+the project folder. What it leaves to this skill:
+
+| It asks | Here |
+|---|---|
+| How the pages are served | `python3 -m http.server <port> --bind 127.0.0.1 --directory <root>/handoff/source`, in the background, as `design-site-templates` Step 5 does. |
+| What `fix` covers | The page is wrong in a way the partner did not approve and would not see as a change to the design: markup, a landmark, a label, focus, keyboard order, a link between views that goes nowhere, a fix that cannot be seen. A fix is written by `design-site-templates`' rules, and logged in `handoff/changes.md` as `/iterate` logs a change, with the finding as the feedback and Kosh as its source. |
+| What `design` covers | The approved design has the fault, and putting it right would change what the partner signed off. It is not changed here: it is the designer's, through `/iterate` and the partner. Record it in `handoff/views.md` under Open items, with its measured value and the value asked for, and run Step 5, items 1 and 2, again, so that `decisions.md` carries it to the build. Name it in the report, as Step 5 does for a rule the approved design breaks. The team's standard is `../dev-handoff/references/accessibility-standards.md`. |
+| After a fix | Step 5, items 1 and 2, again: `decisions.md` is written again, so that it carries the change log and the open items and is newer than every page. |
+| A page has changed since a file at `done` | Step 0 sent this run to Step 5 again because the set changed after packaging. |
+
+Then Step 5's report, with what the shared document's § 5 lists under
+**Kosh**.
 
 ## Reporting
 

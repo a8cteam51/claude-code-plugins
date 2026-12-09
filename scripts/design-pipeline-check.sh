@@ -95,7 +95,7 @@ plugin fig-to-html "$MARKET" needed "a Figma .fig file to HTML"
 plugin html-to-block-theme "$MARKET" needed "HTML to a block theme"
 plugin sp-site-design-harness "$MARKET" optional "only to design a site from a brief, with no Figma file"
 plugin studio-site-delivery "$MARKET" optional "only to move the built site's content to a new, empty site afterwards"
-plugin kosh any optional "fig-to-html tests and fixes its pages with it, and html-to-block-theme its build; without it each ends at its report, untested"
+plugin kosh any optional "fig-to-html and sp-site-design-harness test and fix their pages with it, and html-to-block-theme its build; without it each ends at its report, untested"
 
 # A run starts Kosh's tests by itself, and Claude Code asks before it may, unless a rule allows it.
 if printf '%s\n' "$installed" | grep -q '^kosh@'; then

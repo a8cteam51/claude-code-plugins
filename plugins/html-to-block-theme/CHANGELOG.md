@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.23.4] - 2026-12-09
+
+### Changed
+- **`design-to-block-theme` says what sp-site-design-harness 0.5.4 now does in its stage.** With Kosh installed, `/prep-handoff` tests the pages, fixes what is theirs and tests once more. The skill says so where it tells the user what happens without them, copies `kosh-findings.md` into the repository with the package, and commits it with the design. html-to-block-theme's own tests on the built site are unchanged.
+
 ## [0.23.3] - 2026-12-09
 
 ### Changed
