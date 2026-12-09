@@ -115,7 +115,9 @@ republish. When the user says the partner has signed off, continue to Step 5
 
 First bring Kosh's prompt forward, as `../../references/kosh-on-a-package.md`
 § Before the run leaves the user says: Step 6 runs Kosh's tests after the
-package check, and the user is here now, saying the partner signed off.
+package check, and this is the last point at which the user is known to
+be here. Do it each time Step 5 starts, also when Step 0 sent the run
+here because the set changed after packaging.
 
 1. Read `../dev-handoff/SKILL.md` and run its Step 4 to write
    `handoff/decisions.md`. It folds in `handoff/views.md` and the change logs.
@@ -194,8 +196,8 @@ the project folder. What it leaves to this skill:
 |---|---|
 | How the pages are served | `python3 -m http.server <port> --bind 127.0.0.1 --directory <root>/handoff/source`, in the background, as `design-site-templates` Step 5 does. |
 | What `fix` covers | The page is wrong in a way the partner did not approve and would not see as a change to the design: markup, a landmark, a label, focus, keyboard order, a link between views that goes nowhere, a fix that cannot be seen. A fix is written by `design-site-templates`' rules, and logged in `handoff/changes.md` as `/iterate` logs a change, with the finding as the feedback and Kosh as its source. |
-| What `design` covers | The approved design has the fault, and putting it right would change what the partner signed off. It is not changed here: it is the designer's, through `/iterate` and the partner. Name it in the report with its measured value, as Step 5 does for a rule the approved design breaks. The team's standard is `../dev-handoff/references/accessibility-standards.md`. |
-| After a fix | Step 5, items 1 and 2, again: `decisions.md` is written again, so that it carries the change log and is newer than every page. |
+| What `design` covers | The approved design has the fault, and putting it right would change what the partner signed off. It is not changed here: it is the designer's, through `/iterate` and the partner. Record it in `handoff/views.md` under Open items, with its measured value and the value asked for, and run Step 5, items 1 and 2, again, so that `decisions.md` carries it to the build. Name it in the report, as Step 5 does for a rule the approved design breaks. The team's standard is `../dev-handoff/references/accessibility-standards.md`. |
+| After a fix | Step 5, items 1 and 2, again: `decisions.md` is written again, so that it carries the change log and the open items and is newer than every page. |
 | A page has changed since a file at `done` | Step 0 sent this run to Step 5 again because the set changed after packaging. |
 
 Then Step 5's report, with what the shared document's § 5 lists under

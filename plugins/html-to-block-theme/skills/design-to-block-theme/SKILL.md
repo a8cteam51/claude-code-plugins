@@ -29,7 +29,7 @@ Run `prep-handoff`'s Step 0. It finds the project folder and says which stage th
 |---|---|
 | 1, 2 or 3: no direction chosen, no `DESIGN.md`, or the set of views is not complete | Stop. The design is not finished, and finishing it needs the designer and then the partner: `/prep-handoff` takes it from here. |
 | 4: the set is complete and nothing says the partner has signed off | Ask, in step 3. This run starts on a yes. |
-| 5, or done | Go on. |
+| 5, 6, or done | Go on. Stage 6 is a packaged design whose pages Kosh has not finished testing: `prep-handoff` takes it up in step 5 here. |
 
 Partner review is the one stage that cannot run without a person, so this run begins after it.
 
