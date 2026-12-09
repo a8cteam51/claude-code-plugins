@@ -93,10 +93,11 @@ def frontmatter(path):
 
 
 def markdown(directory):
+    """The markdown that says how things are now. A changelog says how they were, and names files since renamed."""
     found = []
     for base, dirs, names in os.walk(directory):
         dirs[:] = sorted(d for d in dirs if d not in ("node_modules", ".git"))
-        found.extend(os.path.join(base, name) for name in sorted(names) if name.endswith(".md"))
+        found.extend(os.path.join(base, name) for name in sorted(names) if name.endswith(".md") and name != "CHANGELOG.md")
     return found
 
 

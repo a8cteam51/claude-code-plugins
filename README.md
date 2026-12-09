@@ -629,7 +629,7 @@ It checks that:
 
 - `.claude-plugin/marketplace.json` parses, every plugin directory, skill and command is in it and exists, and each skill's `SKILL.md` has a `description` and a `name` that is its directory's
 - each plugin's version is the same in the marketplace, its `plugin.json`, the newest heading of its `CHANGELOG.md` and, where there is one, the `STATUS.md` "Current version"
-- each `plugin:skill` reference in this README and the four plugins of [From a design to a block theme](#from-a-design-to-a-block-theme) names a skill, command or agent that exists, and each `${CLAUDE_PLUGIN_ROOT}/…` path in a plugin's markdown names a file in that plugin
+- each `plugin:skill` reference in this README and the four plugins of [From a design to a block theme](#from-a-design-to-a-block-theme) names a skill, command or agent that exists, and each `${CLAUDE_PLUGIN_ROOT}/…` path in a plugin's markdown names a file in that plugin. Changelogs are not read: they say how things were
 - scripts under `plugins/*/scripts/` marked `# identical-copy: <group>` (or `//`) in their first five lines are byte-identical to the rest of their group
 - every shell, Python and PHP script, and the JavaScript in `plugins/*/scripts/`, parses (PHP only where `php` is installed)
 - html-to-block-theme's eval check passes, once `npm install` has run in `plugins/html-to-block-theme/evals`
