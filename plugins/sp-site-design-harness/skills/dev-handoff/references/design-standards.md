@@ -171,18 +171,24 @@ a reason, it's a broken feature.
 
 ## Color Palette — default shape
 
-A brand palette should map to this 6–7 slot structural pattern unless the brand source
-specifies otherwise:
+A brand palette maps to the team's four slots, which are the palette of
+`a8cteam51/a8csp-project-template` (`../../../DECISIONS.md`, 2026-10-08):
 
-| Slug        | Role                                      |
-|-------------|--------------------------------------------|
-| `contrast`  | Darkest neutral — primary text/headlines   |
-| `contrast-2`| Mid neutral — borders, captions, metadata  |
-| `base`      | Light neutral background (not pure white)  |
-| `base-2`    | Secondary light/white background           |
-| `accent`    | Primary accent — the sole interaction driver |
-| `accent-2`  | Secondary/darker accent — hover states, emphasis |
-| `inherit`   | `currentColor` passthrough for flexible contexts |
+| Slug      | Role                                           |
+|-----------|------------------------------------------------|
+| `canvas`  | The page background                            |
+| `surface` | Secondary background — cards, bands, panels    |
+| `ink`     | Darkest neutral — primary text/headlines       |
+| `accent`  | Primary accent — the sole interaction driver   |
+
+A color beyond these four takes a name of the design's own that says its role: a mid
+neutral for borders, captions and metadata, a darker accent for hover states. Never
+`border`, `text` or `link`: WordPress prints a class for each palette slug, and core
+uses those three class names as flags.
+
+These slugs are the color keys of `DESIGN.md`'s frontmatter. html-to-block-theme uses
+the keys as written for the theme's palette, so a key under another name becomes a
+palette slug under that name.
 
 Fallback hex values are never assumed — the brand source must supply actual colors.
 This is the *slot structure* to fill in, not a color choice.
@@ -206,8 +212,8 @@ Where the user has no preference, the fallback below applies.
 The default status treatment introduces **no new colors at all**. Build the state from
 tokens the project already has, plus a non-color signal:
 
-- **Error** — `contrast` border (thickened), bold label text, and a warning glyph.
-- **Success** — `contrast` border, bold label text, and a check glyph.
+- **Error** — `ink` border (thickened), bold label text, and a warning glyph.
+- **Success** — `ink` border, bold label text, and a check glyph.
 - **Warning / Info** — same structure, distinguished by glyph and wording.
 
 This is the recommended default for three reasons. It satisfies "never signalled by
@@ -224,7 +230,7 @@ error state passed the accessibility gate and Final QA unchanged.
 Some projects will want recognizable status hues, and that's a legitimate choice. If so,
 it is an **explicit, logged decision**, and the hues must be:
 
-- verified at AA against the project's *actual* `base` and `base-2` backgrounds, not
+- verified at AA against the project's *actual* `canvas` and `surface` backgrounds, not
   against white in the abstract;
 - paired with a non-color signal regardless, per `accessibility-standards.md` — the hue
   is added redundancy, never the sole carrier of meaning;
@@ -290,7 +296,7 @@ html {
 }
 
 h1, h2, h3, h4, h5, h6, p, blockquote, caption, figcaption, li {
-	text-wrap: pretty;
+	text-wrap-style: pretty;
 }
 
 /* Prevent unintentional extra-bold nested headings */
@@ -339,8 +345,12 @@ Notes on the individual rules:
   heavy one — so dropping them for a heavy design is legitimate, but state it either way.
 - **`scroll-behavior: smooth`** — pair it with a `prefers-reduced-motion` block that
   resets it to `auto`, per the Media & Motion rules in `accessibility-standards.md`.
-- **`text-wrap: pretty`** — improves rag and prevents orphans. If a design depends on
-  deliberate manual line breaks in headings, narrow the selector and say why.
+- **`text-wrap-style: pretty`** — improves rag and prevents orphans. If a design depends on
+  deliberate manual line breaks in headings, narrow the selector and say why. Write the
+  longhand, never the `text-wrap` shorthand: the shorthand also sets `text-wrap-mode`,
+  so on a paragraph it undoes a `nowrap` the paragraph inherited, and in one build a
+  marquee's text wrapped because of it. html-to-block-theme's standards and
+  fig-to-html's give the same rule.
 - **`font-optical-sizing`** — leave at the browser default (`auto`). Only set it
   explicitly when the family has a real `opsz` axis *and* the design wants to override
   its automatic behavior. Setting it on a family without that axis does nothing and

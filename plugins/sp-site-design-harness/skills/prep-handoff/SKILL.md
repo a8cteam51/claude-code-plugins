@@ -160,7 +160,10 @@ handoff/
 Next, and say it in these words so the user can act on it:
 
 - **In a project repository** (the project folder is `<repository>/design/`):
-  commit `design/handoff/`, which nothing has committed. Then, in a new
+  commit `design/handoff/`, which nothing has committed, and with it
+  `.deployignore` and `.gitignore` when either has uncommitted changes:
+  html-to-block-theme asks about anything uncommitted outside `design/`
+  before it builds. Then, in a new
   session with the Studio site running whose `wp-content` is this
   repository: "Build the block theme from this repository's design on my
   Studio site `<site>`." html-to-block-theme finds `design/handoff/` by

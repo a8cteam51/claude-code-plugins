@@ -78,7 +78,7 @@ git add design/handoff .deployignore .gitignore
 git commit -m "Add the design handoff"
 ```
 
-`design/extract/` is ignored by git and stays out. The two ignore files are in the commit because fig-to-html adds lines to them in a repository that lacked them.
+`design/extract/` is ignored by git and stays out. The two ignore files are in the commit because a step before this one may have changed them: fig-to-html adds its lines in a repository that lacked them, and `studio-repo-clone` adds the Studio lines to `.gitignore` when it makes a site from a repository that lacked those. html-to-block-theme asks about any uncommitted change outside `design/` before it builds, and nobody is there to answer.
 
 ## 6. The theme
 
