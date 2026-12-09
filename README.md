@@ -76,6 +76,12 @@ The three steps below can be asked for as one, in a session on the model html-to
 
 html-to-block-theme's `fig-to-block-theme` skill then asks every question at the start and runs the steps in order, with nobody between them. It commits on a branch and pushes nothing. The steps are also how to do it by hand, one at a time.
 
+A design made with sp-site-design-harness has the same, once the partner has signed off the full set of views:
+
+> The partner signed off. Take the approved design all the way to a block theme on my Studio site `example-site`.
+
+html-to-block-theme's `design-to-block-theme` skill then packages the design with the harness's `/prep-handoff`, checks the package, commits it and builds, in the same way.
+
 ### 1. The repository and the site
 
 The design, the theme and the site's code all live in the project's repository, which is the site's `wp-content`.
@@ -299,6 +305,7 @@ Convert a set of static HTML/CSS/JS design files into a standards-driven **WordP
 
 - **html-to-block-theme skill** - Natural-language trigger for phrases like "build the block theme on my Studio site" (in a project repository, where the design is at `design/handoff/`) or "build a block theme from the designs in ~/designs/client/handoff"
 - **fig-to-block-theme skill** - One request from a Figma `.fig` file to a built theme: it asks every question at the start, then runs `studio-repo-clone`, `fig-to-html` and the build in order, and pushes nothing
+- **design-to-block-theme skill** - One request from an approved sp-site-design-harness design to a built theme: it packages the design with `/prep-handoff`, commits it and runs the build, and pushes nothing
 - **change-built-theme skill** - For changes to a theme after its run: sends each change to the guide that governs it and ends with the standards audit, run on the page content `export-pages.sh` exports from the site
 - **blueprint-analyzer / section-builder agents** - Subagents for the planning pass and per-section build, keeping design HTML out of the main context
 - **scripts/** - `scaffold-custom-block.sh`, `serve-html.sh`, `standards-audit.sh`, and a sentinel-verified `write-page-content.php.tmpl`

@@ -41,6 +41,14 @@ With `fig-to-html` installed too (and `studio-repo-clone`, when the site is stil
 
 The `fig-to-block-theme` skill asks everything the stages need at the start, then makes the repository and the site, converts the file, commits the design on a branch, builds the theme and, with Kosh, tests and fixes it. It pushes nothing. Making the repository uses the `team51` command; without it, make the repository first and name it.
 
+## From an approved design in one request
+
+With `sp-site-design-harness` installed too, the same goes for a design made with it, once the partner has signed off the full set of views:
+
+> The partner signed off. Take the approved design all the way to a block theme on my Studio site `example-site`.
+
+The `design-to-block-theme` skill packages the design with the harness's `/prep-handoff`, checks the package, commits it on a branch, builds the theme and, with Kosh, tests and fixes it. A design kept outside the site's repository is copied into it first. It pushes nothing and puts nothing on a shared site.
+
 ## Prerequisites
 
 - **Claude Code on the pinned models.** The session and the analyzer run on `claude-fable-5-2`, which orchestrates, plans and verifies, and the builder on `claude-opus-5-5`, on a Claude Code recent enough to offer both: the builder at `xhigh` effort and the analyzer at `medium`. Both subagents are pinned, and the skill stops when the session is on another model. The evals check a guide against the model that reads it. The orchestration follows the session's effort: set it to the builder's. `scripts/model-pin.sh --set <model-id> --builder <model-id> [--effort <level>] [--analyzer-effort <level>]` moves every pin at once, after the evals have been run on the new pair.
