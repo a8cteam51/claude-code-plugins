@@ -47,7 +47,7 @@
       "name": "studio-repo-clone",
       "source": "./plugins/studio-repo-clone",
       "description": "Back a local WordPress Studio site with a GitHub repo. Scaffold a brand-new site whose wp-content is a fresh clone, convert an existing site's wp-content into a clone while preserving uploads and the SQLite database, or mirror a hosted Pressable/WPCOM site locally — plugins, database, and media fallback — via the team51 CLI.",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "author": {
         "name": "Automattic Special Projects"
       },

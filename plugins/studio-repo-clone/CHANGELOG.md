@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.4.1] - 2026-12-09
+
+### Fixed
+- **`/studio-repo-clone:init` follows the `clone-new-site` skill, where it had a copy of it.** The copy had fallen behind: it did not say that the script installs Safety Net, did not know `--no-safety-net`, did not report Safety Net's status or that `.gitignore` was patched, and gave no way to recover from a failed Safety Net install. The command now takes its two arguments, reads the skill and follows it from Step 1, so the workflow is written once. `scaffold.sh` is unchanged.
+
 ## [1.4.0] - 2026-12-09
 
 ### Added
