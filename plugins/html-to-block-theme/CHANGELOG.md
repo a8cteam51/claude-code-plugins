@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.19.2] - 2026-12-09
+
+### Fixed
+- **`fig-to-block-theme` gives the true reason its design commit holds the two ignore files.** It said fig-to-html had added lines to them. In a repository from the current template fig-to-html adds none, and the change in `.gitignore` is `studio-repo-clone`'s: the Studio lines it adds when it makes the site. Both are committed because html-to-block-theme asks about any uncommitted change outside `design/` before it builds, and in this run nobody is there to answer.
+
 ## [0.19.1] - 2026-12-09
 
 ### Changed

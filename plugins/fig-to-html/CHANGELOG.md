@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.2] - 2026-12-09
+
+### Fixed
+- **Step 3 named the wrong file for a frame's drawing differences.** It sent each `notAsFigmaDrawsIt` entry to `decisions.md` § Differences from the exports. That section is in `views.md` (`references/handoff-package.md`), and `views.md` is where html-to-block-theme reads it as settled: a difference written to `decisions.md` could be "corrected" by the build. The 0.6.0 entry below repeats the wrong file name.
+- **The next step says to commit the ignore files too.** In a project repository the report now says to commit `.deployignore` and `.gitignore` with `design/handoff/` when either has uncommitted changes. html-to-block-theme asks about anything uncommitted outside `design/` before it builds, and the report already said the two files "are to be committed with it".
+
 ## [0.6.1] - 2026-12-08
 
 ### Changed

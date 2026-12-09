@@ -133,7 +133,7 @@ Draw the picture of every confirmed node that has no export:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/fig.mjs" render <fig> --node <id> --out <out>/extract/pictures/<page>-<width>.png
 ```
 
-Read the summary it prints. Each entry under `notAsFigmaDrawsIt` is a place where the picture is not what Figma shows: list them in `decisions.md` § Differences from the exports, and at those layers go by `layers.txt`. A node past 16,384 pixels on a side is too large to draw whole: draw its sections one at a time, each by its own id.
+Read the summary it prints. Each entry under `notAsFigmaDrawsIt` is a place where the picture is not what Figma shows: list them in `views.md` § Differences from the exports, and at those layers go by `layers.txt`. A node past 16,384 pixels on a side is too large to draw whole: draw its sections one at a time, each by its own id.
 
 In the steps below, "the export" is that frame's picture, whichever kind it is. Say in the report which pages were checked against a picture the reader drew and which against an export from Figma.
 
@@ -255,5 +255,5 @@ Tell the user where the package is, and in a project repository that `design/han
 
 End with the next step, in words the user can act on:
 
-- **In a project repository:** commit `design/handoff/`. Then, in a new session with the Studio site running whose `wp-content` is this repository: "Build the block theme from this repository's design on my Studio site `<site>`." html-to-block-theme finds `design/handoff/` by itself.
+- **In a project repository:** commit `design/handoff/`, and with it `.deployignore` and `.gitignore` when either has uncommitted changes: html-to-block-theme asks about anything uncommitted outside `design/` before it builds. Then, in a new session with the Studio site running whose `wp-content` is this repository: "Build the block theme from this repository's design on my Studio site `<site>`." html-to-block-theme finds `design/handoff/` by itself.
 - **Anywhere else:** "Build the block theme from `<absolute path of handoff/source/>` on my Studio site `<site>`."
