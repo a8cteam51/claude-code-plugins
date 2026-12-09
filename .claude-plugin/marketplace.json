@@ -47,7 +47,7 @@
       "name": "studio-repo-clone",
       "source": "./plugins/studio-repo-clone",
       "description": "Back a local WordPress Studio site with a GitHub repo. Scaffold a brand-new site whose wp-content is a fresh clone, convert an existing site's wp-content into a clone while preserving uploads and the SQLite database, or mirror a hosted Pressable/WPCOM site locally — plugins, database, and media fallback — via the team51 CLI.",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "author": {
         "name": "Automattic Special Projects"
       },
@@ -89,7 +89,7 @@
       "name": "html-to-block-theme",
       "source": "./plugins/html-to-block-theme",
       "description": "Convert a set of static HTML/CSS/JS design files (a handoff from sp-site-design-harness or fig-to-html, or Claude Design files), or the pages of an existing site, into a standards-driven WordPress block theme on a local Studio site, using theme.json, block styles, editable page content, and blocks from the A8C Special Projects blocks monorepo, refined to match in the browser via Claude in Chrome. Builds into A8C Special Projects project-template repositories under their conventions and CI gates. A second skill holds later changes to a theme it built to the same standards, and ends each with the standards audit.",
-      "version": "0.18.0",
+      "version": "0.19.1",
       "author": {
         "name": "Automattic Special Projects"
       },

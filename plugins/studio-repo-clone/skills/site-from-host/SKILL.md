@@ -205,6 +205,10 @@ from the child's `style.css` `Template:` header and install it:
 studio wp --path "<resolved-target>" theme install <parent-slug>
 ```
 
+The script makes sure of `safety-net` itself before it imports: it installs the plugin
+when the site has none (a site made with `scaffold.sh --no-safety-net`), activates it,
+and stops before the import when it cannot be made active.
+
 After this step the site holds real production user accounts and email addresses.
 If `safety-net` is not active, say so loudly — that is the guard against mailing real
 people from a laptop.

@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.19.1] - 2026-12-09
+
+### Changed
+- **`fig-to-block-theme` makes the site without Safety Net when it made the repository itself.** `studio-repo-clone` installs Safety Net on every site, to keep a clone of production from mailing real users. A site made for a new build is empty and has no database pulled into it, so it holds nothing for the plugin to protect. The chain passes `scaffold.sh --no-safety-net` (studio-repo-clone 1.4.0) for a repository it has just made, and not for one that already existed. With an older `studio-repo-clone` it makes the site as before and says so. The last message says whether the site has Safety Net.
+
+### Not verified
+- No run has been through the chain with the flag. The flag itself was tried on a throwaway site (studio-repo-clone 1.4.0).
+
+## [0.19.0] - 2026-12-09
+
+The first run through `fig-to-block-theme` finished: one homepage, from a `.fig` to a theme tested twice by Kosh, with nobody between the stages. The build passed every gate of its own, and Kosh then found five things that were the build's to fix. All five were in places the design never drew, or drew wrong itself. This release carries what that run showed into the skills and guides.
+
+### Changed
+- **A design with few views still gets a whole site.** With `templates/index.html` alone, every page without a template showed its excerpt, and the not-found address showed the index's no-results line under no heading. The chrome row now adds a stand-in for each address the design draws no view for: `templates/singular.html`, `templates/404.html` and, as before, `templates/search.html`. Each is named as a stand-in in the summary and the report (`SKILL.md` Phase 1 step 5, Phase 2 steps 1 and 2).
+- **Two foundation rules no design draws** (`mapping-guide.md`): the site's wrapper is at least as tall as the window, so the footer of a short page sits at the bottom, and `core/search` is styled, with what `theme.json` reaches of it and what it does not.
+- **The chain says at its start whether Docker is running** (`fig-to-block-theme` step 1, `project-template-guide.md` § Preconditions). The wp-env suites run only when it already is, and the run learned that at its end.
+- **A Kosh finding that is the designer's has a place** (`SKILL.md` Phase 5 step 2). `design` now also holds a fault the package lists as built as drawn, and a finding that asks for more than the standard the package records. The run had filed four such findings under `needs the user`, which is for a missing fact.
+- **The chain's last message names the typefaces and the files the theme ships for them,** then any that was substituted or left out. "Which fonts were substituted" produced a line its reader had to ask about.
+
+### Fixed
+- **The block-validation summary gives each source's block count beside the validator's** (`SKILL.md` Phase 4 step 2, Report). The validator reported 95 of 95 on a page of 118 blocks: it skips a block its editor does not register, with everything inside it. The builder's instructions already said so; the orchestrator's summary and the report did not.
+- **A gradient button gets a background colour** (`mapping-guide.md` § Buttons). WordPress's own `theme.json` gives buttons `#32373c`, which stays under a gradient the theme sets alone.
+- **A region is named once** (`standards.md` § Accessibility): a named section around a carousel of the same name is two regions of one name.
+- **The first Kosh HTML reports are copied before the second test** (`SKILL.md` Phase 5 step 5). Kosh names a report by site, test and day, so the second test wrote over the first. Kosh keeps the earlier JSON itself.
+- **`detect-project-template.sh` no longer lists a build's own `templates/singular.html` as the template's example.** It looked at the file's name alone. It now looks for the example's own `className`, `site-main`.
+- **Linting while building, in a project repository** (`project-template-guide.md` § Checks): PHPCS takes each component's own ruleset, since the repository has none at its root, and PHPStan takes `--memory-limit=1G`.
+- **`composer packages-install` can stop on the PHP version** (`project-template-guide.md` § Preconditions): `roave/security-advisories` conflicted with Studio's newest 8.5 build. The guide gives the install that gets past it, and has the run report it.
+- **The `book-cover-reminder` removal recipe leaves four devDependencies** (`project-template-guide.md` § Template example features). The recipe is the project template's to correct; until it is, the guide names them.
+
+### Not verified
+- No run has started from this text. The stand-in templates, the wrapper rule, the search field's styles, the button's background colour and the region's name are what one run ended with after Kosh's tests, on WordPress 7.2, not what a run began with.
+- The detection change was run on that one built site, where it now prints `examples=none` and printed `examples=singular-template` before. It was not run on a repository that still holds the example.
+- The plugin's registry check passes (`H2BT_EVAL_CHECK_OK`). No probe covers the new passages.
+
 ## [0.18.0] - 2026-12-08
 
 ### Added

@@ -99,6 +99,7 @@ The theme must **not** ship `templates/front-page.html` — the standards audit 
 ## Accessibility
 
 - Preserve semantic landmarks: header/nav/main/footer map to the right blocks and template parts. A part is a `<header>` or a `<footer>` only when `theme.json` declares its area (`theme-json-guide.md` § Template parts; the audit fails on an undeclared part, `template_parts`), and each template wraps its content in a group with `"tagName":"main"`.
+- **A region is named once.** A group printed as a `section` with an `ariaLabel` is a region, and a carousel inside it that has a role and a label of its own is another. Where a design gives both the same name, the page has two regions of one name, one inside the other. Keep the name on the inner one, which holds the controls, and leave the section without one when a heading already titles it. Found by an accessibility test of a build on WordPress 7.2.
 - **No skip link in the theme.** Core prints one before every block template that has a `main` element. A design's own skip link is not rebuilt: the page would have two.
 - Maintain heading order from the design (don't skip levels for styling — style with `theme.json`/supports instead).
   - **Where the design itself skips a level** (an H1, then cards with H3s), add the missing level as a heading that only a screen reader gets: a `core/heading` with core's `screen-reader-text` class, such as an H2 over the grid. Checked by reading the outline before and after.

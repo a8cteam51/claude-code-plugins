@@ -78,10 +78,13 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/scaffold.sh" \
   --target-dir "<resolved-target>" \
   --repo "<repo-as-given>" \
   --site-name "<project-name>" \
-  [--debug-log]
+  [--debug-log] \
+  [--no-safety-net]
 ```
 
 Quote all values. Pass `--repo` exactly as the user gave it; the script handles `owner/repo` → URL normalisation. Always pass `--site-name` explicitly with the project name so the Studio site matches the folder. Include `--debug-log` only when the user opted in at Step 3.
+
+Include `--no-safety-net` only when the user says the site needs no Safety Net, or when a skill that drives this one says so: `fig-to-block-theme` does, for a repository it has just made. Never offer it. It is for a site that starts empty and holds no production data, such as a new build from a design. `pull-database.sh` installs and activates Safety Net before it imports a hosted site's database, so a site made this way is still covered if a database is pulled into it later.
 
 The script:
 1. Validates inputs, checks `studio` CLI is on PATH, and runs `git ls-remote` against the repo URL so private-repo auth failures surface before any download.
@@ -90,7 +93,7 @@ The script:
 4. Appends a Studio-generated-files block to `<target>/wp-content/.gitignore` if those entries are missing (creates the file if absent). The script prints `==> .gitignore patched` when it does so.
 5. Runs `studio site create --path <target> --name <site-name> --skip-browser` (Studio 1.8 is SQLite-only via the CLI; default WordPress and PHP versions).
 6. If `--debug-log` was passed, runs `studio site set --debug-log --path <target>` to enable `WP_DEBUG_LOG`. A failure here leaves the site in place — the user can re-run the command manually.
-7. Installs the latest release of the `a8cteam51/safety-net` plugin into `wp-content/plugins/safety-net` and activates it via `studio wp --path <target> plugin activate safety-net`. The latest release tag is resolved from `https://api.github.com/repos/a8cteam51/safety-net/releases/latest` at runtime. This step is non-fatal: a failure prints a warning and leaves the rest of the setup intact — the user can re-run `${CLAUDE_PLUGIN_ROOT}/scripts/install-safety-net.sh --target-dir <target>` manually.
+7. Installs the latest release of the `a8cteam51/safety-net` plugin into `wp-content/plugins/safety-net` and activates it via `studio wp --path <target> plugin activate safety-net`. The latest release tag is resolved from `https://api.github.com/repos/a8cteam51/safety-net/releases/latest` at runtime. With `--no-safety-net` this step is skipped. This step is non-fatal: a failure prints a warning and leaves the rest of the setup intact — the user can re-run `${CLAUDE_PLUGIN_ROOT}/scripts/install-safety-net.sh --target-dir <target>` manually.
 
 If anything fails before step 3, the target dir is untouched. If the script created the target and failed mid-move, it removes the partial target. Step 5, 6 and 7 failures leave files in place — Studio and `install-safety-net.sh` can be retried manually.
 
@@ -103,7 +106,7 @@ On success, emit a 5-8 line summary:
 - Studio site name (= project name, DB: SQLite)
 - If the script printed `==> .gitignore patched`, note that `wp-content/.gitignore` was updated to ignore Studio-generated files.
 - If `--debug-log` was passed (script prints `debug log:  enabled`), note that `WP_DEBUG_LOG` is on.
-- Safety-net status from the script's final `safety-net:` line — either "installed and activated" or a note that the user should re-run `install-safety-net.sh` manually.
+- Safety-net status from the script's final `safety-net:` line — "installed and activated", "not installed (--no-safety-net)", or a note that the user should re-run `install-safety-net.sh` manually. When it was not installed, say so, and that pulling a database into the site with this plugin installs it first.
 - Point the user at the URL and admin credentials Studio printed to stdout.
 
 On non-zero exit, surface the script's stderr verbatim and stop. Do not try to repair partial state, retry, or work around the failure. If the user asks to recover:
