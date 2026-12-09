@@ -16,7 +16,7 @@ The first run through `fig-to-block-theme` finished: one homepage, from a `.fig`
 - **A gradient button gets a background colour** (`mapping-guide.md` § Buttons). WordPress's own `theme.json` gives buttons `#32373c`, which stays under a gradient the theme sets alone.
 - **A region is named once** (`standards.md` § Accessibility): a named section around a carousel of the same name is two regions of one name.
 - **The first Kosh HTML reports are copied before the second test** (`SKILL.md` Phase 5 step 5). Kosh names a report by site, test and day, so the second test wrote over the first. Kosh keeps the earlier JSON itself.
-- **`detect-project-template.sh` no longer lists a build's own `templates/singular.html` as the template's example.** It looked at the file's name alone. It now looks for the example's `site-main` class.
+- **`detect-project-template.sh` no longer lists a build's own `templates/singular.html` as the template's example.** It looked at the file's name alone. It now looks for the example's own `className`, `site-main`.
 - **Linting while building, in a project repository** (`project-template-guide.md` § Checks): PHPCS takes each component's own ruleset, since the repository has none at its root, and PHPStan takes `--memory-limit=1G`.
 - **`composer packages-install` can stop on the PHP version** (`project-template-guide.md` § Preconditions): `roave/security-advisories` conflicted with Studio's newest 8.5 build. The guide gives the install that gets past it, and has the run report it.
 - **The `book-cover-reminder` removal recipe leaves four devDependencies** (`project-template-guide.md` § Template example features). The recipe is the project template's to correct; until it is, the guide names them.
