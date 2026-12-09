@@ -9,7 +9,7 @@ Trigger when the user wants to set up a **new** local WordPress site whose `wp-c
 
 All filesystem mutation, git auth preflight, `.gitignore` patching, and Studio invocation are delegated to `${CLAUDE_PLUGIN_ROOT}/scripts/scaffold.sh`. Never re-implement steps inline; that breaks the repeatability guarantee.
 
-This is the same workflow as the `/studio-repo-clone:init` slash command, exposed via natural language.
+The `/studio-repo-clone:init` slash command runs this workflow with its inputs as arguments: it reads this file and follows it, so the workflow is written here only.
 
 ## Step 0 — extract the repo from the user's message
 
