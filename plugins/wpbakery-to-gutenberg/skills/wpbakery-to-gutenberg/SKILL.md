@@ -177,7 +177,7 @@ sed "s/__POST_ID__/<id>/g" "${CLAUDE_SKILL_DIR}/scripts/update-post-content.php.
   > <site-path>/.wpbakery-migration/update-<id>.php
 ```
 
-The template reads `converted-<id>.txt` from the same directory via `__DIR__`, calls `wp_update_post` with the content slashed (unslashed, every backslash is lost, and block attributes hold them as `\u0026`, `\u003c` and the like), reads the post back, and echoes `WPBM_OK id=<id> bytes=N` only when what is stored is the file, byte for byte. Otherwise it echoes `WPBM_FAIL: <reason>`: the file is missing or empty (the post is not changed), WordPress refused the update, or the post was written and something on the site changed the content as it was saved. Do not reinvent this inline.
+The template reads `converted-<id>.txt` from the same directory via `__DIR__`, calls `wp_update_post` with the content slashed (unslashed, every backslash is lost, and block attributes hold them as `\u0026`, `\u003c` and the like), reads the post back, and echoes `WPBM_OK id=<id> bytes=N` only when what is stored is the file, byte for byte, but for the two things WordPress itself rewrites on save (a Windows-1252 numeric entity, and before WordPress 6.7 a `rel="noopener"` on a link that opens in a new tab). Otherwise it echoes `WPBM_FAIL: <reason>`: the file is missing or empty (the post is not changed), WordPress refused the update, or the post was written and something on the site changed the content as it was saved. Do not reinvent this inline.
 
 Run it and grep for the sentinel — anything other than a matched `WPBM_OK` line is a failure, regardless of exit code:
 
