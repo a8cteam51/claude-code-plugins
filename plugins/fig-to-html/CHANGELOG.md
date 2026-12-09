@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.6] - 2026-12-09
+
+### Changed
+- **`scripts/out-root.mjs` takes what a project repository is from `scripts/project-repository.mjs`,** a symlink to `shared/project-repository.mjs` at the root of the repository. Sp-site-design-harness's `project-root.mjs` had the same eight functions, written out a second time: the test for a project repository and for the two `.deployignore` lines that keep `design/` out of a deploy. The script takes the same options and prints the same lines as before.
+
 ## [0.6.5] - 2026-12-09
 
 ### Changed
