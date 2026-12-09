@@ -69,7 +69,7 @@
       "name": "wpbakery-to-gutenberg",
       "source": "./plugins/wpbakery-to-gutenberg",
       "description": "Convert WPBakery (Visual Composer) pages on a local WordPress Studio site to Gutenberg block markup in place. Includes a single-page skill and a batch slash command that dispatches one subagent per page.",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "author": {
         "name": "Automattic Special Projects"
       },

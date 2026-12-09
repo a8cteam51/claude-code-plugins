@@ -9,15 +9,39 @@
 // failure. The caller MUST grep for WPBM_OK — exit codes alone are unreliable
 // inside `studio wp eval-file` (unrelated SQLite/Yoast warnings are common
 // during wp_update_post on Studio sites and do not indicate failure).
+//
+// WPBM_OK describes what is stored, not what was asked for: the post is read
+// back and compared with the file, byte for byte.
 
 $content = file_get_contents(__DIR__ . '/converted-__POST_ID__.txt');
 if ($content === false) {
   fwrite(STDERR, "WPBM_FAIL: could not read converted file\n");
   exit(1);
 }
-$result = wp_update_post(['ID' => __POST_ID__, 'post_content' => $content], true);
+if (trim($content) === '') {
+  fwrite(STDERR, "WPBM_FAIL: the converted file is empty; the post was not changed\n");
+  exit(1);
+}
+// wp_update_post() takes slashed data and unslashes it. Without wp_slash() every
+// backslash in the content is lost, and block attributes hold them: the block
+// serializer writes &, <, > and " as \u0026, \u003c, \u003e and \u0022.
+$result = wp_update_post(['ID' => __POST_ID__, 'post_content' => wp_slash($content)], true);
 if (is_wp_error($result)) {
   fwrite(STDERR, "WPBM_FAIL: " . $result->get_error_message() . "\n");
   exit(1);
 }
-echo "WPBM_OK id=__POST_ID__ bytes=" . strlen($content) . "\n";
+clean_post_cache(__POST_ID__);
+$stored = (string) get_post_field('post_content', __POST_ID__, 'raw');
+// What WordPress itself rewrites as it saves content: a numeric entity from
+// Windows-1252 (&#128; to &#159;), which old content can hold, and, before
+// WordPress 6.7, a link that opens in a new tab, which is given rel="noopener".
+// Anything else that differs is a change made by the site, and is reported.
+$expected = convert_invalid_entities($content);
+if (has_filter('content_save_pre', 'wp_targeted_link_rel')) {
+  $expected = wp_targeted_link_rel($expected);
+}
+if ($stored !== $content && $stored !== $expected) {
+  fwrite(STDERR, "WPBM_FAIL: the post was written, but what is stored differs from the converted file (" . strlen($content) . " bytes given, " . strlen($stored) . " stored)\n");
+  exit(1);
+}
+echo "WPBM_OK id=__POST_ID__ bytes=" . strlen($stored) . "\n";
