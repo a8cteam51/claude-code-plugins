@@ -29,6 +29,7 @@ Taking a design to a block theme uses several of these in a row: [From a design 
 | [vip-plugin-updates](#vip-plugin-updates) | Turn a folder of plugin zips into one PR per plugin against a VIP repo that vendors its plugins | Natural language |
 | [fresh-eyes-review](#fresh-eyes-review) | Re-check a change Claude just made for missed bugs and regressions, then fix them | Natural language |
 | [exposed-files](#exposed-files) | Find database dumps, exports, backups and logs anyone can download from a site, rate them, and guide the cleanup | Natural language |
+| [studio-site-delivery](#studio-site-delivery) | Move a local Studio site's pages, patterns, menus and media to a new, empty site once, without `studio push` | Natural language |
 
 ## From a design to a block theme
 
@@ -615,6 +616,31 @@ Find files on Team51 sites that **anyone can download** and that may hold privat
 
 # Clean up (it previews first and asks before deleting anything):
 # > Clean up what the scan found on example.com.
+```
+
+## studio-site-delivery
+
+Move the content of a local Studio site to a **new, empty** site, once, without `studio push`, which would replace the whole target. It runs after the theme and plugins are on the target by git, and moves what a build made in the database: the pages, synced patterns and navigation menus, the media they use, the site logo and icon, and the front page settings.
+
+**What's included:**
+
+- **deliver-site skill** - Natural-language trigger for phrases like "deliver my Studio site's content to the new site", "move the pages and images to the empty staging site" or "do the content migration for this build"
+
+**What it does:**
+
+- Packs the local site without changing it: pages, patterns and menus, published and draft, with the original media files and their alt text
+- Shows a dry run first: every post, file and setting it would create, the plugins the target lacks, and what it skipped
+- Refuses the wrong site (the home address must match), a target with content of its own, a theme without a page template the pages use, and a file type the target does not take
+- Writes only with `--write`, after you say yes to the target it names; changes every attachment id and upload address in the blocks to the target's; reads everything back and prints one `DELIVERY_OK` line
+- Running it again creates only what is missing; it never overwrites or deletes a post it did not make
+- Delivers to another Studio site or to a server over SSH that has a POSIX shell, `tar` and `wp`. The SSH path has not yet been run against a real server
+
+```bash
+# Install studio-site-delivery
+/plugin install studio-site-delivery@a8cteam51-claude-code-plugins
+
+# Then, with the theme deployed to the target:
+# > Deliver the content of my Studio site example-site to https://staging.example.com.
 ```
 
 ## Contract checks

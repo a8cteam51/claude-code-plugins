@@ -269,6 +269,23 @@
       "skills": [
         "./skills/exposed-files"
       ]
+    },
+    {
+      "name": "studio-site-delivery",
+      "source": "./plugins/studio-site-delivery",
+      "description": "Move a local Studio site's pages, patterns, menus, media, logo and front page settings to a new, empty site once, without studio push: a dry run first, a refusal for a site with content, and everything read back. To another Studio site or a server over SSH.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Automattic Special Projects"
+      },
+      "repository": "https://github.com/a8cteam51/claude-code-plugins",
+      "license": "MIT",
+      "keywords": ["wordpress", "studio", "content-migration", "delivery", "media", "wp-cli", "ssh"],
+      "category": "development-tools",
+      "strict": true,
+      "skills": [
+        "./skills/deliver-site"
+      ]
     }
   ]
 }
