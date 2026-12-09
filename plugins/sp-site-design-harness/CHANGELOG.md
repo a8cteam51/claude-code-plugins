@@ -2,6 +2,14 @@
 
 Earlier history is in `STATUS.md` and `DECISIONS.md`.
 
+## [0.5.4] - 2026-12-09
+
+### Added
+- **`scripts/page-audit.js`, the page-measuring script fig-to-html runs** (a symlink to `shared/page-audit.js` at the root of the repository). Run in a rendered page, it returns the sideways scroll, the heading outline, unlabelled fields, images with no `alt`, text below the minimum size, tight lines, small and crowded targets, and what moves without end, against the sizes `accessibility-standards.md` gives.
+
+### Changed
+- **`design-site-templates` step 5 runs it in each view,** where it said to read the same things from the page by hand. A view is loaded in an iframe, so the step says to give the script to the frame's own window: run from the page around the frame, it measures that page and finds nothing.
+
 ## [0.5.3] - 2026-12-09
 
 ### Changed

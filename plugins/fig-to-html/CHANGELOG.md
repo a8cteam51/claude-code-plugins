@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.8] - 2026-12-09
+
+### Changed
+- **`scripts/page-audit.js` is a symlink to `shared/page-audit.js`,** at the root of the repository, which sp-site-design-harness now ships too. Installing the plugin puts the file itself there. The script measures what it measured; its header gains how to run it on a page in an iframe.
+
 ## [0.6.7] - 2026-12-09
 
 ### Changed

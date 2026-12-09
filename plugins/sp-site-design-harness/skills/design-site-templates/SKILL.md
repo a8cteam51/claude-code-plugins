@@ -272,9 +272,13 @@ hides failed requests and can't be resized. Use explicit viewport sizes, and
 reset to the desktop preset and stop the server when done.
 
 Measure rather than eyeball where you can: load each view in a hidden
-`iframe` of the target width and read `scrollWidth`, image `naturalWidth`,
-heading levels, unlabelled fields, text below the minimum size and small
-targets. Run one width per call; a hidden browser pane is slow.
+`iframe` of the target width and run
+`${CLAUDE_PLUGIN_ROOT}/scripts/page-audit.js` in it, by giving the file's
+text to the frame's own window to evaluate (`frame.contentWindow.eval(text)`).
+It returns the sideways scroll, the heading outline, unlabelled fields,
+images with no `alt`, text below the minimum size, tight lines, small and
+crowded targets, and what moves without end. Read image `naturalWidth`
+yourself. Run one width per call; a hidden browser pane is slow.
 
 **Full-page captures for the critic.** Headless Chrome
 (`--headless=new --screenshot --window-size=W,H`) works at desktop widths

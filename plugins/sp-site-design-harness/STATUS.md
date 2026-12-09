@@ -1,6 +1,6 @@
 # STATUS
 
-**Current version:** 0.5.3 (per `.claude-plugin/plugin.json`)
+**Current version:** 0.5.4 (per `.claude-plugin/plugin.json`)
 
 ## Where things are
 
