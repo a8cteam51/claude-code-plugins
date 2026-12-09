@@ -136,7 +136,10 @@ examples=()
 [[ -f "$theme_dir/includes/plugin-woocommerce.php" ]] && examples+=("woocommerce-cart")
 [[ -f "$theme_dir/patterns/footer-default.php" ]] && examples+=("footer-default-pattern")
 [[ -f "$theme_dir/patterns/index-query.php" ]] && examples+=("index-query-pattern")
-[[ -f "$theme_dir/templates/singular.html" ]] && examples+=("singular-template")
+# A build ships a templates/singular.html of its own, so the file's name does not make it the
+# example. The example's main group carries the class `site-main`, which no build has a reason
+# to write.
+[[ -f "$theme_dir/templates/singular.html" ]] && grep -q 'site-main' "$theme_dir/templates/singular.html" && examples+=("singular-template")
 examples_csv="none"
 if [[ ${#examples[@]} -gt 0 ]]; then
 	examples_csv="$(IFS=,; echo "${examples[*]}")"

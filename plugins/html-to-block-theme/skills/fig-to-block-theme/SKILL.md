@@ -21,6 +21,7 @@ Check now. Each of these is checked by a later stage too, but only when that sta
 
 1. **The skills are in the session.** It lists `fig-to-html:fig-to-html` and `html-to-block-theme:html-to-block-theme`, and `studio-repo-clone:clone-new-site` when a site is to be made. One missing: stop, name the plugin, and say that a session keeps the plugins it started with, so it is installed and then asked for again in a new session.
 2. **html-to-block-theme's preconditions 1 and 4**: the session is on the pinned model, and the browser tools, the Studio validator and its two subagent types are there. Read them in that skill and run them as written, but for one thing: precondition 4 records whether Kosh is installed in the site's `run.json`, and there may be no site yet. Here, only tell the user which it is. html-to-block-theme writes `run.json` itself when step 6 starts.
+3. **Whether Docker is running.** `docker info`, with a time limit, since a stuck engine never answers. This is not a precondition: only tell the user which it is, now. The build ends by running the repository's own integration and end-to-end suites, and only when Docker is already running: it never starts it. With Docker stopped the report says that neither suite ran, and the user finds that out hours later unless they hear it here, where they can still start it.
 
 ## 2. Ask everything once
 
@@ -87,7 +88,8 @@ It runs to its report by its own rules, and with Kosh installed through its Phas
 
 One message, at the end. html-to-block-theme's report leads: it opens with where everything is. Add to it, briefly:
 
-- from fig-to-html's report, what the build could not know: what was inferred, which fonts were substituted, what the package still lacks, and what the design fails that is the designer's to fix;
+- from fig-to-html's report, what the build could not know: what was inferred, what the package still lacks, and what the design fails that is the designer's to fix;
+- the typefaces, in full: each family the design uses, the weights, and the font file the theme ships for it. Then any the design names that was substituted, with what stands in for it, and any that was left out, with why. "None substituted" on its own says nothing a reader can check;
 - the branch, the commits on it, and that nothing was pushed;
 - the repository and the site that were made, when either was.
 
