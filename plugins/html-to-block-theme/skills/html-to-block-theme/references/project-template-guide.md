@@ -214,6 +214,7 @@ Parity proves that nothing moved. A change to the template or the content of man
 ## Delivery
 
 - **Commits:** conventional commits (`feat:`, `fix:`, `docs:`, `chore:`), in the logical units a reviewer reads.
+- **The build record is committed by itself,** after the report is written: `design/build/` (`SKILL.md`, Phase 4 step 6). It is what a person on another machine reads, and `design/` is not deployed.
 - **Pushing needs the user's permission.** Open a **draft** PR against `trunk` using the repository's PR template, with screenshots or the parity result for visual changes. Never push `trunk` or `develop`.
 - **README:** keep it true. Add what the theme now is, the site's dependencies (monorepo block plugins included), the Studio workflow and any allowlisted exclusions. Rewrite the prose that a removed example leaves false, as its recipe says; prose about an example the build kept stays. Run `npm run lint:readme-md` after editing it.
 

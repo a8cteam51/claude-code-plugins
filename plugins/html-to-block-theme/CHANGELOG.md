@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.21.0] - 2026-12-09
+
+A build can change hands. Its report, blueprint and lessons were in `<site-path>/.h2bt/` on the machine that ran it and in no repository, so a designer's build that engineering took over, or the reverse, arrived as a theme with no account of what was decided, what failed and what Kosh found.
+
+### Added
+- **The run commits its record to the project repository** (Phase 4 step 6, and again after Phase 5). `scripts/write-build-record.sh` copies the report, the blueprint, the lessons and Kosh's findings to `<repo>/design/build/`, beside a `build.json` of the run's facts: the plugin's version, the design and the commit it was at, the theme, the branch and commit the build was at, WordPress's version, each view's status and whether Kosh's tests ran. Paths in the copies are written from the repository, the site or the home folder. `design/` is not deployed, so the record is not.
+- **A new run reads an earlier run's record** before it asks whether to replace a theme it did not build, and `change-built-theme` reads it on a machine that has no `.h2bt/`.
+
+### Not verified
+- No run has written its record. The script was run on the records of one finished run, into a copy of that run's repository.
+- Kosh's HTML reports are not copied: the record gives their paths on the build machine.
+- `sp-site-design-harness`'s `/iterate` still learns whether a theme was built from `.h2bt/run.json`, which another machine does not have.
+
 ## [0.20.0] - 2026-12-09
 
 Every menu of a built theme is now a menu an editor can manage. The first run through the chain left the main menu in two places that already differed: a navigation post of six links in the header, and eight links typed into the overlay's template part. The footer's links were typed into its part too.
