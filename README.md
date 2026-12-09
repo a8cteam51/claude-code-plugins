@@ -296,34 +296,38 @@ Convert a set of static HTML/CSS/JS design files into a standards-driven **WordP
 
 **What's included:**
 
-- **html-to-block-theme skill** - Natural-language trigger for phrases like "build a block theme from the designs in ./design"
+- **html-to-block-theme skill** - Natural-language trigger for phrases like "build the block theme on my Studio site" (in a project repository, where the design is at `design/handoff/`) or "build a block theme from the designs in ~/designs/client/handoff"
+- **fig-to-block-theme skill** - One request from a Figma `.fig` file to a built theme: it asks every question at the start, then runs `studio-repo-clone`, `fig-to-html` and the build in order, and pushes nothing
 - **change-built-theme skill** - For changes to a theme after its run: sends each change to the guide that governs it and ends with the standards audit, run on the page content `export-pages.sh` exports from the site
 - **blueprint-analyzer / section-builder agents** - Subagents for the planning pass and per-section build, keeping design HTML out of the main context
 - **scripts/** - `scaffold-custom-block.sh`, `serve-html.sh`, `standards-audit.sh`, and a sentinel-verified `write-page-content.php.tmpl`
-- **Bundled Playwright MCP** - Shipped via the plugin's `.mcp.json`; no separate install step
+- **No bundled browser server** - Browser checks go through the Claude in Chrome extension
 
 **What it does:**
 
 - **Plans before building** — analyses every HTML file and its linked CSS/JS, then writes a blueprint to `<site-path>/.h2bt/blueprint.md` and builds from it without waiting for approval; in a project repository the design is read from `design/handoff/`
 - **Makes `theme.json` the source of truth** — design tokens (colour, typography, spacing, layout widths) are unified across the whole design set
 - **Minimises custom CSS** — styling goes through block supports first, then block style variations registered with `register_block_style()`; any block CSS is split per block type under `assets/css/blocks/` and loaded on demand with `wp_enqueue_block_style()`, never as one monolithic stylesheet. Hand-written CSS is a last resort and every rule is reported
-- **Scaffolds build-less custom blocks** — `block.json` + PHP `render.php` + vanilla `view.js` / the Interactivity API, with no node/webpack step
-- **Refines against the originals** — screenshots the original design and the WordPress output at matched viewports via Playwright, then iterates
+- **Keeps custom blocks to a minimum, from the blocks monorepo** — core features first (patterns, Block Bindings, the Interactivity API on existing blocks), then a block from the [A8C Special Projects blocks monorepo](https://github.com/a8cteam51/special-projects-blocks-monorepo), and only then a new project-agnostic block built in a monorepo clone. It never creates a block in a theme
+- **Refines against the originals** — loads the original design and the WordPress output side by side in a comparison harness, through the Claude in Chrome extension, at an exact width, then iterates
 - Reports per-file fidelity, residual drift, custom CSS used (and why), and custom blocks created (and why)
 - **Then tests what it built**, when the [Kosh](https://github.com/a8cteam51/kosh) plugin is installed: runs Kosh's functional and accessibility tests on the finished site, fixes the findings that are the build's, and tests again
 
 **Requirements:**
 
-- `studio` (Studio CLI) on `$PATH`, and a Studio site with a minimal block-theme scaffold the agent can take over (it can scaffold one via the Studio MCP if absent)
+- `studio` (Studio CLI) on `$PATH`, and a Studio site. The skill makes a new theme on it, or in a project repository builds into the repository's theme
 - Studio MCP server registered: `claude mcp add --scope user wordpress-studio -- studio mcp`
-- Node.js / `npx` available (the bundled Playwright MCP runs via `npx -y @playwright/mcp@latest`)
+- Google Chrome with the Claude in Chrome extension, connected to the session and allowed on `localhost` and `127.0.0.1`
+- Python 3, and a session on the model the plugin's README names
 
 ```bash
 # Install html-to-block-theme
 /plugin install html-to-block-theme@a8cteam51-claude-code-plugins
 
 # Then trigger the skill in natural language:
-# > Build a block theme from the designs in ./design on my Studio site my-theme-dev.
+# > Build a block theme from the designs in ~/designs/client/handoff on my Studio site my-theme-dev.
+# In a project repository the design is found at design/handoff/, so the site is enough:
+# > Build the block theme on my Studio site client-dev.
 ```
 
 ## figma-extract

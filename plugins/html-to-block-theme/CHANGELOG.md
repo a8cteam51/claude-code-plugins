@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.3] - 2026-12-09
+
+### Changed
+- **Phase 1, step 5 says how to tell the two packages apart:** by `annotations.md`, which `fig-to-html` (0.4.0 or later) writes and `sp-site-design-harness` never does. The step had rules for a `fig-to-html` package and no way to know one.
+- **`fig-to-block-theme` says that its branch and commits are its own.** `clone-new-site` ends by saying not to touch the cloned repository's history, which is about its own setup.
+- The plugin's description names the third skill.
+
 ## [0.19.2] - 2026-12-09
 
 ### Fixed

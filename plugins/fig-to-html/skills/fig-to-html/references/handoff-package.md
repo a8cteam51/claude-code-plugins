@@ -1,6 +1,6 @@
 # The handoff package
 
-What fig-to-html writes, file by file. It is the same package `sp-site-design-harness` writes with `/prep-handoff`, so that html-to-block-theme reads either without knowing which made it: three documents, and beside them a `source/` folder of plain HTML.
+What fig-to-html writes, file by file. It is laid out as the package `sp-site-design-harness` writes with `/prep-handoff` is, so that html-to-block-theme builds from either: three documents, and beside them a `source/` folder of plain HTML. html-to-block-theme does tell the two apart, by `annotations.md`, and holds this one to the rules of its Phase 1, step 5.
 
 ```text
 <out>/
@@ -22,7 +22,8 @@ Where the two packages differ, and why:
 - **This one can be partial.** The harness designs every view of a site. fig-to-html converts the frames it was given and designs nothing the file lacks. `views.md` says which destinations have no file yet, and the next run adds to the same package.
 - **Its authority is the designer's file.** The harness fills a gap from team standards. Here a gap is recorded as inferred or as an open item, never filled by taste.
 - **It has a fourth document, `annotations.md`.** The harness has no designer's file to read notes from. html-to-block-theme reads it when a package has one.
-- **Its palette uses the team's slot names** for the colours that play those roles, and the designer's Figma names for everything else, with the Figma variable recorded beside each (`standards.md` § Token names).
+- **Its other colours keep the designer's Figma names.** Both packages name the colours that play the team's roles `canvas`, `surface`, `ink` and `accent`. Here every other colour keeps its Figma name, with the Figma variable recorded beside each (`standards.md` § Token names).
+- **Some sections have other names,** because they record other things. In `views.md` this package has *Components* and *Differences from the exports* where the harness has *Inventory* and *New components*, and *Fixes to the homepage*, and its Sitemap has a column for the frame that designs each destination. In `decisions.md` it adds *The designer's notes* and *Standards*, and its last section is *Feedback applied* where the harness's is *Partner feedback applied*. html-to-block-theme reads the sections named here by these names.
 
 ## `source/`
 
@@ -161,7 +162,7 @@ How it sits with `decisions.md`: § The designer's notes there groups the notes 
 - ✓ Every internal link resolves to a file, or is `#`. The checker prints the number of `#` links per file: match it against that file's content status entry plus "On every page".
 - ✓ The header is byte-identical in every file that uses it, and so is the footer.
 - ✓ `DESIGN.md`'s colours equal `--color-<slug>` in `site.css`, and every pairing under `pairs` reaches its contrast.
-- ✓ `decisions.md` has its content status, designer's notes and Standards sections.
+- ✓ `decisions.md` has its content status, designer's notes, Interactions and Standards sections, and `views.md` its Sitemap and Differences from the exports.
 - ✓ `annotations.md` exists, lists every frame in `extract/`, and holds the text of every annotation found in them.
 - ✓ Nothing visible on any page says "placeholder".
 - ✓ The type-rendering baseline, a reduced-motion rule and a focus style are in `site.css`, and it never uses the `text-wrap` shorthand.

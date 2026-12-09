@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.3] - 2026-12-09
+
+### Changed
+- **`check-package.mjs` checks three more sections,** the ones html-to-block-theme reads by name: `views.md` § Sitemap and § Differences from the exports, and `decisions.md` § Interactions. The specification required them and the checker did not look. A package that has them passes as before, and one that renamed a heading fails with the heading it lacks.
+- **`references/handoff-package.md` says how the two packages differ, in full.** It said html-to-block-theme "reads either without knowing which made it". The build does tell them apart, by `annotations.md`, and holds this package to rules of its own. The list of differences now has the sections whose names differ from the harness's, and no longer gives the team's palette names as a difference: the harness uses them too (sp-site-design-harness 0.4.2).
+
+### Fixed
+- `README.md` gave html-to-block-theme 0.10.0 as the first version to build from this package outside a repository. It is 0.11.1, the first to read everything the package holds.
+
 ## [0.6.2] - 2026-12-09
 
 ### Fixed
