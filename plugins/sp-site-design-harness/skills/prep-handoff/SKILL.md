@@ -117,7 +117,10 @@ republish. When the user says the partner has signed off, continue to Step 5
    `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-package.mjs" "<root>/handoff"`,
    the checker fig-to-html and html-to-block-theme run on the same package.
    Under each failure it names the file and what to change: fix it and run
-   it again until it exits 0. Then the checks it can make only in part:
+   it again. Stop when it exits 0, or when what still fails is not the
+   package's to fix: a rule the approved design itself breaks is the
+   designer's to change, and is reported in item 3. Then the checks it can
+   make only in part:
    - Every `*.html` in `handoff/source/` loads over loopback HTTP with no
      same-origin request failing and no console errors.
    - No path in `handoff/source/` reaches outside it (`grep` for `../` and

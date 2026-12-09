@@ -134,6 +134,11 @@ deliberate, explained exception.
 Write the structured, agent-readable notes the separate downstream build
 system will consume:
 
+Two of its sections are found by name, by the package check and by
+html-to-block-theme, so head them exactly: `## Content status`, the copy
+from `views.md` the first item below asks for, and `## Interactions`, the
+item on interactions. The rest take the headings that suit them.
+
 - **Designed views** — if `handoff/views.md` exists (written by
   `design-site-templates`), the views are already designed in
   `handoff/source/`. Summarize its Views and Shared chrome tables, point at

@@ -59,8 +59,11 @@ const views = docs['views.md'] || '';
 // ---------------------------------------------------------------- which producer
 
 const annotations = read(path.join(root, 'annotations.md'));
+// A Figma node id as fig-to-html writes one: in backticks, or with three digits or more on one side. A time
+// (7:30) or a ratio (16:9, 1:1) in a harness package's Sitemap is neither.
+const figmaNodeId = /`\d+:\d+`|\b(?:\d{3,}:\d+|\d+:\d{3,})\b/;
 const sitemap = section(views, 'Sitemap') || '';
-const figBy = annotations !== null ? 'annotations.md is beside the documents' : /not converted/i.test(sitemap) ? 'its Sitemap marks a destination "not converted"' : /\b\d+:\d+\b/.test(sitemap) ? 'its Sitemap names the frame that designs a destination' : null;
+const figBy = annotations !== null ? 'annotations.md is beside the documents' : /not converted/i.test(sitemap) ? 'its Sitemap marks a destination "not converted"' : figmaNodeId.test(sitemap) ? 'its Sitemap names the frame that designs a destination' : null;
 const fig = figBy !== null;
 const figOnly = [];
 info(
