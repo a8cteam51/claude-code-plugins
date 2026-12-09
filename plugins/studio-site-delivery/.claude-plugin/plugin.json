@@ -1,0 +1,22 @@
+{
+  "name": "studio-site-delivery",
+  "version": "0.1.0",
+  "description": "Move the content of a local WordPress Studio site to a new, empty site once, without studio push: its pages, synced patterns and navigation menus, the media they use, the site logo and icon, and the front page settings. A dry run shows every post and file it would create; it refuses a target that is not empty, writes only with --write, and reads every item back. The target can be another Studio site or a server reached over SSH.",
+  "author": {
+    "name": "Automattic Special Projects"
+  },
+  "repository": "https://github.com/a8cteam51/claude-code-plugins",
+  "license": "MIT",
+  "keywords": [
+    "wordpress",
+    "studio",
+    "content-migration",
+    "delivery",
+    "media",
+    "wp-cli",
+    "ssh"
+  ],
+  "skills": [
+    "./skills/deliver-site"
+  ]
+}
