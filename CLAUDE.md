@@ -115,9 +115,10 @@ Since this repository contains multiple plugins with independent version cycles,
 
 1. Update `CHANGELOG.md` in the plugin directory
 2. Update version in `.claude-plugin/marketplace.json`
-3. Commit with conventional commit format: `feat: description vX.Y.Z`
-4. Tag: `git tag <plugin-name>/vX.Y.Z && git push --tags`
-5. Create GitHub release: `gh release create <plugin-name>/vX.Y.Z --title "<plugin-name> vX.Y.Z"`
+3. Run `bash scripts/contract-checks.sh` (CI runs it on every pull request): it must end `CONTRACT_CHECKS_OK`, and fails while the plugin's `plugin.json` or `STATUS.md` still has the old version
+4. Commit with conventional commit format: `feat: description vX.Y.Z`
+5. Tag: `git tag <plugin-name>/vX.Y.Z && git push --tags`
+6. Create GitHub release: `gh release create <plugin-name>/vX.Y.Z --title "<plugin-name> vX.Y.Z"`
 
 ## License
 
