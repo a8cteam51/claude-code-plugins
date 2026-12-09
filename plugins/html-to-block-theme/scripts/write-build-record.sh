@@ -16,7 +16,8 @@
 #
 # A file the run does not have is left out, and removed from the folder when an earlier record
 # held it. Paths in the copies are written from where a reader has them: <repository>/…, <site>/…
-# for the Studio site, and ~/… for anything else under the home folder.
+# for the Studio site, and ~/… for anything else under the home folder. A path outside all three
+# (a temporary folder, say) is copied as it is.
 #
 #   write-build-record.sh --site-path <site> [--repo <repo>]
 #
@@ -37,7 +38,7 @@ while [[ $# -gt 0 ]]; do
 	case "$1" in
 		--site-path) [[ $# -ge 2 ]] || fail missing-value; site_path="$2"; shift 2 ;;
 		--repo) [[ $# -ge 2 ]] || fail missing-value; repo="$2"; shift 2 ;;
-		-h|--help) sed -n '3,29p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+		-h|--help) sed -n '3,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 		*) fail "unknown-argument" ;;
 	esac
 done
@@ -104,8 +105,9 @@ places = sorted({place for place in places if place[0]}, key=lambda place: -len(
 
 
 def portable(text):
+    """Rewrites each known folder where it ends at a path boundary, so that a sibling folder whose name starts the same is left alone."""
     for found, written in places:
-        text = text.replace(found, written)
+        text = re.sub(re.escape(found) + r'(?![A-Za-z0-9_-])', lambda _: written, text)
     return text
 
 
