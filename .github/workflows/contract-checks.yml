@@ -21,10 +21,15 @@ jobs:
         with:
           node-version: 22
 
-      # The evals keep no lockfile (it is gitignored), so npm ci cannot be used.
-      - name: Install the html-to-block-theme eval dependencies
-        working-directory: plugins/html-to-block-theme/evals
-        run: npm install --no-audit --no-fund --ignore-scripts
+      # The eval check imports one package, yaml. The evals keep no lockfile (it is gitignored), so
+      # that package alone is installed, at a fixed version, into a folder with no package.json, and
+      # linked in: the same files on every run, and nothing the check does not import.
+      - name: Install what the html-to-block-theme eval check imports
+        run: |
+          mkdir -p "$RUNNER_TEMP/eval-deps"
+          cd "$RUNNER_TEMP/eval-deps"
+          npm install --no-save --no-audit --no-fund --ignore-scripts yaml@2.9.1
+          ln -s "$RUNNER_TEMP/eval-deps/node_modules" "$GITHUB_WORKSPACE/plugins/html-to-block-theme/evals/node_modules"
 
       - name: Run the contract checks
         run: bash scripts/contract-checks.sh
