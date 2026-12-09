@@ -1,6 +1,6 @@
 # Writing the package from a Figma file
 
-What fig-to-html does, beyond `SKILL.md`, to write the package from a `.fig`. What the package holds, file by file, and what fig-to-html's adds to it, is in `handoff-package.md` beside this file, the one document sp-site-design-harness and html-to-block-theme ship too.
+What fig-to-html does, beyond `SKILL.md`, to write the package from a `.fig`. What the package holds, file by file, and what fig-to-html's package adds to it, is in `handoff-package.md` beside this file, the one document sp-site-design-harness and html-to-block-theme ship too.
 
 ## Local fonts
 
