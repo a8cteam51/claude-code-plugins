@@ -8,7 +8,7 @@ allowed-tools: Bash, AskUserQuestion, Read
 
 The `clone-new-site` skill, started with its inputs as arguments. The workflow is written once, in that skill: read `${CLAUDE_PLUGIN_ROOT}/skills/clone-new-site/SKILL.md` and follow it from its Step 1 to its end, constraints included, with the differences below.
 
-The skill's text reaches you as a file you read, so `${CLAUDE_PLUGIN_ROOT}` in it is not filled in, and the shell may not have it set. It is this plugin's folder: the one that holds the `skills/` folder you read the file from. Write that folder's path in its place in every command you run from the skill.
+The skill's text reaches you as a file you read, so its placeholder for the plugin's folder (`CLAUDE_PLUGIN_ROOT`, written with a dollar sign and braces) is not filled in, and the shell does not have it set. The folder is `${CLAUDE_PLUGIN_ROOT}`: write that path in the placeholder's place in every command you run from the skill.
 
 All filesystem mutations, git auth preflight, `.gitignore` patching, and Studio invocation are delegated to `${CLAUDE_PLUGIN_ROOT}/scripts/scaffold.sh`. Your job is to gather inputs, choose the target directory, and invoke the script. Never replicate the script's behaviour inline; that breaks the repeatability guarantee.
 
