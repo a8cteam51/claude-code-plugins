@@ -104,7 +104,7 @@ The colour values in the frontmatter must equal the ones in `site.css`'s `:root`
 Sections, in this order.
 
 1. **Concept**: two sentences on what the design is. Then, for a partial set, one line saying so.
-2. **Sitemap**: one row per destination the design links to, from the menu, the footer and every call to action. Columns: label; kind (page, template view, store page, external); file, or "not converted", or "address not in the file"; slug; where the link is; the frame that designs it, with its node id, when the file has one.
+2. **Sitemap**: one row per destination the design links to, from the menu, the footer and every call to action. Columns: label; kind (page, template view, store page, external); file, or "not converted", or "address not in the file"; slug; where the link is; the frame that designs it, with its node id in backticks (`` `7311:4776` ``), when the file has one. The package check knows a fig-to-html package without `annotations.md` by that id, and a bare `12:34` reads as a time.
 3. **Views**: one row per file in `source/`: file, purpose, what it builds as, a note. Then what the set lacks.
 4. **Shared chrome**: the header or headers and the footer, and which views use which.
 5. **Components**: the file's components the pages use.
