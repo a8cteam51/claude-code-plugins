@@ -1,16 +1,10 @@
 # DESIGN.md Schema (google-labs-code/design.md spec)
 
-Documents the YAML-frontmatter-plus-prose-sections schema used to draft
-`handoff/DESIGN.md`, as used in `sp-design-system`'s Step 7. This file
-describes the *shape*; `SKILL.md` describes the *process* that fills it.
-
-## Structure
-
-A `design.md`-spec file is:
-
-1. YAML frontmatter — the design tokens, machine-readable
-2. Markdown body — prose sections, in a fixed order, explaining the *why*
-   behind each token, not just restating the value
+What each section of `handoff/DESIGN.md` holds, in the schema used in
+`sp-design-system`'s Step 7. The frontmatter, the sections and their order,
+when a section may be omitted, and what the prose must do are in
+`../../../references/handoff-package.md` § `DESIGN.md`, the package's one
+specification. `SKILL.md` describes the *process* that fills it.
 
 ## Section order (fixed)
 
@@ -29,19 +23,6 @@ A `design.md`-spec file is:
    input/form field conventions, navigation conventions.
 8. **Do's and Don'ts** — explicit negative constraints, explicit positive
    non-negotiables.
-
-Sections may be omitted only when genuinely not applicable — and any
-omission must be listed explicitly via the frontmatter `omitted` key rather
-than silently dropped. Never omit a section just because a token was hard to
-derive; that's a gap-fill problem (see `SKILL.md`), not an omission.
-
-## Prose requirement
-
-Each section's prose must explain the *why* behind each token, not just
-restate the value — e.g. "the sole interaction driver, used at full
-saturation only on primary CTAs" rather than a hex code with no context.
-This is what makes DESIGN.md usable by a build agent that wasn't present for
-the design decisions: the reasoning has to travel with the token.
 
 ## Confidence carries forward
 

@@ -114,6 +114,8 @@ design/
     source/            the pages as HTML, and their assets
 ```
 
+What each file holds, and what each producer adds, is in [`shared/handoff-package.md`](shared/handoff-package.md), which all three plugins ship.
+
 Commit `design/handoff/` on a branch. Nothing commits it for you. Commit `.deployignore` and `.gitignore` with it when either shows as changed: `studio-repo-clone` adds Studio's lines to `.gitignore` when the repository lacked them, and html-to-block-theme asks about anything uncommitted outside `design/` before it builds.
 
 ### 3. The theme

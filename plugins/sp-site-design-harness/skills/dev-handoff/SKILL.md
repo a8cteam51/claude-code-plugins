@@ -62,15 +62,9 @@ Treat them as this plugin's own team standards going forward.
 
 ### Step 1 — Draft `handoff/DESIGN.md`
 
-Draft `handoff/DESIGN.md` from the chosen direction's `.tokens.md` file, in
-the schema documented in `references/design-md-schema.md`: YAML frontmatter
-tokens, then the markdown body in this fixed section order — Overview,
-Colors, Typography, Layout, Elevation & Depth, Shapes, Components, Do's and
-Don'ts.
-
-Sections with nothing to say get an explicit `omitted` key in the
-frontmatter rather than being silently dropped. Prose must explain the *why*
-behind each token, not just restate the value.
+Draft `handoff/DESIGN.md` from the chosen direction's `.tokens.md` file,
+with the frontmatter, sections and prose `../../references/handoff-package.md`
+§ `DESIGN.md` gives it, filled as `references/design-md-schema.md` describes.
 
 Read the chosen HTML file's `:root` block alongside `.tokens.md`. The `:root`
 block is authoritative. If the two disagree (e.g. a later `/iterate` edit
@@ -134,10 +128,10 @@ deliberate, explained exception.
 Write the structured, agent-readable notes the separate downstream build
 system will consume:
 
-Two of its sections are found by name, by the package check and by
-html-to-block-theme, so head them exactly: `## Content status`, the copy
-from `views.md` the first item below asks for, and `## Interactions`, the
-item on interactions. The rest take the headings that suit them.
+Head its sections as `../../references/handoff-package.md`
+§ sp-site-design-harness gives them. Two are found by name, by the package
+check and by html-to-block-theme, so head them exactly: `## Content status`
+and `## Interactions`.
 
 - **Designed views** — if `handoff/views.md` exists (written by
   `design-site-templates`), the views are already designed in

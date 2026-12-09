@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.7] - 2026-12-09
+
+### Changed
+- **The package's specification is one document, `references/handoff-package.md`, shared with sp-site-design-harness and html-to-block-theme** (a symlink to `shared/handoff-package.md` at the root of the repository). It says what every package holds, what each producer adds, and the four things the two producers do differently. What was this plugin's own in the old file, how the package is written from a Figma file, is now `references/writing-the-package.md`. Nothing the plugin writes has changed.
+- **`scripts/check-package.mjs` names, beside each check, the section of that document it enforces.** Comments only: it checks what it checked and prints what it printed.
+
 ## [0.6.6] - 2026-12-09
 
 ### Changed

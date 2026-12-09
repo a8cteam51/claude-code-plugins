@@ -2,7 +2,7 @@
 
 Convert a set of static HTML/CSS/JS design files into a standards-driven **WordPress block theme** on a local WordPress Studio site.
 
-The files can be a handoff package from **sp-site-design-harness** (a site designed from a brief) or from **fig-to-html** (a designer's Figma file converted to HTML), or files exported from **Claude Design**. The two packages are laid out alike: `DESIGN.md`, `decisions.md` and `views.md`, with the pages in a `source/` folder beside them.
+The files can be a handoff package from **sp-site-design-harness** (a site designed from a brief) or from **fig-to-html** (a designer's Figma file converted to HTML), or files exported from **Claude Design**. The two packages are laid out alike: `DESIGN.md`, `decisions.md` and `views.md`, with the pages in a `source/` folder beside them. `skills/html-to-block-theme/references/handoff-package.md` specifies them, one document that both producers ship too.
 
 The agent maps the design to WordPress primitives — templates, template parts, `theme.json`, block styles, and page content an editor can change — rather than reproducing it with hand-written CSS. It plans a blueprint first, then builds section by section and refines its output against the originals in a real browser until it matches as closely as possible.
 
