@@ -245,6 +245,8 @@ Steps 7 and 9 compare the pages with the design and with the package's rules. [K
 
 Without Kosh, skip this step, and say in the report that the pages were not tested and why.
 
+**The step keeps its place in the first line of `<out>/kosh-findings.md`**, which is beside `handoff/` and not in it: `Status: testing`, `fixing`, `retesting` or `done`. Write the file with `Status: testing` before the first test, and change the line as each step below says. A run that finds the file there takes the step up from that line: at `testing`, run both tests again from the start; at `fixing`, go on from the first `fix` row whose last column is empty; at `retesting`, run step 4 again; at `done`, go to the report. No file means the step has not started.
+
 1. **Run the two tests, one after the other.** They share one browser, Kosh's own. Serve `<out>/handoff/source/` on loopback as in step 7. Invoke the skill `kosh:functional-design` with the Skill tool and `<address of the home view> local`, follow it to its end, then `kosh:a11y` with the same.
    - Follow each skill as Kosh wrote it. Do not shorten a test, and fix nothing while one runs: a finding fixed in the middle of a test is missing from the report that should hold it.
    - Run every command of a test from the folder the session started in, and write nothing of Kosh's anywhere else. Kosh's browser records each page it loads in `kosh-reports/` there. In one trial the reports were written from another folder, and both came out with no list of pages.
@@ -255,7 +257,7 @@ Without Kosh, skip this step, and say in the report that the pages were not test
      - A test loads an address that does not exist, to see the 404 page. The server answers it, not the design. When the package has a 404 view, load that view by its own address as well.
    - Nobody is there to answer Kosh. Where a test would wait for the user, do not wait, do not ask, and do not send a notification: that test cannot finish.
    - A test that cannot finish (its browser does not start, a tool call is refused) is not the run's failure. Say which test and why in the report, and carry on with the other. When neither could run, go to the report.
-2. **Write every finding down before fixing one,** in `<out>/kosh-findings.md`, beside `handoff/` and not in it: a table with a row for each finding in the two reports' JSON, at every severity, and for each of the functional report's open questions. Its columns are the test, the severity, the finding in a line, the pages, what is done with it, and a last column that is empty until step 3 or 4 fills it. What is done with it is one of:
+2. **Write every finding down before fixing one,** in `<out>/kosh-findings.md`, under its status line: a table with a row for each finding in the two reports' JSON, at every severity, and for each of the functional report's open questions. Its columns are the test, the severity, the finding in a line, the pages, what is done with it, and a last column that is empty until step 3 or 4 fills it. What is done with it is one of:
 
    | | When | Then |
    |---|---|---|
@@ -268,12 +270,14 @@ Without Kosh, skip this step, and say in the report that the pages were not test
 
    Add each `design` row to `decisions.md` § Standards now. With no `fix` row, skip steps 3 and 4.
 
+   Set the status to `fixing` only when the table is whole.
+
 3. **Fix every `fix` finding,** in the pages and in `site.css`, as step 6 has them written: what every page shares first (`site.css`, the header, the footer), then each page. One fix often answers several findings; say so in each row. After each, write in the row's last column what changed and where, or what was tried and why it did not hold. Then:
    - repeat step 7's Measure, Look and Every width on each page a fix changed, and measure the pages it did not: their heights must not have moved;
    - correct the documents where a fix made a line untrue;
    - run the package check again (step 9). It must pass.
-4. **Test again, once.** First copy each HTML report of step 1 to a name of its own beside it (`<name>_first.html`): Kosh names a report by site, test and day, so a second test on the same day writes over the first one's HTML. Run again each test that had a `fix` finding, in the same way. Then, for each `fix` row, add `gone` or `still there` to its last column from the new report. A finding that is new in the second report is added as a row, with whether a fix of step 3 caused it. **Nothing the second test finds is fixed, and there is no third test:** what it leaves is said in the report, first. When the build goes on to a theme, html-to-block-theme tests the built site and fixes what is the build's.
-5. **Go to the report.** Stop the server.
+4. **Test again, once.** Set the status to `retesting`. First copy each HTML report of step 1 to a name of its own beside it (`<name>_first.html`): Kosh names a report by site, test and day, so a second test on the same day writes over the first one's HTML. Run again each test that had a `fix` finding, in the same way. Then, for each `fix` row, add `gone` or `still there` to its last column from the new report. A finding that is new in the second report is added as a row, with whether a fix of step 3 caused it. **Nothing the second test finds is fixed, and there is no third test:** what it leaves is said in the report, first. When the build goes on to a theme, html-to-block-theme tests the built site and fixes what is the build's.
+5. **Go to the report.** Stop the server, and set the status to `done`. It is `done` too when no test could run, with the reason on the next line.
 
 ## Output
 

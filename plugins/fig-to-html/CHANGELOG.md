@@ -5,6 +5,7 @@
 ### Added
 - **The run ends by testing its pages with Kosh, when Kosh is installed** (`SKILL.md` step 10). It serves the pages on loopback and runs `kosh:functional-design` and then `kosh:a11y` on them, writes every finding to `<out>/kosh-findings.md` with what is done with each, fixes each one that is the pages' own, and runs the tests once more. Nothing the second test finds is fixed: it is reported, first. A fault the file drew is built as drawn and recorded in `decisions.md` § Standards, as before. Without Kosh the run ends at the package check and says the pages were not tested.
   - Kosh's tests are written for a WordPress site, and the step says what to do where a folder of pages differs: fewer pages than a test asks for, no list of published pages, and an address that does not exist, which the server answers and not the design. Each was seen in a trial of both tests on a one-page package.
+  - The first line of `kosh-findings.md` is the step's status (`testing`, `fixing`, `retesting`, `done`), so that an interrupted run takes the step up where it stopped and a package is not committed half tested.
   - Step 1 notes whether Kosh is installed and brings its permission prompt forward, so that it does not come at the end of the run with nobody there.
 
 ### Changed
