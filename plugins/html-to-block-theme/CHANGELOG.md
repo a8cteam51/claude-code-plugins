@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.23.0] - 2026-12-09
+
+A design made with sp-site-design-harness had no run of its own. Its `/prep-handoff` ends by telling the designer to commit the package and ask for the build in a new session, and `fig-to-block-theme` covers a Figma file only.
+
+### Added
+- **`design-to-block-theme` skill: one request from an approved design to a built theme.** It starts once the partner has signed off the full set of views, since partner review is the one stage that needs a person. It asks everything at the start, then runs the harness's `/prep-handoff` packaging and its package check, makes the site and the branch when there is none, commits the design, and runs the build with its Kosh tests. A package kept outside the site's repository is copied into `design/handoff/` first, and never over one that is already there. It stops on a design that is not finished, a set that is not signed off, or a package check that still fails. It pushes nothing and delivers nothing: its report names `studio-site-delivery:deliver-site` as the next step.
+- It reuses `fig-to-block-theme`'s steps by name where they are the same (the checks before the start, the repository, the site, the branch, the commit and the build), and says only what differs.
+
+### Not verified
+- No run has used the skill. It was written from the two skills it joins and from `fig-to-block-theme`, which has run once end to end.
+- The evals have no routing case for it.
+
 ## [0.22.0] - 2026-12-09
 
 ### Added
