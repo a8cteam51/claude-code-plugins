@@ -100,7 +100,7 @@ Then the questions. Take each answer below from the request where it gives one, 
 
 **Then note whether Kosh is installed**, and tell the user which it is: the session lists the skills `kosh:functional-design` and `kosh:a11y` when it is. Step 10 runs its tests at the end of the run, when nobody may be there.
 
-- With Kosh installed, invoke `kosh:functional-design` and then `kosh:a11y` with the Skill tool now, and follow neither: this only brings their prompt forward. A skill that approves tools of its own, as Kosh's do, asks before the session may start it, and that prompt would otherwise come at step 10. Tell the user first that two prompts are coming, and to choose the answer that does not ask again when the prompt offers one. No prompt means the session's permission mode or a rule already allows it. If a call is refused, do not call again: step 10 is skipped, and the report says why.
+- With Kosh installed, invoke `kosh:functional-design` and then `kosh:a11y` with the Skill tool now, and follow neither: this only brings their prompt forward. A skill that approves tools of its own, as Kosh's do, asks before the session may start it, and that prompt would otherwise come at step 10. Tell the user first that two prompts are coming, and to choose the answer that does not ask again when the prompt offers one. No prompt means the session's permission mode or a rule already allows it. If a call is refused, do not call again: step 10 runs no test, writes that down as it says, and the report says why.
 - Do not load a page in Kosh's browser as a trial.
 
 ### 2. Find the frames and confirm them
@@ -243,7 +243,7 @@ It checks the files, links, fonts, shared header and footer, the three documents
 
 Steps 7 and 9 compare the pages with the design and with the package's rules. [Kosh](https://github.com/a8cteam51/kosh), a separate plugin, tests them as a visitor meets them. Its functional test follows the links and looks at each page at desktop and phone width, and its accessibility test checks the pages against WCAG 2.2 Level AA. This step runs when Kosh is installed (step 1 found out), once the package check passes. It is still the run: nobody is asked anything, and the turn ends with the report.
 
-Without Kosh, skip this step, and say in the report that the pages were not tested and why.
+Without Kosh, skip this step, and say in the report that the pages were not tested and why. With Kosh installed and its prompt refused at step 1, run no test: write `<out>/kosh-findings.md` with `Status: done` and the reason on the next line, so that a run taken up later does not come back here, and say the same in the report.
 
 **The step keeps its place in the first line of `<out>/kosh-findings.md`**, which is beside `handoff/` and not in it: `Status: testing`, `fixing`, `retesting` or `done`. Write the file with `Status: testing` before the first test, and change the line as each step below says. A run that finds the file there takes the step up from that line: at `testing`, run both tests again from the start; at `fixing`, go on from the first `fix` row whose last column is empty; at `retesting`, run step 4 again; at `done`, go to the report. No file means the step has not started. A file at `done` that an earlier conversion left is not this run's: when this run wrote or changed a page, rename it `kosh-findings-<the date it was written>.md` and start a new one.
 
