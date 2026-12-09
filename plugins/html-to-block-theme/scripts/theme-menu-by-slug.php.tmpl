@@ -1,0 +1,196 @@
+<?php declare( strict_types=1 );
+/**
+ * Lets a Navigation block name its menu by slug.
+ *
+ * A theme file cannot hold a Navigation block's `ref`: it is a database id, and ids differ per
+ * environment. A block in this theme carries `menuSlug` instead, the slug of a published
+ * navigation post. Its `ref` is filled in from the slug when the block is rendered and in the
+ * template content the editor loads, so the editor shows that menu and saves an edit to it.
+ *
+ * A `ref` that names a published navigation post is kept: it is the menu an editor chose.
+ *
+ * @package  __PACKAGE__
+ */
+
+\defined( 'ABSPATH' ) || exit;
+
+/**
+ * Gets the id of the published navigation post with a slug.
+ *
+ * @param   string $slug Slug of the navigation post.
+ *
+ * @return  integer Post id, or 0 when there is none.
+ */
+function __PREFIX__menu_id( string $slug ): int {
+	$ids = get_posts(
+		array(
+			'post_type'      => 'wp_navigation',
+			'post_status'    => 'publish',
+			'name'           => $slug,
+			'posts_per_page' => 1,
+			'fields'         => 'ids',
+			'no_found_rows'  => true,
+		)
+	);
+
+	return isset( $ids[0] ) ? (int) $ids[0] : 0;
+}
+
+/**
+ * Gets the slug a Navigation block's menu is to be found by.
+ *
+ * @param   array<string, mixed> $attributes Attributes of the block.
+ *
+ * @return  string The slug, or an empty string when the block names none or already names a published menu.
+ */
+function __PREFIX__menu_slug_to_resolve( array $attributes ): string {
+	$slug = $attributes['menuSlug'] ?? '';
+	if ( ! \is_string( $slug ) || '' === $slug ) {
+		return '';
+	}
+
+	$ref = $attributes['ref'] ?? 0;
+	if ( \is_int( $ref ) && $ref > 0 ) {
+		$menu = get_post( $ref );
+		if ( $menu instanceof \WP_Post && 'wp_navigation' === $menu->post_type && 'publish' === $menu->post_status ) {
+			return '';
+		}
+	}
+
+	return $slug;
+}
+
+/**
+ * Fills in `ref` on a Navigation block's attributes when it names its menu by slug.
+ *
+ * @param   array<string, mixed> $attributes Attributes of the block.
+ *
+ * @return  array<string, mixed> Attributes of the block.
+ */
+function __PREFIX__menu_with_ref( array $attributes ): array {
+	$slug = __PREFIX__menu_slug_to_resolve( $attributes );
+	$id   = '' === $slug ? 0 : __PREFIX__menu_id( $slug );
+	if ( $id > 0 ) {
+		$attributes['ref'] = $id;
+	}
+
+	return $attributes;
+}
+
+/**
+ * Names the menu of a Navigation block that is about to be rendered.
+ *
+ * @param   array<string, mixed> $parsed_block Parsed block.
+ *
+ * @return  array<string, mixed> Parsed block.
+ */
+function __PREFIX__menu_in_rendered_block( array $parsed_block ): array {
+	if ( 'core/navigation' === ( $parsed_block['blockName'] ?? null ) && \is_array( $parsed_block['attrs'] ?? null ) ) {
+		$parsed_block['attrs'] = __PREFIX__menu_with_ref( $parsed_block['attrs'] );
+	}
+
+	return $parsed_block;
+}
+add_filter( 'render_block_data', '__PREFIX__menu_in_rendered_block' );
+
+/**
+ * Names each menu in the content of a template or a template part.
+ *
+ * The editor loads this content, and a Navigation block that core renders straight from a part,
+ * as it does in a navigation overlay, is read from it. Only the Navigation blocks' own delimiters
+ * are rewritten.
+ *
+ * @param   \WP_Block_Template|null $template Template or template part.
+ *
+ * @return  \WP_Block_Template|null Template or template part.
+ */
+function __PREFIX__menu_in_template( $template ) {
+	if ( ! $template instanceof \WP_Block_Template || ! \str_contains( (string) $template->content, '"menuSlug"' ) ) {
+		return $template;
+	}
+
+	$content = \preg_replace_callback(
+		'/<!--\s+wp:((?:core\/)?navigation)\s+(\{.*?\})\s+(\/?)-->/s',
+		static function ( array $delimiter ): string {
+			$attributes = \json_decode( $delimiter[2], true );
+			if ( ! \is_array( $attributes ) ) {
+				return $delimiter[0];
+			}
+
+			$with_ref = __PREFIX__menu_with_ref( $attributes );
+			if ( $with_ref === $attributes ) {
+				return $delimiter[0];
+			}
+
+			return '<!-- wp:' . $delimiter[1] . ' ' . serialize_block_attributes( $with_ref ) . ' ' . $delimiter[3] . '-->';
+		},
+		(string) $template->content
+	);
+	if ( \is_string( $content ) ) {
+		$template->content = $content;
+	}
+
+	return $template;
+}
+add_filter( 'get_block_template', '__PREFIX__menu_in_template' );
+add_filter( 'get_block_file_template', '__PREFIX__menu_in_template' );
+
+/**
+ * Names each menu in the content of a list of templates or template parts.
+ *
+ * @param   array<int, \WP_Block_Template> $templates Templates or template parts.
+ *
+ * @return  array<int, \WP_Block_Template> Templates or template parts.
+ */
+function __PREFIX__menu_in_templates( array $templates ): array {
+	foreach ( $templates as $template ) {
+		__PREFIX__menu_in_template( $template );
+	}
+
+	return $templates;
+}
+add_filter( 'get_block_templates', '__PREFIX__menu_in_templates' );
+
+/**
+ * Declares `menuSlug` on the Navigation block, so that the editor keeps it when a part is saved.
+ *
+ * @param   array<string, mixed> $args       Arguments the block type is registered with.
+ * @param   string               $block_type Name of the block type.
+ *
+ * @return  array<string, mixed> Arguments the block type is registered with.
+ */
+function __PREFIX__menu_declare_attribute( array $args, string $block_type ): array {
+	if ( 'core/navigation' === $block_type ) {
+		$attributes             = \is_array( $args['attributes'] ?? null ) ? $args['attributes'] : array();
+		$attributes['menuSlug'] = array( 'type' => 'string' );
+		$args['attributes']     = $attributes;
+	}
+
+	return $args;
+}
+add_filter( 'register_block_type_args', '__PREFIX__menu_declare_attribute', 10, 2 );
+
+/**
+ * Prints nothing for a Navigation block whose menu is not there.
+ *
+ * Without this, core shows the newest navigation post in its place, and where the site has none
+ * it makes one that lists every page.
+ *
+ * @param   string|null          $pre_render   Content to print in place of the block, or null to render it.
+ * @param   array<string, mixed> $parsed_block Parsed block.
+ *
+ * @return  string|null Content to print in place of the block, or null to render it.
+ */
+function __PREFIX__menu_skip_missing( $pre_render, array $parsed_block ) {
+	if ( 'core/navigation' !== ( $parsed_block['blockName'] ?? null ) || ! \is_array( $parsed_block['attrs'] ?? null ) ) {
+		return $pre_render;
+	}
+
+	$slug = __PREFIX__menu_slug_to_resolve( $parsed_block['attrs'] );
+	if ( '' !== $slug && 0 === __PREFIX__menu_id( $slug ) ) {
+		return '';
+	}
+
+	return $pre_render;
+}
+add_filter( 'pre_render_block', '__PREFIX__menu_skip_missing', 10, 2 );
