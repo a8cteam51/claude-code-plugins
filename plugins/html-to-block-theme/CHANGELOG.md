@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.20.0] - 2026-12-09
+
+Every menu of a built theme is now a menu an editor can manage. The first run through the chain left the main menu in two places that already differed: a navigation post of six links in the header, and eight links typed into the overlay's template part. The footer's links were typed into its part too.
+
+### Added
+- **A Navigation block names its menu by slug** (`mapping-guide.md` § core/navigation notes). A block in a template part carries `menuSlug`, and a file the plugin ships, copied into the theme as `includes/menus.php`, fills in the block's `ref` from it: when the block is rendered, and in the part content the editor loads. The Site Editor then shows that menu and saves an edit to the navigation post, and the part stays a file. A `ref` an editor chose is kept, and a block whose menu is not there prints nothing.
+- **`scripts/theme-menu-by-slug.php.tmpl`,** that file. Filled in with one build's prefix, it passes the project template's PHPCS and PHPStan.
+
+### Changed
+- **Every list of links in the chrome that an editor would manage is a Navigation block:** the header's, the overlay's, a column of the footer's links, a row of legal links. The rule was one navigation post for the header, and a `core/list` for every other menu, because two blocks that name no post show the same one. A menu shown in the header and in its overlay is one post, edited once.
+- **The run makes one navigation post per slug,** and the report lists each with its slug as content another environment needs.
+- **The audit's `nav_review` reads theme files too.** It lists a Navigation block in a template or part that names no menu, one that names a menu by slug where no PHP file of the theme reads `menuSlug`, and one that names a menu beside links of its own. In a pattern or page content it lists one that names a menu by slug, since the editor loads neither through the menu file. A theme built before this version gets a line for its header's menu. None fails the audit.
+
+### Not verified
+- No conversion has run with this rule. The file was tried on a Studio site on WordPress 7.2 with hand-written parts: three menus in two parts, a custom overlay, a submenu, a stale `ref` and a missing menu, in the page and in the Site Editor.
+- Not tried: a Navigation block that names its menu by slug in a template as against a part, and a site on WordPress.com. What the editor shows for one in a pattern or page content is derived from core's source.
+- The evals have no probe for the rule.
+
 ## [0.19.3] - 2026-12-09
 
 ### Changed

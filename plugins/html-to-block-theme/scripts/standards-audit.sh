@@ -56,8 +56,12 @@
 #     url_review              absolute addresses into wp-content/themes/, with a scheme or
 #                             without one (//host/…), and http:// addresses under
 #                             wp-content/ on a host that is not a local one
-#     nav_review              in page content, a navigation block with no ref: one with no
-#                             links of its own, and one whose links are written inline
+#     nav_review              a navigation block with no ref: in a template or a part, one
+#                             that names no menu by slug (menuSlug), one that names one while
+#                             no PHP file of the theme reads menuSlug, and one that names one
+#                             and holds links of its own; in a pattern or page content, one
+#                             that names a menu by slug, one with no links of its own, and
+#                             one whose links are written inline
 #     unfiltered_html_review  a core/html block that holds an iframe or a form, and any block
 #                             that saves inline svg
 #     stack_wrap_review       vertical flex groups that name no flexWrap, on one line for
@@ -99,7 +103,7 @@ no block carries CSS of its own (style.css), and (standalone layout) that no sty
 carries a comment after its file header.
 Prints a report. Exits 1 on any violation, 0 otherwise. REVIEW lines are for a person to
 decide and never fail it: database ids in theme files, links with no target, absolute theme
-addresses, a navigation in page content that names no post, markup a save can strip,
+addresses, a navigation that names no menu, markup a save can strip,
 vertical flex groups that wrap, and a lock that empties a block in the editor.
 
 --layout auto (default) picks "template" when the theme has assets/sass/style.scss,
@@ -613,6 +617,24 @@ for full in stylesheet_sources():
     styled_classes.update(CLASS_SELECTOR.findall(sheet))
 
 stack_files = {True: [], False: []}
+MENU_SLUG_READ = []
+
+
+def reads_menu_slug():
+    """Whether a PHP file of the theme, outside its patterns, reads the menuSlug attribute."""
+    if not MENU_SLUG_READ:
+        found = False
+        for root, folders, names in os.walk(theme_dir):
+            folders[:] = [folder for folder in folders if folder not in ('node_modules', 'vendor', 'patterns')]
+            for name in names:
+                if name.endswith('.php'):
+                    with open(os.path.join(root, name), encoding='utf-8', errors='replace') as handle:
+                        if 'menuSlug' in handle.read():
+                            found = True
+        MENU_SLUG_READ.append(found)
+    return MENU_SLUG_READ[0]
+
+
 for full, label, theme_file, in_theme in markup_files():
     try:
         with open(full, encoding='utf-8', errors='replace') as handle:
@@ -714,14 +736,29 @@ for full, label, theme_file, in_theme in markup_files():
                 print('  REVIEW      %s:%d %s names a database id (%s: %s) — ids differ per environment, and a wrong one fails without a word; write the content inline or pick by a slug, or name the post or term in the report'
                       % (label, line, name, where, ', '.join(str(found) for found in ids)))
                 id_review += 1
-        if name == 'navigation' and not ref and not in_theme:
-            if not block['inner']:
-                print('  REVIEW      %s:%d navigation names no navigation post and holds no links — it shows the newest navigation post of the site, or makes one; name that post in the report as content'
+        if name == 'navigation' and not ref:
+            slug = attrs.get('menuSlug')
+            by_slug = isinstance(slug, str) and bool(slug.strip())
+            where = 'page content' if not in_theme else 'a pattern' if not theme_file else 'a theme file'
+            if by_slug and not theme_file:
+                print('  REVIEW      %s:%d navigation names its menu by slug in %s — the editor does not load that through the theme\'s menu file, and shows the newest navigation post there; a menu named by slug belongs in a template part'
+                      % (label, line, where))
+                nav_review += 1
+            elif by_slug and not reads_menu_slug():
+                print('  REVIEW      %s:%d navigation names its menu by slug and no PHP file of the theme reads menuSlug — it shows the newest navigation post of the site; add the menu file (mapping-guide.md, core/navigation notes)'
                       % (label, line))
                 nav_review += 1
-            else:
-                print('  REVIEW      %s:%d navigation holds its links inline in page content — an editor\'s first change makes it a navigation post, which a header that names none then shows; write a page\'s own menu as a list with a registered style'
+            elif by_slug and block['inner']:
+                print('  REVIEW      %s:%d navigation names its menu by slug and holds links of its own — the navigation post\'s links are shown and these are not; leave the block empty'
                       % (label, line))
+                nav_review += 1
+            elif not by_slug and not block['inner']:
+                print('  REVIEW      %s:%d navigation names no menu and holds no links — it shows the newest navigation post of the site, or makes one; %s'
+                      % (label, line, 'name its menu by slug (menuSlug)' if theme_file else 'name that post in the report as content'))
+                nav_review += 1
+            elif not by_slug:
+                print('  REVIEW      %s:%d navigation holds its links inline in %s — an editor\'s first change makes it a navigation post, which a navigation that names none then shows; %s'
+                      % (label, line, where, 'name its menu by slug (menuSlug)' if theme_file else 'write a page\'s own menu as a list with a registered style'))
                 nav_review += 1
         if name == 'html':
             held = sorted({found.lower() for found in UNFILTERED.findall(own_html)})
