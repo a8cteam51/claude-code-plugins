@@ -210,8 +210,8 @@ for entry in plugins:
         commands = sum(1 for target in listed_commands if os.path.isfile(target))
         ok("%s: source, %d skill%s, %d command%s" % (name, skills, "" if skills == 1 else "s", commands, "" if commands == 1 else "s"))
 
-# 2. Every place a plugin states its version.
-print("Versions")
+# 2. Every place a plugin states its version, and the two places it is described.
+print("Versions and descriptions")
 SEMVER = r"v?(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?)"
 for entry in plugins:
     name = entry.get("name")
@@ -221,7 +221,7 @@ for entry in plugins:
     if not isinstance(want, str) or not want:
         fail(".claude-plugin/marketplace.json: %s has no version" % name, "add one")
         continue
-    seen, problems = ["marketplace.json"], 0
+    seen, problems, same_description = ["marketplace.json"], 0, None
     plugin_json = os.path.join(directory, ".claude-plugin", "plugin.json")
     if os.path.isfile(plugin_json):
         try:
@@ -231,9 +231,11 @@ for entry in plugins:
             manifest, have = {}, None  # reported under Manifest
         # The marketplace shows one description and the installed plugin the other.
         described = manifest.get("description")
-        if described is not None and "description" in entry and described != entry["description"]:
-            fail("%s: its description is not the one marketplace.json has for %s" % (rel(plugin_json), name), "make the two the same text")
-            problems += 1
+        if described is not None and "description" in entry:
+            same_description = described == entry["description"]
+            if not same_description:
+                fail("%s: its description is not the one marketplace.json has for %s" % (rel(plugin_json), name), "make the two the same text")
+                problems += 1
         if have is not None:
             seen.append("plugin.json")
             if have != want:
@@ -261,7 +263,7 @@ for entry in plugins:
                 fail("%s: Current version is %s, marketplace.json has %s" % (rel(status), current.group(1), want), "change it to %s" % want)
                 problems += 1
     if not problems:
-        ok("%s %s: %s" % (name, want, ", ".join(seen)))
+        ok("%s %s: %s%s" % (name, want, ", ".join(seen), "; one description" if same_description else ""))
 
 # 3. References between plugins, and to a plugin's own files.
 print("References")
