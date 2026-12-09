@@ -131,7 +131,7 @@ What to expect while it runs:
 | The design package | `<repository>/design/handoff/`, committed with the repository |
 | What fig-to-html read from the `.fig` | `<repository>/design/extract/`, ignored by git |
 | The theme | Under `<repository>/themes/`, on the run's branch |
-| The build's report, blueprint and records | `<site>/.h2bt/` (`report.md` first). On this computer only: not in the repository |
+| The build's report, blueprint and records | `<site>/.h2bt/` (`report.md` first), on this computer only. The run commits a copy of the report, the blueprint, the lessons and Kosh's findings at `<repository>/design/build/` |
 | Kosh's reports | `kosh-reports/` in the folder the session started in. The build's report gives the path |
 | Page content, images and menus | The Studio site's database and media library. Another environment gets them by a content migration, not by a deploy |
 
