@@ -53,7 +53,7 @@ claude plugin install fig-to-html@a8cteam51-claude-code-plugins
 claude plugin install html-to-block-theme@a8cteam51-claude-code-plugins
 claude plugin install sp-site-design-harness@a8cteam51-claude-code-plugins   # only to design from a brief
 
-claude plugin install kosh --marketplace a8cteam51/kosh   # optional: tests the finished build
+claude plugin install kosh --marketplace a8cteam51/kosh   # optional: tests the pages, then the finished build
 ```
 
 Then check the computer. The script changes nothing, and prints the command that puts right each thing it finds missing or out of date:
@@ -101,7 +101,7 @@ Start Claude Code **in the repository** (`<site>/wp-content`), so the package la
 
 > Convert the homepage in `~/Downloads/Example.fig` to HTML.
 
-fig-to-html asks which frames, draws each frame's picture from the file to check its pages against, and writes the package. If you have 1:1 PNG exports from Figma, name their folder and it checks against those instead.
+fig-to-html asks which frames, draws each frame's picture from the file to check its pages against, and writes the package. If you have 1:1 PNG exports from Figma, name their folder and it checks against those instead. With Kosh installed it ends by testing the pages it wrote: Kosh's functional and accessibility tests, one round of fixes, and the tests once more. Its findings are in `design/kosh-findings.md`.
 
 **From a brief.** With no design, `sp-site-design-harness` makes one: `research-intake`, then `create-design` for homepage options, then `/prep-handoff` once a direction is chosen. It writes `research/`, `directions/` and `handoff/` under `design/`.
 
@@ -393,7 +393,7 @@ Convert frames of a Figma `.fig` export into responsive vanilla HTML, CSS and Ja
 
 **What it does:**
 
-Reads the frames you name: structure, text, tokens, the images each frame draws, vector artwork as SVG, and the designer's annotations. Writes one HTML file per page with the desktop frame as the source of truth and the mobile frame as the narrow end, checks each page against a picture of its frame that the reader draws from the file (or a 1:1 PNG export from Figma, where you supply one), and writes the same handoff package as `sp-site-design-harness`: `DESIGN.md`, `decisions.md` (with the designer's notes) and `views.md`, beside a `source/` folder. In a project repository the package is written to `design/handoff/`, where `html-to-block-theme` finds it; anywhere else you name the directory.
+Reads the frames you name: structure, text, tokens, the images each frame draws, vector artwork as SVG, and the designer's annotations. Writes one HTML file per page with the desktop frame as the source of truth and the mobile frame as the narrow end, checks each page against a picture of its frame that the reader draws from the file (or a 1:1 PNG export from Figma, where you supply one), and writes the same handoff package as `sp-site-design-harness`: `DESIGN.md`, `decisions.md` (with the designer's notes) and `views.md`, beside a `source/` folder. In a project repository the package is written to `design/handoff/`, where `html-to-block-theme` finds it; anywhere else you name the directory. With the Kosh plugin installed, the run then tests the pages with Kosh's functional and accessibility tests, fixes what is the pages' own, and tests once more.
 
 **Requirements:** Node.js 22.15+. `unzip` when reading a `.fig` directly. Chrome, Chromium, Edge or Brave to draw each frame's picture.
 

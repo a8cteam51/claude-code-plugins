@@ -5,7 +5,7 @@ description: This skill should be used when one request asks for both ends, a Fi
 
 # From a `.fig` to a block theme, in one run
 
-Three skills take a Figma file to a built theme: `studio-repo-clone:clone-new-site` makes the site, `fig-to-html:fig-to-html` makes the design package, and `html-to-block-theme:html-to-block-theme` builds from it and, with Kosh installed, tests what it built. Each was written to be started by a person: it asks its questions when it starts and ends on a report that tells the person what to run next.
+Three skills take a Figma file to a built theme: `studio-repo-clone:clone-new-site` makes the site, `fig-to-html:fig-to-html` makes the design package and, with Kosh installed, tests its pages, and `html-to-block-theme:html-to-block-theme` builds from it and, with Kosh installed, tests what it built. Each was written to be started by a person: it asks its questions when it starts and ends on a report that tells the person what to run next.
 
 This skill does none of their work. It holds what is between them, so that nobody has to be there after the start:
 
@@ -39,7 +39,7 @@ A new site also needs where it goes (default: beside the user's other Studio sit
 
 **The design.** fig-to-html's questions, from its step 1: the `.fig` file; what is to be converted; whether there are 1:1 PNG exports; what the designer or client said that is not in the file; whether there is an earlier package to add to. The last is answered by looking in `<repository>/design/handoff/` once the repository is there.
 
-**What happens without them.** Say it in the same message, so that it is agreed to and not found out: the run commits the design and builds the theme on a branch it makes (`add/block-theme`, or the name the user gives); it pushes nothing and opens no pull request; it takes hours and drives the user's Chrome for most of them; with Kosh, it tests the site and fixes what the tests find.
+**What happens without them.** Say it in the same message, so that it is agreed to and not found out: the run commits the design and builds the theme on a branch it makes (`add/block-theme`, or the name the user gives); it pushes nothing and opens no pull request; it takes hours and drives the user's Chrome for most of them; with Kosh, it tests the pages and then the built site, and each time fixes what the tests find and tests once more.
 
 ## 3. Bring forward what would need them later
 
@@ -67,6 +67,8 @@ Follow `fig-to-html:fig-to-html` with the answers from step 2 and the frames fro
 
 Its report is not the end of the turn. Keep what it says for step 7 and go on.
 
+With Kosh installed, its step 10 tests the pages, fixes what is the pages' own and tests once more. That is part of this step, and step 3 has already tried the permissions it needs.
+
 **If its package check fails** (its step 9), stop here and say what failed. A theme built from a package that does not pass is hours spent on the wrong thing.
 
 ## 5. The commit
@@ -77,6 +79,8 @@ In `<site>/wp-content`, on the branch from step 3:
 git add design/handoff .deployignore .gitignore
 git commit -m "Add the design handoff"
 ```
+
+Add `design/kosh-findings.md` to the commit when fig-to-html wrote one: it is the record of the tests on the pages.
 
 `design/extract/` is ignored by git and stays out. The two ignore files are in the commit because a step before this one may have changed them: fig-to-html adds its lines in a repository that lacked them, and `studio-repo-clone` adds the Studio lines to `.gitignore` when it makes a site from a repository that lacked those. html-to-block-theme asks about any uncommitted change outside `design/` before it builds, and nobody is there to answer.
 
@@ -111,7 +115,7 @@ The table says where to start. Before the step it names, check three things it d
 
 - **The repository.** Never make one that exists: `gh repo view <owner>/<name>` says whether step 3 already made it. When it did, go on to the site.
 - **The branch.** `<site>/wp-content` must be on the run's branch before anything is written or committed. The run's branch is the one step 3 chose: the name the user gave, the user's own feature branch when the repository was already on one, and `add/block-theme` only when neither. `git switch <branch>` when it exists, `git switch -c <branch>` when it does not. When the conversation no longer says which it was and the repository is on a feature branch, that branch is it: do not make a second one. A commit on `trunk` or `develop` is a deploy.
-- **The package.** Before step 5 commits, run fig-to-html's package check again (its step 9). An interrupted conversion can leave a package that never passed it: then go back to step 4 and let fig-to-html finish.
+- **The package.** Before step 5 commits, run fig-to-html's package check again (its step 9). An interrupted conversion can leave a package that never passed it: then go back to step 4 and let fig-to-html finish. The same when `design/kosh-findings.md` has a `fix` row whose last column is empty: fig-to-html's step 10 was interrupted.
 
 Do not ask step 2's questions again when the conversation still holds the answers.
 

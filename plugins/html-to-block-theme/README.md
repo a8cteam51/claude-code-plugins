@@ -39,7 +39,7 @@ With `fig-to-html` installed too (and `studio-repo-clone`, when the site is stil
 
 > Take `~/Downloads/Example.fig` all the way to a block theme. Make a new project repository called `example-site` and a Studio site from it.
 
-The `fig-to-block-theme` skill asks everything the stages need at the start, then makes the repository and the site, converts the file, commits the design on a branch, builds the theme and, with Kosh, tests and fixes it. It pushes nothing. Making the repository uses the `team51` command; without it, make the repository first and name it.
+The `fig-to-block-theme` skill asks everything the stages need at the start, then makes the repository and the site, converts the file, commits the design on a branch, builds the theme and, with Kosh, tests and fixes first the pages and then the built site. It pushes nothing. Making the repository uses the `team51` command; without it, make the repository first and name it.
 
 ## From an approved design in one request
 
