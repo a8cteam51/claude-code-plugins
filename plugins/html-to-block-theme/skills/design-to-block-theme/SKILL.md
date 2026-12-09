@@ -5,7 +5,7 @@ description: This skill should be used when a design made with sp-site-design-ha
 
 # From an approved design to a block theme, in one run
 
-A design made with sp-site-design-harness reaches a built theme through two skills: `sp-site-design-harness:prep-handoff` writes the handoff package, and `html-to-block-theme:html-to-block-theme` builds from it and, with Kosh installed, tests what it built. A third, `studio-repo-clone:clone-new-site`, makes the site when there is none. Each was written to be started by a person: it asks its questions when it starts and ends on a report that tells the person what to run next.
+A design made with sp-site-design-harness reaches a built theme through two skills: `sp-site-design-harness:prep-handoff` writes the handoff package and, with Kosh installed, tests its pages, and `html-to-block-theme:html-to-block-theme` builds from it and, with Kosh installed, tests what it built. A third, `studio-repo-clone:clone-new-site`, makes the site when there is none. Each was written to be started by a person: it asks its questions when it starts and ends on a report that tells the person what to run next.
 
 This skill does none of their work. It holds what is between them, as `fig-to-block-theme` does for a Figma file, so that nobody has to be there after the start:
 
@@ -49,7 +49,7 @@ Take each answer from the request where it gives one. Ask for all the rest in on
 
 **The branch,** when the user wants a name other than `add/block-theme`.
 
-**What happens without them.** Say it in the same message, so that it is agreed to and not found out: the run packages the design, commits it, and builds the theme on a branch it makes; it pushes nothing, opens no pull request and puts nothing on a shared site; it takes hours and drives the user's Chrome for most of them; with Kosh, it tests the site and fixes what the tests find.
+**What happens without them.** Say it in the same message, so that it is agreed to and not found out: the run packages the design, commits it, and builds the theme on a branch it makes; it pushes nothing, opens no pull request and puts nothing on a shared site; it takes hours and drives the user's Chrome for most of them; with Kosh, it tests the pages and then the built site, and each time fixes what the tests find and tests once more.
 
 ## 4. Bring forward what would need them later
 
@@ -59,17 +59,17 @@ Then tell the user, in one line, that nothing more is needed from them, and go o
 
 ## 5. The package
 
-Follow `sp-site-design-harness:prep-handoff` from the stage step 2 found. With the sign-off given, that is its Step 5 alone: it writes `decisions.md` and checks the package.
+Follow `sp-site-design-harness:prep-handoff` from the stage step 2 found. With the sign-off given, that is its Step 5, and with Kosh installed its Step 6: it writes `decisions.md`, checks the package, then tests the pages, fixes what is theirs and tests once more. Step 4 has already tried the permissions that needs.
 
 Its report is not the end of the turn. Keep what it says for step 8 and go on.
 
 **If its package check still fails** when that step ends, stop here and say what failed. A theme built from a package that does not pass is hours spent on the wrong thing.
 
-**A package outside the site's repository** is copied in now, whole and unchanged, with each file's time kept: `mkdir -p "<site>/wp-content/design"`, then `cp -Rp "<project folder>/handoff" "<site>/wp-content/design/handoff"`. `prep-handoff` knows a finished package by `decisions.md` being newer than every file in `source/`, and a copy that gives every file the time of the copy loses that. A `design/handoff/` that is already there is never overwritten: stop and say what is in it. Then run `prep-handoff`'s Step 0 again from the repository. It must end `kind=repository`; when it ends `repository-not-ready` instead, add the lines it prints to `.deployignore` and run it again, since without them a deploy publishes the design. `research/` and `directions/` stay where they were, and the report says so.
+**A package outside the site's repository** is copied in now, whole and unchanged, with each file's time kept: `mkdir -p "<site>/wp-content/design"`, then `cp -Rp "<project folder>/handoff" "<site>/wp-content/design/handoff"`, and `cp -p "<project folder>/kosh-findings.md" "<site>/wp-content/design/"` when `prep-handoff` wrote one. `prep-handoff` knows a finished package by `decisions.md` being newer than every file in `source/`, and a copy that gives every file the time of the copy loses that. A `design/handoff/` that is already there is never overwritten: stop and say what is in it. Then run `prep-handoff`'s Step 0 again from the repository. It must end `kind=repository`; when it ends `repository-not-ready` instead, add the lines it prints to `.deployignore` and run it again, since without them a deploy publishes the design. `research/` and `directions/` stay where they were, and the report says so.
 
 ## 6. The commit
 
-`fig-to-block-theme` step 5. In a repository whose project folder is `design/`, `research/` and `directions/` may be uncommitted too: whether they are committed is the team's call, so leave them and say in the report that they are not committed.
+`fig-to-block-theme` step 5, with `prep-handoff` where it names fig-to-html as the writer of `design/kosh-findings.md`. In a repository whose project folder is `design/`, `research/` and `directions/` may be uncommitted too: whether they are committed is the team's call, so leave them and say in the report that they are not committed.
 
 ## 7. The theme
 

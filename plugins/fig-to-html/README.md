@@ -63,7 +63,7 @@ The pages are also held to the team's accessibility and design standards (WCAG 2
 
 Two tools do the checking: `scripts/check-package.mjs <handoff folder>` reads the package and exits non-zero on a failure, and `scripts/page-audit.js` is run in the page for what only a browser can measure. A reviewer that did not build the page compares it with the exports once at the end.
 
-**Then the pages are tested, when the [Kosh](https://github.com/a8cteam51/kosh) plugin is installed.** The run serves the pages on this computer and runs Kosh's functional and accessibility tests on them, in Kosh's own browser. It writes every finding to `kosh-findings.md` beside the package, fixes each one that is the pages' own, and runs the tests once more. What the second test still finds is reported and not fixed. A fault the designer drew is built as drawn and recorded for the designer, as above. Without Kosh the run ends at the package check and says the pages were not tested.
+**Then the pages are tested, when the [Kosh](https://github.com/a8cteam51/kosh) plugin is installed.** The run serves the pages on this computer and runs Kosh's functional and accessibility tests on them, in Kosh's own browser. It writes every finding to `kosh-findings.md` beside the package, fixes each one that is the pages' own, and runs the tests once more. What the second test still finds is reported and not fixed. A fault the designer drew is built as drawn and recorded for the designer, as above. Without Kosh the run ends at the package check and says the pages were not tested. The step is `references/kosh-on-a-package.md`, one document that sp-site-design-harness ships too.
 
 ## The reader on its own
 

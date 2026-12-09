@@ -103,7 +103,7 @@ Start Claude Code **in the repository** (`<site>/wp-content`), so the package la
 
 fig-to-html asks which frames, draws each frame's picture from the file to check its pages against, and writes the package. If you have 1:1 PNG exports from Figma, name their folder and it checks against those instead. With Kosh installed it ends by testing the pages it wrote: Kosh's functional and accessibility tests, one round of fixes, and the tests once more. Its findings are in `design/kosh-findings.md`.
 
-**From a brief.** With no design, `sp-site-design-harness` makes one: `research-intake`, then `create-design` for homepage options, then `/prep-handoff` once a direction is chosen. It writes `research/`, `directions/` and `handoff/` under `design/`.
+**From a brief.** With no design, `sp-site-design-harness` makes one: `research-intake`, then `create-design` for homepage options, then `/prep-handoff` once a direction is chosen. It writes `research/`, `directions/` and `handoff/` under `design/`. With Kosh installed, `/prep-handoff` ends the same way fig-to-html does: Kosh's two tests on the pages, one round of fixes, and the tests once more.
 
 Either way the result is the same package:
 

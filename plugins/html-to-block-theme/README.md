@@ -47,7 +47,7 @@ With `sp-site-design-harness` installed too, the same goes for a design made wit
 
 > The partner signed off. Take the approved design all the way to a block theme on my Studio site `example-site`.
 
-The `design-to-block-theme` skill packages the design with the harness's `/prep-handoff`, checks the package, commits it on a branch, builds the theme and, with Kosh, tests and fixes it. A design kept outside the site's repository is copied into it first. It pushes nothing and puts nothing on a shared site.
+The `design-to-block-theme` skill packages the design with the harness's `/prep-handoff`, checks the package, commits it on a branch, builds the theme and, with Kosh, tests and fixes first the pages and then the built site. A design kept outside the site's repository is copied into it first. It pushes nothing and puts nothing on a shared site.
 
 ## Prerequisites
 
