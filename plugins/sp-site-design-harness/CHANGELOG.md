@@ -2,6 +2,11 @@
 
 Earlier history is in `STATUS.md` and `DECISIONS.md`.
 
+## [0.5.1] - 2026-12-09
+
+### Changed
+- **`scripts/check-package.mjs` is a symlink to `shared/check-package.mjs`,** at the root of the repository, in place of one of three copies that had to be kept byte-identical. Installing the plugin puts the file itself there, so an installed plugin is as it was. The checker's own behaviour is unchanged.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added

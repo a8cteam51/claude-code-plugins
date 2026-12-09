@@ -16,6 +16,7 @@ Automattic Special Projects helps interesting people, projects, and organization
 a8cteam51-claude-code-plugins/
 ├── .claude-plugin/
 │   └── marketplace.json          # Plugin registry
+├── shared/                        # Files that two or more plugins ship (symlinked into each)
 ├── plugins/
 │   └── plugin-name/
 │       ├── CHANGELOG.md           # Version history
@@ -42,6 +43,16 @@ All skills must have a `SKILL.md` file with YAML frontmatter:
   - `allowed-tools` - restrict which tools the skill may use
   - `model` - pin a model for the skill
 - **Body**: Markdown instructions, examples, and guidelines
+
+### Files that plugins share
+
+A plugin is installed as a copy of its own directory, so it cannot read a sibling plugin's files or a path above itself. A file that two or more plugins need lives once, under `shared/` at the repository root, and each plugin that ships it has a relative symlink to it:
+
+```bash
+ln -s ../../../shared/check-package.mjs plugins/my-plugin/scripts/check-package.mjs
+```
+
+Installing the plugin puts a copy of the file in the symlink's place. Edit the file in `shared/`, never through a plugin, and bump the version of every plugin that links to it. `scripts/contract-checks.sh` fails a symlink that is absolute, broken, or leads into another plugin or outside the repository, and a file in `shared/` that no plugin links to. A checkout needs symlink support (on Windows, Developer Mode or `git config core.symlinks true`).
 
 ## Using This Marketplace
 

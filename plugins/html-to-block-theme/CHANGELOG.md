@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.23.1] - 2026-12-09
+
+### Changed
+- **`scripts/check-package.mjs` is a symlink to `shared/check-package.mjs`,** at the root of the repository, in place of one of three copies that had to be kept byte-identical. Installing the plugin puts the file itself there, so an installed plugin is as it was. The checker's own behaviour is unchanged.
+
 ## [0.23.0] - 2026-12-09
 
 A design made with sp-site-design-harness had no run of its own. Its `/prep-handoff` ends by telling the designer to commit the package and ask for the build in a new session, and `fig-to-block-theme` covers a Figma file only.
