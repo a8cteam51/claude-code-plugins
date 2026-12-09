@@ -308,20 +308,25 @@ function deliver( $dir ) {
 			++$relinked;
 			continue;
 		}
-		$result = wp_update_post(
-			array(
-				'ID'            => $id,
-				'post_status'   => $item['status'],
-				'post_title'    => wp_slash( $item['title'] ),
-				'post_name'     => $item['slug'],
-				'post_parent'   => $parent_of( $item ),
-				'menu_order'    => $item['menu_order'],
-				'post_excerpt'  => wp_slash( $item['excerpt'] ),
-				'post_content'  => wp_slash( $content ),
-				'page_template' => '',
-			),
-			true
+		$fields = array(
+			'ID'            => $id,
+			'post_status'   => $item['status'],
+			'post_title'    => wp_slash( $item['title'] ),
+			'post_name'     => $item['slug'],
+			'post_parent'   => $parent_of( $item ),
+			'menu_order'    => $item['menu_order'],
+			'post_excerpt'  => wp_slash( $item['excerpt'] ),
+			'post_content'  => wp_slash( $content ),
+			'page_template' => '',
 		);
+		$date   = published_at( $item );
+		if ( '' !== $date ) {
+			// The same moment as on the source, in the target's own time zone.
+			$fields['post_date_gmt'] = $date;
+			$fields['post_date']     = get_date_from_gmt( $date );
+			$fields['edit_date']     = true;
+		}
+		$result = wp_update_post( $fields, true );
 		if ( is_wp_error( $result ) ) {
 			throw new Stop( 'write-failed', $where . ': ' . $result->get_error_message() );
 		}
@@ -625,13 +630,30 @@ function urls_renewed( $markup, array $media, array $import ) {
 }
 
 /**
+ * The moment a published post of the pack was published, as GMT, or '' when the pack does not say
+ * (a draft has none, and a pack made before dates were packed carries none).
+ *
+ * @param array $item A post of the pack.
+ * @return string
+ */
+function published_at( array $item ) {
+	if ( 'publish' !== $item['status'] || empty( $item['date_gmt'] ) || '0000-00-00 00:00:00' === $item['date_gmt'] ) {
+		return '';
+	}
+	return (string) $item['date_gmt'];
+}
+
+/**
  * What each setting is to be: array( option => array( kind, source, id, show ) ). kind is
  * post or media (its target id is known once it exists) or value. id is the target value
  * when it is known now, else null.
  */
 function settings_plan( array $settings, array $by_path, array $ours, array $ours_media ) {
 	$plan = array();
-	if ( ! empty( $settings['show_on_front'] ) ) {
+	// A front page that was not packed leaves the setting alone: "page" with no page of the pack
+	// behind it would show whatever page the target already names, or none.
+	$front_page_missing = isset( $settings['show_on_front'] ) && 'page' === $settings['show_on_front'] && empty( $settings['page_on_front']['path'] );
+	if ( ! empty( $settings['show_on_front'] ) && ! $front_page_missing ) {
 		$plan['show_on_front'] = array(
 			'kind' => 'value',
 			'id'   => $settings['show_on_front'],
@@ -951,6 +973,9 @@ function read_back( array $posts, array $media, array $map_post, array $map_medi
 				'post_excerpt' => $item['excerpt'],
 				'menu_order'   => (string) $item['menu_order'],
 			);
+			if ( '' !== published_at( $item ) ) {
+				$expected['post_date_gmt'] = published_at( $item );
+			}
 			if ( (string) get_post_meta( $target->ID, '_wp_page_template', true ) !== $item['template'] ) {
 				$failures[] = $where . ' id=' . $target->ID . ': the template was not stored as intended';
 			}

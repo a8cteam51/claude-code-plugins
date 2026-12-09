@@ -18,6 +18,8 @@ On throwaway Studio sites (WordPress 7.2), with a fixture site of parent and chi
 - The dry run left the target's database dump and file list unchanged, and left no folder behind.
 - `--write` created every post and file, and an independent check of the target found every id, address, parent, template, menu reference and setting correct.
 - A second `--write` created nothing.
+- A published page keeps the moment it was published, written in the target's own time zone. Checked with a backdated page and a target in another zone.
+- A source whose front page could not be packed leaves the target's front page setting as it was.
 - A wrong home address, a page of the target's own, posts of another pack, a missing template, and a slug held by the default Privacy Policy draft each refused with nothing changed.
 - After a delivered page was deleted, the next run made only that page again and rewrote the menu and the child page that pointed at it.
 - The SSH path with local stand-ins for `ssh` and `wp`, onto a target that already had media files of the same names.

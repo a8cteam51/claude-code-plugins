@@ -21,7 +21,7 @@ Never use `studio push` for this, and never write to the target's database any o
 A local Studio site was built for a client, and the content now has to go to the real site: a new WordPress site whose theme and plugins are already there. This moves that content one time. It moves:
 
 - The posts of type `page`, `wp_block` (synced patterns) and `wp_navigation` (navigation menus), published and draft. `--add-post-type post` (or any other registered type) adds more types.
-- For each post: title, slug, status, content, excerpt, parent, menu order and page template. A pattern keeps its synced or unsynced setting. A menu keeps its slug.
+- For each post: title, slug, status, content, excerpt, parent, menu order and page template, and for a published post the moment it was published. A pattern keeps its synced or unsynced setting. A menu keeps its slug.
 - The media those posts use, and the site logo and icon: the original files, with title, caption and alt text, in the same year/month folders.
 - The settings `show_on_front`, `page_on_front`, `page_for_posts`, `site_logo` and `site_icon`.
 - The list of active plugins, as a report only. It installs nothing.

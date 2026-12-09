@@ -311,6 +311,7 @@ function pack_site( $dir ) {
 			'path'           => $paths[ $id ],
 			'parent_path'    => $parent ? $paths[ $parent ] : '',
 			'status'         => $row->post_status,
+			'date_gmt'       => $row->post_date_gmt, // The moment it was published; the target writes its local time from this.
 			'excerpt'        => $row->post_excerpt,
 			'menu_order'     => (int) $row->menu_order,
 			'template'       => 'default' === $template ? '' : $template,
