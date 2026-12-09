@@ -8,7 +8,7 @@ argument-hint: "<file.fig | unzipped folder> [frame names] [--images <folder of 
 
 Read a Figma `.fig` export directly, and write the frames the user names as responsive vanilla HTML, CSS and JavaScript. The file supplies structure, text, tokens, images, vectors and the designer's notes. It holds no picture of a frame, so the reader draws one from the outlines the file stores, and that is what the result is checked against. A 1:1 PNG export from Figma is used instead wherever the user supplies one.
 
-What comes out is a handoff package: the pages in `source/`, and beside them `DESIGN.md`, `decisions.md` and `views.md`. It is the same package `sp-site-design-harness` writes, so html-to-block-theme builds from either. One file is this plugin's own: `annotations.md`, the reader's log of every annotation in the frames it read, for the build to refer to. `references/handoff-package.md` is the specification of every file in it: read it before step 6.
+What comes out is a handoff package: the pages in `source/`, and beside them `DESIGN.md`, `decisions.md` and `views.md`. It is the same package `sp-site-design-harness` writes, so html-to-block-theme builds from either. One file is this plugin's own: `annotations.md`, the reader's log of every annotation in the frames it read, for the build to refer to. `references/handoff-package.md` is the specification of every file in it, and of what this plugin's package adds: read it before step 6. It is one document, shared with sp-site-design-harness and html-to-block-theme. `references/writing-the-package.md` is what this plugin does to write it from a `.fig`.
 
 Matching the designer's picture is half the job. The page must also meet the team's standards, and the file must be checked for what a hand-off should hold. `references/standards.md` has both, with what wins when the file and a standard disagree: read it before step 2.
 
@@ -162,9 +162,9 @@ Copy what is used into `<out>/handoff/source/assets/`, under names that say what
 
 ### 6. Write the pages
 
-Read `references/handoff-package.md` § `source/` first. It fixes the file names, the one stylesheet and one script, local fonts, the shared header and footer, and how links and placeholders are written. In short: one HTML file per view in `<out>/handoff/source/`, named for what it builds as (`home.html` for the homepage, `<slug>.html` for a page, `<view>--<state>.html` for a second state), all linking `assets/site.css`. Vanilla only: no framework, no build step, nothing loaded from another host.
+Read `references/handoff-package.md` § `source/` first. It fixes the file names, the one stylesheet and one script, local fonts, the shared header and footer, and how links and placeholders are written.
 
-When `<out>/handoff/source/` already holds pages, read its `site.css`, header and footer before writing: the new page uses them, and adds its own rules at the end of `site.css`.
+When `<out>/handoff/source/` already holds pages, read its `site.css`, header and footer before writing: the new page uses them, and adds its own rules at the end of `site.css` (`references/writing-the-package.md` § Adding to a package).
 
 - **The desktop frame is the source of truth.** Reproduce it exactly at its own width.
 - **The mobile frame, when there is one, is the narrow end.** Reproduce it at its width. Between the two, and above the desktop width, make the decisions a careful front-end developer would: where columns stack, how type and spacing step down, what a row of cards does when it runs out of room. Variables and text styles with a desktop and a mobile mode in `tokens.json` give the two ends of a value, and the two frames give the rest: where a size, a gap, a padding or a radius differs between the frames, run it evenly from one to the other across the widths between (`clamp()`), and change layout at chosen widths.
@@ -178,7 +178,7 @@ When `<out>/handoff/source/` already holds pages, read its `site.css`, header an
 - Use semantic HTML. The file gives a layer's look, not its role: decide headings, navigation, lists, buttons and links from what the layer is for.
 - Text is the file's text, character for character. A line broken by hand in both frames is a `<br>`. One broken in a single frame is usually a fix for that width: get the same break from a width on the element, or from a `<br>` shown only at that frame's widths, and leave it out where it sits in content an editor will replace. Say which in `decisions.md`. Do not reach for balanced wrapping to get one break: it moves the others.
 - A layer with a `component` that has a hover variant gets that hover. A link or button with no hover drawn gets a plain one, listed as inferred.
-- Fonts are named in the file but not included. Put the font files in `assets/fonts/` with their licences and load them from there (`references/handoff-package.md` § Local fonts). A family that is not freely licensed needs the user's confirmation before it goes in.
+- Fonts are named in the file but not included. Put the font files in `assets/fonts/` with their licences and load them from there (`references/handoff-package.md` § Local fonts, and `references/writing-the-package.md` § Local fonts for where to get them). A family that is not freely licensed needs the user's confirmation before it goes in.
 - **Use the designer's notes.** An annotation that describes behaviour (a marquee that loops, a slider that drags, a hover effect) is part of the brief: build it, in plain JavaScript where it needs script. An annotation that cannot be acted on from the file alone goes into `decisions.md` as a deferral.
 
 ### 7. Check against the exports
@@ -204,7 +204,7 @@ A difference that cannot or should not be removed goes in the report with its si
 
 ### 8. Write the documents
 
-Write `DESIGN.md`, `views.md` and `decisions.md` in `<out>/handoff/`, each with the sections `references/handoff-package.md` gives it, in that order. Write `views.md` before `decisions.md`, which copies its content status in full.
+Write `DESIGN.md`, `views.md` and `decisions.md` in `<out>/handoff/`, each with the sections `references/handoff-package.md` gives a fig-to-html package, in that order, and `DESIGN.md` as `references/writing-the-package.md` § `DESIGN.md` adds. Write `views.md` before `decisions.md`, which copies its content status in full.
 
 - **`DESIGN.md`** is the rules: the tokens from `tokens.json` and the style guide in its frontmatter, per mode, under the Figma names `site.css` uses; then what each is for, in the designer's words where the file has them.
 - **`views.md`** is the map: every destination the design links to, which have a file, what each file builds as, and the content status, which lists every placeholder and every `#` link.
@@ -230,7 +230,7 @@ Run the checker, and read every line it prints:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/check-package.mjs" <out>/handoff
 ```
 
-It checks the files, links, fonts, shared header and footer, the three documents, the log of annotations against what was extracted, the colours and their contrast, the type-rendering baseline, and each page's structure. It exits non-zero on any failure. Then do the checks it cannot (`references/handoff-package.md` § Check the package). Fix what fails and run it again: a package with a failing check is not handed over.
+It checks the files, links, fonts, shared header and footer, the three documents, the log of annotations against what was extracted, the colours and their contrast, the type-rendering baseline, and each page's structure. It exits non-zero on any failure. Then do the checks it cannot (`references/handoff-package.md` § What it cannot check). Fix what fails and run it again: a package with a failing check is not handed over.
 
 ## Output
 
@@ -247,13 +247,10 @@ It checks the files, links, fonts, shared header and footer, the three documents
 
 In a project repository `<out>` is `<repository>/design/`. `handoff/` is tracked, `extract/` is ignored by git, and nothing under `design/` is deployed. The `.fig` and the PNG exports stay outside the repository: the run writes neither into it.
 
-The next step is html-to-block-theme. In a project repository, the package is committed with the repository, and html-to-block-theme 0.13.0 or later finds it by itself on a Studio site whose `wp-content` is a clone of that repository. Anywhere else, run html-to-block-theme on `<out>/handoff/source/`: it reads the three documents from `<out>/handoff/`, the folder above `source/`.
+The next step is html-to-block-theme, as `references/handoff-package.md` § After the package is written gives it.
 
 ## Report
 
 Tell the user where the package is, and in a project repository that `design/handoff/` is in the working tree and not yet committed. Say whether the run added lines to the repository's `.deployignore` or `.gitignore`, which are to be committed with it. Then which pages were converted and the file each became, how each compares with its export, what was inferred, which fonts were substituted, what the package still lacks, the open items, what the design fails that is the designer's to fix, what the file lacks against the hand-off checklist, and the result of the package check.
 
-End with the next step, in words the user can act on:
-
-- **In a project repository:** commit `design/handoff/`, and with it `.deployignore` and `.gitignore` when either has uncommitted changes: html-to-block-theme asks about anything uncommitted outside `design/` before it builds. Then, in a new session with the Studio site running whose `wp-content` is this repository: "Build the block theme from this repository's design on my Studio site `<site>`." html-to-block-theme finds `design/handoff/` by itself.
-- **Anywhere else:** "Build the block theme from `<absolute path of handoff/source/>` on my Studio site `<site>`."
+End with the next step, in the words `references/handoff-package.md` § After the package is written gives it.

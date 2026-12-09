@@ -185,7 +185,7 @@ Names for the palette follow the team's project template, so a theme built from 
 - A colour the pages use that has no variable gets a plain name for what it does (`button-gradient-shade`).
 - Never `border`, `text` or `link` as a slug. WordPress prints `.has-<slug>-color` for every palette entry, and `has-border-color`, `has-text-color` and `has-link-color` are classes core already puts on blocks, so a colour with one of those names would recolour them. Name such a colour by its role (`hairline`, `body`) and keep the Figma name beside it.
 
-In `site.css` a palette token is `--color-<slug>`. In `DESIGN.md` the colour key is the slug, with the Figma variable beside it, so the name can always be traced to the designer's file.
+How the palette is written in `site.css` and `DESIGN.md`, with the Figma variable beside each colour so the name can always be traced to the designer's file, is in `handoff-package.md` § fig-to-html and § Colours in `site.css`.
 
 **Everything else** (font sizes, spacing, radii, shadows) keeps its Figma name, lower case with hyphens, as `--<name>`. The team has no settled names for these yet.
 

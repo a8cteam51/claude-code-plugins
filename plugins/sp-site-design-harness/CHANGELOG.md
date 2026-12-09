@@ -2,6 +2,12 @@
 
 Earlier history is in `STATUS.md` and `DECISIONS.md`.
 
+## [0.5.3] - 2026-12-09
+
+### Changed
+- **The package's specification is one document, `references/handoff-package.md`, shared with fig-to-html and html-to-block-theme** (a symlink to `shared/handoff-package.md` at the root of the repository). It says what every package holds, what each producer adds, and the four things the two producers do differently. `prep-handoff`, `dev-handoff`, `design-site-templates` and `design-md-schema.md` point at it where they described the package's shape, and keep how the harness writes one. Nothing the harness writes has changed.
+- **`scripts/check-package.mjs` names, beside each check, the section of that document it enforces.** Comments only: it checks what it checked and prints what it printed.
+
 ## [0.5.2] - 2026-12-09
 
 ### Changed

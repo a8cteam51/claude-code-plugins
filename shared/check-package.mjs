@@ -15,6 +15,10 @@
 // One file. fig-to-html, sp-site-design-harness and html-to-block-theme each ship it as
 // scripts/check-package.mjs, a symlink to this file, because a plugin cannot read another plugin's files:
 // installing a plugin puts a copy of this file in the symlink's place. Edit it here, in shared/.
+//
+// The rules it checks are in handoff-package.md, shared the same way, beside it here. Each check below
+// names, as "§ <heading>", the section of that document that sets its rule, and the document's
+// § The package checker lists the checks. Change a heading in both places.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -57,6 +61,7 @@ const views = docs['views.md'] || '';
 
 // ---------------------------------------------------------------- which producer
 
+// § Which producer wrote it
 const annotations = read(path.join(root, 'annotations.md'));
 // A Figma node id as fig-to-html writes one: in backticks, or with three digits or more on one side. A time
 // (7:30) or a ratio (16:9, 1:1) in a harness package's Sitemap is neither.
@@ -74,9 +79,10 @@ info(
 
 // ---------------------------------------------------------------- files
 
+// § What every package holds
 check('The three documents exist beside source/', Object.entries(docs).filter(([, text]) => text === null).map(([name]) => `${name}: missing`), '', 'Write it beside source/, with the sections its producer gives it.');
 if (fig) {
-	// The log of annotations is written by `fig.mjs annotations` from the reader's output, which sits beside the package.
+	// § annotations.md. The log of annotations is written by `fig.mjs annotations` from the reader's output, which sits beside the package.
 	const extractDir = path.join(root, '..', 'extract');
 	const extracted = fs.existsSync(extractDir) ? fs.readdirSync(extractDir).map((folder) => read(path.join(extractDir, folder, 'notes.json'))).filter(Boolean).map((text) => JSON.parse(text)) : [];
 	const sameText = (text) => text.replace(/[ \t]+$/gm, '');
@@ -92,7 +98,9 @@ if (fig) {
 		'Write it again with fig-to-html: node scripts/fig.mjs annotations <out>/extract --out <out>/handoff/annotations.md. Never edit it by hand.',
 	);
 } else figOnly.push('annotations.md');
+// § What every package holds
 check('source/ holds at least one page', pages.length ? [] : ['source/: no .html file'], `${pages.length} page${pages.length === 1 ? '' : 's'}`, 'Put the pages in source/.');
+// § One stylesheet, one script
 check('assets/site.css exists', css ? [] : ['source/assets/site.css: missing'], '', 'Keep the one stylesheet at source/assets/site.css and link it from every page.');
 
 const html = Object.fromEntries(pages.map((p) => [p, fs.readFileSync(path.join(src, p), 'utf8')]));
@@ -117,6 +125,7 @@ for (const [page, text] of Object.entries(html)) {
 	].map((a) => a.value).filter((v) => v && !isData(v));
 }
 
+// § One stylesheet, one script; § Local fonts
 check(
 	'Nothing is loaded from another host',
 	[...Object.entries(loaded).flatMap(([page, list]) => list.filter(isRemote).map((v) => `source/${page}: loads ${v}`)), ...cssUrls.filter(isRemote).map((v) => `source/assets/site.css: loads ${v}`)],
@@ -126,6 +135,7 @@ check(
 
 const escapes = (v) => /^(file:|\/|[A-Za-z]:\\)/.test(v) || path.relative(src, path.resolve(src, v)).startsWith('..');
 const links = Object.fromEntries(Object.entries(html).map(([page, text]) => [page, attrs(text, ['a', 'area', 'form'], ['href', 'action']).map((a) => a.value)]));
+// § Links and content
 check(
 	'No path reaches outside source/',
 	[
@@ -149,6 +159,7 @@ for (const v of cssUrls.filter((x) => !isRemote(x) && !isData(x))) {
 	used.add(file);
 	if (!fs.existsSync(path.join(src, file))) missing.push(`source/assets/site.css: ${v} does not exist`);
 }
+// § Links and content
 check('Every file a page or the stylesheet refers to exists', missing, `${used.size} files`, 'Add the file, or correct the path.');
 
 const assets = fs.existsSync(path.join(src, 'assets')) ? walk(path.join(src, 'assets')).map((f) => path.join('assets', f)) : [];
@@ -156,9 +167,11 @@ const assets = fs.existsSync(path.join(src, 'assets')) ? walk(path.join(src, 'as
 const isLicence = (f) => /(^|[/_. -])(OFL|LICEN[CS]E|COPYING)([._ -][^/]*)?$/i.test(f) && !/\.(woff2?|ttf|otf|eot|png|jpe?g|gif|webp|avif|svg)$/i.test(f);
 const unused = assets.filter((f) => !used.has(f) && !isLicence(f));
 // fig-to-html's package promises that nothing in assets/ is unused; the harness's rules do not ask it.
+// § What each producer adds (§ fig-to-html, § sp-site-design-harness)
 if (fig) check('Nothing in assets/ is unused', unused.map((f) => `source/${f}: no page and not the stylesheet uses it`), '', 'Delete the file, or use it.');
 else if (unused.length) info('Files in assets/ that no page and not the stylesheet uses', unused.map((f) => `source/${f}`).join(', '));
 
+// § One stylesheet, one script
 check(
 	'One stylesheet and one script, both in assets/',
 	Object.entries(html).flatMap(([page, text]) => [
@@ -180,6 +193,7 @@ const licenceIn = (dir) => fs.existsSync(dir) && fs.readdirSync(dir).some(isLice
 // A licence is beside a font when it is in the font's own folder or in assets/fonts/.
 const unlicensed = fontFiles.filter((v) => !isRemote(v)).map((v) => path.resolve(path.dirname(cssPath), v.split(/[?#]/)[0])).filter((file) => !licenceIn(path.dirname(file)) && !licenceIn(fontDir));
 const licenceCount = fs.existsSync(fontDir) ? walk(fontDir).filter(isLicence).length : 0;
+// § Local fonts; § Font licence files
 check(
 	'Fonts are local files with a licence beside them',
 	[
@@ -192,7 +206,7 @@ check(
 
 // ---------------------------------------------------------------- shared chrome
 
-// The site's header is the first <header> before <main>, and its footer the first <footer> after it, each
+// § Shared chrome. The site's header is the first <header> before <main>, and its footer the first <footer> after it, each
 // to its own closing tag: a post's or a comment's header and footer inside <main> are not the chrome.
 const region = (text, tag) => {
 	const open = text.search(/<main\b/i);
@@ -225,18 +239,21 @@ for (const tag of ['header', 'footer']) {
 // ---------------------------------------------------------------- links and the documents
 
 const pageSet = new Set(pages);
+// § Links and content
 check(
 	'Every internal link goes to a file in the set, or is # and recorded',
 	Object.entries(links).flatMap(([page, list]) => list.filter((v) => !isRemote(v) && !/^(#|mailto:|tel:)/.test(v) && !fs.existsSync(path.join(src, v.split(/[?#]/)[0]))).map((v) => `source/${page}: ${v} is not a file in source/`)),
 	'',
 	"Point the link at a file in the set, or make it href=\"#\" and list it in the page's content status entry.",
 );
+// § views.md (Content status)
 const hashCount = Object.fromEntries(Object.entries(links).map(([page, list]) => [page, list.filter((v) => v === '#').length]));
 info('Links to # per page, to match against the content status in views.md', Object.entries(hashCount).map(([page, n]) => `${page}: ${n}`).join(', '));
 
+// § views.md; § Files views.md names
 check('views.md names every page in source/', pages.filter((p) => !mentions(views, p)).map((p) => `views.md: ${p} is not named`), '', 'Give the file its row in views.md § Views.');
-// fig-to-html's views.md names no file it lacks anywhere. The harness's lists its files in these
-// sections, and its Fixes to the homepage may name what the homepage linked to before.
+// § Files views.md names. fig-to-html's views.md names no file it lacks anywhere. The harness's lists its
+// files in these sections, and its Fixes to the homepage may name what the homepage linked to before.
 const listing = fig ? views : ['Sitemap', 'Views', 'Shared chrome', 'Content status'].map((h) => section(views, h) || '').join('\n');
 check(
 	'Every page views.md lists as a file exists',
@@ -245,6 +262,7 @@ check(
 	'Add the file to source/, or correct the name in views.md.',
 );
 const status = section(views, 'Content status');
+// § views.md
 check(
 	'views.md has a content status with an entry per page',
 	!views ? ['views.md: missing'] : status === null ? ['views.md: no "Content status" section'] : pages.filter((p) => !mentions(status, p)).map((p) => `views.md: § Content status has no entry for ${p}`),
@@ -253,6 +271,7 @@ check(
 );
 // html-to-block-theme reads these sections by name: a destination with no file from the Sitemap, the
 // differences it must not correct, and each behaviour the build has to make.
+// § views.md; § fig-to-html (its views.md)
 const viewsSections = fig ? ['Sitemap', 'Differences from the exports'] : ['Sitemap'];
 if (!fig) figOnly.push('views.md § Differences from the exports');
 check(
@@ -261,6 +280,7 @@ check(
 	'',
 	'Add the section under that heading: html-to-block-theme reads it by name.',
 );
+// § decisions.md; § fig-to-html (its decisions.md)
 const decisionsSections = fig ? ['Content status', 'The designer.s notes', 'Interactions', 'Standards'] : ['Content status', 'Interactions'];
 if (!fig) figOnly.push("decisions.md § The designer's notes and § Standards");
 check(
@@ -270,6 +290,7 @@ check(
 	'Add the section under that heading: html-to-block-theme reads it by name.',
 );
 
+// § Links and content
 const visible = (text) => text.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '').replace(/<[^>]+>/g, ' ');
 check('Nothing visible on a page says "placeholder"', Object.entries(html).filter(([, text]) => /placeholder|lorem ipsum/i.test(visible(text))).map(([page]) => `source/${page}: says "placeholder" or "lorem ipsum"`), '', "Take the label off the page and record the item in the page's content status entry.");
 
@@ -303,9 +324,9 @@ for (const line of block('colors')) {
 }
 const same = (a, b) => (a || '').toLowerCase() === (b || '').toLowerCase();
 const rootValues = [...rootVars.keys()].map(cssVar);
-// fig-to-html names each colour --color-<slug> in site.css. The harness keeps the design's palette and
-// role aliases in :root, so its colour is right when --color-<slug> has its value or, with none, a
-// property in :root does.
+// § Colours in site.css. fig-to-html names each colour --color-<slug> in site.css. The harness keeps the
+// design's palette and role aliases in :root, so its colour is right when --color-<slug> has its value
+// or, with none, a property in :root does.
 const colourProblems = [...colours].filter(([slug, value]) => (fig || cssVar(`color-${slug}`) !== undefined ? !same(cssVar(`color-${slug}`), value) : !rootValues.some((v) => same(v, value))));
 check(
 	fig ? 'DESIGN.md\'s colours equal --color-<slug> in site.css' : 'DESIGN.md\'s colours are in site.css\'s :root',
@@ -315,6 +336,7 @@ check(
 	`${colours.size} colours`,
 	colours.size ? (fig ? 'site.css is right: give DESIGN.md its value, and name the property --color-<slug>.' : 'site.css is right: give DESIGN.md its value.') : 'List the palette under colors: in the frontmatter, keyed by palette slug.',
 );
+// § DESIGN.md
 check('No palette slug collides with a class WordPress core uses', [...colours.keys()].filter((slug) => ['border', 'text', 'link'].includes(slug)).map((slug) => `DESIGN.md: ${slug}, and core puts has-${slug}-color on blocks`), '', 'Rename the colour by its role, in DESIGN.md and in site.css.');
 
 // Contrast of the pairings DESIGN.md lists: `- [ink, canvas]`, with `large` or `ui` as a third item for the 3:1 cases.
@@ -334,7 +356,8 @@ const ratio = (a, b) => {
 	return (hi + 0.05) / (lo + 0.05);
 };
 const pairs = block('pairs').map((l) => /^\s+-\s*\[\s*([a-z0-9-]+)\s*,\s*([a-z0-9-]+)\s*(?:,\s*(large|ui)\s*)?\]/.exec(l)).filter(Boolean);
-// fig-to-html lists the pairings under pairs; the harness checks contrast in its design steps and lists none.
+// § fig-to-html (its DESIGN.md); § sp-site-design-harness. fig-to-html lists the pairings under pairs; the
+// harness checks contrast in its design steps and lists none.
 if (!pairs.length && fig) fail('DESIGN.md lists the colour pairings the pages use, under pairs', ['DESIGN.md: no pairs in the frontmatter, so contrast was not checked'], 'List each text or icon colour with the background it sits on under pairs: - [ink, canvas], with large or ui as a third item for the 3:1 cases.');
 else if (!pairs.length) figOnly.push("DESIGN.md's pairs, so contrast");
 else {
@@ -358,11 +381,13 @@ else {
 
 // ---------------------------------------------------------------- standards readable from the source
 
-// fig-to-html's standards put the type-rendering baseline in site.css. The harness's put it in the built theme.
+// § The type-rendering baseline. fig-to-html's standards put the type-rendering baseline in site.css. The
+// harness's put it in the built theme.
 const baseline = ['font-synthesis: none', 'text-rendering: geometricPrecision', '-webkit-font-smoothing: antialiased', '-moz-osx-font-smoothing: grayscale', 'text-wrap-style: pretty', 'scroll-behavior: smooth'].filter((rule) => !css.replace(/\s+/g, ' ').includes(rule));
 if (fig) check('The type-rendering baseline is in site.css', baseline.map((rule) => `source/assets/site.css: missing ${rule}`), '', "Add the baseline as fig-to-html's standards.md gives it.");
 else if (baseline.length) info('The type-rendering baseline is not all in site.css; the harness has the build apply it to the theme', `missing ${baseline.join(', ')}`);
 else pass('The type-rendering baseline is in site.css');
+// § Structure and accessibility, for this check and the rest of this part
 check('site.css writes text-wrap-style, never the text-wrap shorthand', /(^|[\s;{])text-wrap\s*:/.test(css) ? ['source/assets/site.css: uses the text-wrap shorthand'] : [], '', 'Write text-wrap-style: the shorthand also sets text-wrap-mode, which undoes an inherited nowrap.');
 check('Motion stops for prefers-reduced-motion', /animation|transition/.test(css) && !/prefers-reduced-motion:\s*reduce/.test(css) ? ['source/assets/site.css: animates and has no prefers-reduced-motion rule'] : [], '', 'Add a @media (prefers-reduced-motion: reduce) rule that stops what moves.');
 check('A focus indicator is styled', /:focus-visible/.test(css) ? [] : ['source/assets/site.css: no :focus-visible rule'], '', 'Style :focus-visible for links, buttons and fields.');
@@ -389,10 +414,12 @@ for (const [page, text] of Object.entries(html)) {
 	}
 	check(`${page}: structure, landmarks, alt text and labels`, problems.map((p) => `source/${page}: ${p}`), '', 'One h1, no skipped heading level, a <header>, <main> and <footer>, a label on each of two or more <nav>, a skip link, lang, a viewport that allows zoom, alt on every image, a label on every field.');
 }
+// § Which producer wrote it; § What each producer adds
 if (figOnly.length) info("Not checked, because only fig-to-html's packages have them", figOnly.join('; '));
 
 // ---------------------------------------------------------------- report
 
+// § The package checker; § What it cannot check
 for (const r of results) {
 	console.log(`${r.ok === null ? 'NOTE' : r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.detail ? ` — ${r.detail}` : ''}`);
 	if (r.ok === false) {

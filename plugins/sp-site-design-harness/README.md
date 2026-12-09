@@ -73,7 +73,9 @@ you, then works in stages and can be re-run to resume:
    check.
 
 **Output:** `handoff/DESIGN.md`, `handoff/decisions.md`, `handoff/views.md`,
-`handoff/source/` (the site as HTML, ready for html-to-block-theme).
+`handoff/source/` (the site as HTML, ready for html-to-block-theme). What
+each holds is in `references/handoff-package.md`, one document that
+fig-to-html and html-to-block-theme ship too.
 
 `design-site-templates` also works on its own, outside this harness: give
 it any homepage HTML file and an output folder.

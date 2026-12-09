@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.23.2] - 2026-12-09
+
+### Changed
+- **The package's specification is one document, `skills/html-to-block-theme/references/handoff-package.md`, shared with fig-to-html and sp-site-design-harness** (a symlink to `shared/handoff-package.md` at the root of the repository). It says what every package holds, what each producer adds, and how the two are told apart. Phase 1, step 5 points at it for what a package is, and keeps what the build does with one.
+- **`scripts/check-package.mjs` names, beside each check, the section of that document it enforces.** Comments only: it checks what it checked and prints what it printed.
+
 ## [0.23.1] - 2026-12-09
 
 ### Changed

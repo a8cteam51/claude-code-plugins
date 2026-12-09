@@ -120,7 +120,8 @@ republish. When the user says the partner has signed off, continue to Step 5
    it again. Stop when it exits 0, or when what still fails is not the
    package's to fix: a rule the approved design itself breaks is the
    designer's to change, and is reported in item 3. Then the checks it can
-   make only in part:
+   make only in part (the rules they hold the package to are in
+   `../../references/handoff-package.md`):
    - Every `*.html` in `handoff/source/` loads over loopback HTTP with no
      same-origin request failing and no console errors.
    - No path in `handoff/source/` reaches outside it (`grep` for `../` and
@@ -166,22 +167,10 @@ handoff/
   source/       the site as HTML (home + views + states + sitemap pages + assets)
 ```
 
-Next, and say it in these words so the user can act on it:
-
-- **In a project repository** (the project folder is `<repository>/design/`):
-  commit `design/handoff/`, which nothing has committed, and with it
-  `.deployignore` and `.gitignore` when either has uncommitted changes:
-  html-to-block-theme asks about anything uncommitted outside `design/`
-  before it builds. Then, in a new
-  session with the Studio site running whose `wp-content` is this
-  repository: "Build the block theme from this repository's design on my
-  Studio site `<site>`." html-to-block-theme finds `design/handoff/` by
-  itself.
-- **Anywhere else:** "Build the block theme from `<absolute path of
-  handoff/source/>` on my Studio site `<site>`." It reads `DESIGN.md`,
-  `decisions.md` and `views.md` from `handoff/`, the folder above `source/`.
-
-Either way it carries the content status into its report.
+Next, the step `../../references/handoff-package.md` § After the package is
+written gives, in its words, so the user can act on it. In a project
+repository the project folder is `<repository>/design/`, so the package is
+`design/handoff/`.
 
 ## Reporting
 

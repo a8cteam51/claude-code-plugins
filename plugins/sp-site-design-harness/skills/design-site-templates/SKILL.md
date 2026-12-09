@@ -296,37 +296,12 @@ edits; the pane caches stylesheets.
 <notes>  (default <out>/views.md)
 ```
 
-The notes file has these sections, in order:
-
-1. **Concept**: the two sentences from Step 1. Then one line giving the two
-   widths the views were designed and checked at (1440 and 375).
-   html-to-block-theme takes them as the two ends of a fluid token, and
-   assumes a 390px phone width when a design's documents give none.
-2. **Sitemap**: one row per destination, giving the label, kind (template
-   view, page, external), file or URL, slug, and where it came from (nav,
-   footer, CTA, brief).
-3. **Views**: a table with file, purpose, how it builds (from view-specs),
-   and the one-line concept note. Every sitemap page is listed.
-4. **Shared chrome**: the header(s) and footer, and which views use which.
-5. **Inventory** and **New components** (Step 2).
-6. **Content status**: one entry per view and sitemap page, each listing
-   the exact placeholder strings on it, each placeholder image, and every
-   `#` link with what it should point to. A page with none says so. Then
-   what the client needs to supply (post content, author names, images,
-   external URLs, facts left out per view-specs § Everywhere).
-   html-to-block-theme copies this list into its report, so a string missing here looks
-   finished on the built site. Items the chrome repeats on every page (the
-   Book button's `#`, social `#` links, the newsletter form's `action`) may
-   be listed once under "On every page", with each page's entry listing only
-   what differs on it. A state file lists its own `#` links too, not "as
-   `single.html`": the package check reads each entry on its own.
-7. **Assumptions**: defaults used in Step 0 without confirmation.
-8. **Fixes to the homepage**: anything changed in `home.html` beyond the
-   stylesheet move, asset paths and local fonts (real nav, a skip link),
-   and why.
-9. **Open items**: critic findings not resolved, anything that needs a
-   decision, and each page of repeating content (Step 0) with how its
-   listing should be produced, if known.
+The notes file is the package's `views.md`, with the sections, in order,
+that `../../references/handoff-package.md` § `views.md` and
+§ sp-site-design-harness give it: the two sentences from Step 1 in Concept,
+how each view builds from view-specs, the Inventory and New components from
+Step 2, the facts left out per view-specs § Everywhere in the content
+status, and the assumptions and open items from Step 0 and the critic.
 
 ## Report
 

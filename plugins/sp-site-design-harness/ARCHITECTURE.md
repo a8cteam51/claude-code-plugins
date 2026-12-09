@@ -188,10 +188,8 @@ phase produces documents, not code.
 
 **Process:**
 1. **Draft `handoff/DESIGN.md`** from the chosen direction's tokens file, in
-   the google-labs-code/design.md schema (YAML frontmatter tokens + prose
-   sections: Overview, Colors, Typography, Layout, Elevation & Depth, Shapes,
-   Components, Do's and Don'ts). Sections with nothing to say get an explicit
-   `omitted` key rather than being silently dropped.
+   the google-labs-code/design.md schema, with the frontmatter and sections
+   `references/handoff-package.md` § `DESIGN.md` gives it.
 2. **Gap-fill against team standards.** Anything DESIGN.md needs that neither
    the chosen direction nor the brief specifies falls back to this plugin's
    forked `design-standards.md` — never an untethered aesthetic call at this
@@ -341,6 +339,7 @@ sp-site-design-harness/
         levels.md
   references/
     instruction-priority.md     the harness-wide priority order (§1)
+    handoff-package.md          the package's specification, one file shared with fig-to-html and html-to-block-theme
   README.md                     directive: what this is, phase-by-phase, for a
                                  new user or PM picking this up cold
 ```
