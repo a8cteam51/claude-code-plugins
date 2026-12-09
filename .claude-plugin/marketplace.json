@@ -129,7 +129,7 @@
       "name": "fig-to-html",
       "source": "./plugins/fig-to-html",
       "description": "Read a Figma .fig export directly, with no Figma app, account or API, and convert the frames you name into responsive vanilla HTML/CSS/JS. Extracts structure, text, tokens, images, vector artwork and the designer's annotations; draws each frame's picture from the file and checks the result against it, or against a 1:1 PNG export; writes the same handoff package as sp-site-design-harness (DESIGN.md, decisions.md, views.md and a source/ folder), with a log of every annotation beside it, which html-to-block-theme builds from.",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "author": {
         "name": "Automattic Special Projects"
       },
@@ -181,7 +181,7 @@
     {
       "name": "site-launch-comparison",
       "source": "./plugins/site-launch-comparison",
-      "description": "Capture full-page before/after screenshots of two versions of a website and build a self-contained side-by-side HTML comparison report. For re-themes, redesigns, replatforms, and staging-vs-production design QA.",
+      "description": "Capture full-page before/after screenshots of two versions of a website and build a self-contained side-by-side HTML comparison report. Built for re-themes, redesigns and replatforms, and for routine staging-vs-production design QA. Handles bot-check interstitials, cookie banners, lazy-loaded images, and agent shell time limits.",
       "version": "1.0.0",
       "author": {
         "name": "Automattic Special Projects"
@@ -198,7 +198,7 @@
     {
       "name": "vip-plugin-updates",
       "source": "./plugins/vip-plugin-updates",
-      "description": "Turn a folder of downloaded WordPress plugin zips into one pull request per plugin against a WordPress VIP repo that vendors its plugins in git. For sites where the VIP dashboard cannot generate plugin update PRs because the repo is not in the wpcomvip organisation.",
+      "description": "Turn a folder of downloaded WordPress plugin zips into one pull request per plugin against a WordPress VIP repo that vendors its plugins in git. For sites where the VIP dashboard cannot generate plugin update PRs because the repo is not in the wpcomvip organisation. Detects each repo's branches, plugins directory, PR label and production guards rather than being configured per site.",
       "version": "1.0.0",
       "author": {
         "name": "Automattic Special Projects"
@@ -240,7 +240,7 @@
     {
       "name": "fresh-eyes-review",
       "source": "./plugins/fresh-eyes-review",
-      "description": "Re-examine a change Claude just made, catch the bugs, missed callers, unverified assumptions and regressions that survived the first pass, and fix them.",
+      "description": "Re-examine a change Claude just made, catch the bugs, missed callers, unverified assumptions and regressions that survived the first pass, and fix them. Works from the real diff and ground truth rather than memory, re-checks security boundaries and test coverage, and reports what was fixed, what needs a decision, and what was checked and held.",
       "version": "1.0.0",
       "author": {
         "name": "Automattic Special Projects"
@@ -257,7 +257,7 @@
     {
       "name": "exposed-files",
       "source": "./plugins/exposed-files",
-      "description": "Scan Team51 sites for publicly downloadable database dumps, exports, backups and logs with the team51 CLI, explain the risk of each file, and guide the cleanup.",
+      "description": "Scan Team51 sites for publicly downloadable database dumps, WordPress exports, backups, logs and CSV exports, explain what was found, and guide the cleanup with the team51 CLI.",
       "version": "1.0.0",
       "author": {
         "name": "Automattic Special Projects"
@@ -274,7 +274,7 @@
     {
       "name": "studio-site-delivery",
       "source": "./plugins/studio-site-delivery",
-      "description": "Move a local Studio site's pages, patterns, menus, media, logo and front page settings to a new, empty site once, without studio push: a dry run first, a refusal for a site with content, and everything read back. To another Studio site or a server over SSH.",
+      "description": "Move the content of a local WordPress Studio site to a new, empty site once, without studio push: its pages, synced patterns and navigation menus, the media they use, the site logo and icon, and the front page settings. A dry run shows every post and file it would create; it refuses a target that is not empty, writes only with --write, and reads every item back. The target can be another Studio site or a server reached over SSH.",
       "version": "0.1.0",
       "author": {
         "name": "Automattic Special Projects"

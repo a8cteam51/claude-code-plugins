@@ -225,9 +225,15 @@ for entry in plugins:
     plugin_json = os.path.join(directory, ".claude-plugin", "plugin.json")
     if os.path.isfile(plugin_json):
         try:
-            have = json.loads(read(plugin_json)).get("version")
+            manifest = json.loads(read(plugin_json))
+            have = manifest.get("version")
         except (ValueError, AttributeError):
-            have = None  # reported under Manifest
+            manifest, have = {}, None  # reported under Manifest
+        # The marketplace shows one description and the installed plugin the other.
+        described = manifest.get("description")
+        if described is not None and "description" in entry and described != entry["description"]:
+            fail("%s: its description is not the one marketplace.json has for %s" % (rel(plugin_json), name), "make the two the same text")
+            problems += 1
         if have is not None:
             seen.append("plugin.json")
             if have != want:

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.2] - 2026-12-09
+
+### Fixed
+- **`plugin.json`'s description says the package has a log of every annotation beside it,** as the marketplace's description of this plugin already did. The two are now the same text, and `scripts/contract-checks.sh` fails when they differ.
+
 ## [0.7.1] - 2026-12-09
 
 ### Changed
