@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1] - 2026-12-09
+
+### Fixed
+- **Writing a converted page lost every backslash in it, and reported success.** `update-post-content.php.tmpl` passed the content to `wp_update_post()` as it was, and that function unslashes what it is given. Block attributes hold backslashes: the block serializer writes `&`, `<`, `>` and `"` as `\u0026`, `\u003c`, `\u003e` and `\u0022`, so an attribute `"a \u0026 b"` was stored as `"a u0026 b"`, and a backslash in the page's own text was dropped. The content is now slashed first.
+- **`WPBM_OK` now describes what is stored.** The script reads the post back and compares it with the converted file, byte for byte, and prints `WPBM_FAIL` when they differ. The one difference it allows is the one WordPress makes itself, a Windows-1252 numeric entity (`&#128;` to `&#159;`) rewritten as the character it stands for.
+- **An empty converted file is refused,** and the post is left as it was. It was written as an empty page before.
+
 ## [0.2.0] - 2026-05-20
 
 ### Added
