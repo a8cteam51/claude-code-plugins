@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.22.0] - 2026-12-09
+
+### Added
+- **The run checks a handoff package when it starts** (Preconditions step 3), while the user is there. `scripts/check-package.mjs` is the checker fig-to-html and sp-site-design-harness run before they hand a package over, shipped here as a byte-identical copy. A failing check does not stop the run by itself: the run shows what failed and asks once whether to go on, because a package from an older version of its producer can fail a rule that does not change the build. When the user goes on, the summary names the checks that failed. A resumed run does not ask again.
+- **`fig-to-block-theme` stops on a failing check at that start,** as it does when fig-to-html's check fails: nobody is there to answer the question.
+
+### Changed
+- `README.md` lists Node 22 or later, which the checker needs.
+
+### Not verified
+- No conversion has run with this step. The checker was run on five packages, three written by fig-to-html and two by earlier versions of sp-site-design-harness, and on copies of two of them with a section heading renamed, which failed it.
+- The evals have no probe for the step.
+
 ## [0.21.0] - 2026-12-09
 
 A build can change hands. Its report, blueprint and lessons were in `<site-path>/.h2bt/` on the machine that ran it and in no repository, so a designer's build that engineering took over, or the reverse, arrived as a theme with no account of what was decided, what failed and what Kosh found.

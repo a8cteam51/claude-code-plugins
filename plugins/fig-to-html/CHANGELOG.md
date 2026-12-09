@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.4] - 2026-12-09
+
+### Changed
+- **`check-package.mjs` is one checker for the package, shared by the three plugins that write or read it.** sp-site-design-harness runs a byte-identical copy before it reports a package, and html-to-block-theme runs one when it starts on a package. Line 2 of each copy is `// identical-copy: handoff-package-check`, and the header says this copy is the one edited first. It tells the two producers' packages apart as html-to-block-theme does, by `annotations.md` or a Sitemap that names a frame or a page "not converted", and holds the harness's package to the harness's rules. A package of this plugin is checked as before.
+- **Under each failure the checker prints what is wrong, each line starting with its file, and what to change.** Its last line is `HANDOFF_PACKAGE_CHECK result=pass|fail|error`. It exits 1 when a check fails, as before.
+
+### Fixed
+- **A numbered section heading (`## 6. Content status`) was not found,** so a package that numbered its sections failed every check of a section by name.
+- **The header and footer of the chrome were read from the first `<header>` to the last `</header>`,** so a post's or a comment's own header or footer inside `<main>` made the chrome look different on every page that has one. The chrome is now the first `<header>` before `<main>` and the first `<footer>` after it, each to its own closing tag.
+- A content status entry or a row of Views that names its file without backticks was not found.
+- A font licence named `<Family>-OFL.txt`, or in a family's own folder under `assets/fonts/`, was not recognised.
+- A fragment in the stylesheet, such as `url(%23g)` inside an SVG data URI, was taken for a missing file.
+- A `--color-<slug>` that is a `var()` of another property is followed to its value.
+
 ## [0.6.3] - 2026-12-09
 
 ### Changed

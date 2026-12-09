@@ -161,6 +161,12 @@ system will consume:
   `handoff/changes.md` exists, summarize it here so the build agent knows
   which choices came from partner review and shouldn't be "corrected" back.
 
+Then, when `handoff/` holds `source/` and `views.md`, check the package
+before reporting: `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-package.mjs" "<root>/handoff"`.
+Fix what fails and run it again. A package that still fails is reported with
+each failing check named, never as ready. Under `/prep-handoff`, leave this to
+its Step 5, which runs the same check.
+
 ## Output (`handoff/`)
 
 - `DESIGN.md` — token + prose spec, ready to feed a theme-build agent
