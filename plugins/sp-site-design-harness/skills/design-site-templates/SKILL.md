@@ -298,7 +298,10 @@ edits; the pane caches stylesheets.
 
 The notes file has these sections, in order:
 
-1. **Concept**: the two sentences from Step 1.
+1. **Concept**: the two sentences from Step 1. Then one line giving the two
+   widths the views were designed and checked at (1440 and 375).
+   html-to-block-theme takes them as the two ends of a fluid token, and
+   assumes a 390px phone width when a design's documents give none.
 2. **Sitemap**: one row per destination, giving the label, kind (template
    view, page, external), file or URL, slug, and where it came from (nav,
    footer, CTA, brief).

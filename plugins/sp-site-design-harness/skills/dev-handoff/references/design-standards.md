@@ -53,8 +53,8 @@ legitimate).
 - Required responsive breakpoints to test/design against: 320px, 375px, 414px, 768px,
   1024px, 1366px, 1440px, and 1600px+.
 - **Apply the Type-Rendering Baseline (below) on every build, unconditionally.** Not
-  brand-overridable — see the note at the top of this file. Verified at Step 11 Final
-  QA by grepping the shipped `style.css`; see that section for the exact command.
+  brand-overridable — see the note at the top of this file. Check it on the
+  built theme by grepping its stylesheet; see that section for the exact command.
 
 ## theme.json Skeleton (default token shape)
 
@@ -159,9 +159,10 @@ begin with.
 | An alternate "outline" button look meant for some CTAs, not all | 3 — variation, **PHP registration required** if not using core's built-in `is-style-outline` | Optional per-instance; needs an editor-facing toggle, which only PHP/JS registration provides |
 | A custom disclosure chevron on the FAQ (`core/details`) block | 2 — `.css` | Pseudo-element marker (`::before`) with no native equivalent |
 
-### At Final QA
+### On the built theme
 
-Step 11 audits for exactly this — see `SKILL.md` Step 11 for the grep commands. Every
+This plugin has no build step. html-to-block-theme builds the theme, and its standards
+audit holds the build to its own form of this rule. Every
 block-selector CSS rule found in `style.css` needs to be either migrated to one of the
 tiers above, or logged as a deliberate exception with the reason it couldn't move (a
 genuine theme.json gap, confirmed, not just unexplored). Every `is-style-*` selector or
@@ -306,8 +307,9 @@ h1, h2, h3, h4, h5, h6, p, blockquote, caption, figcaption, li {
 }
 ```
 
-**Verify it actually shipped — don't rely on remembering to have written it.** At Step
-11 Final QA, run this against the built theme's `style.css`:
+**Verify it actually shipped — don't rely on remembering to have written it.** No step
+of this plugin or of html-to-block-theme runs this check, so it is one to make by hand.
+Run it against the built theme's `style.css`:
 
 ```
 grep -c "font-synthesis: none" theme/style.css

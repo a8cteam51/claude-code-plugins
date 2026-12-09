@@ -173,9 +173,15 @@ const section = (text, heading) => {
 	return end < 0 ? rest : rest.slice(0, end);
 };
 check('views.md has a content status with an entry per page', views ? pages.filter((p) => !(section(views, 'Content status') || '').includes(`\`${p}\``)).map((p) => `no entry for ${p}`) : ['views.md is missing']);
+// html-to-block-theme reads these sections by name: a destination with no file from the Sitemap, the
+// differences it must not correct, and each behaviour the build has to make.
 check(
-	'decisions.md carries the content status, the designer\'s notes and the standards check',
-	docs['decisions.md'] ? ['Content status', 'The designer.s notes', 'Standards'].filter((h) => section(docs['decisions.md'], h) === null).map((h) => `no "${h.replace('.', '’')}" section`) : ['decisions.md is missing'],
+	'views.md has the sitemap and the differences from the exports',
+	views ? ['Sitemap', 'Differences from the exports'].filter((h) => section(views, h) === null).map((h) => `no "${h}" section`) : ['views.md is missing'],
+);
+check(
+	'decisions.md carries the content status, the designer\'s notes, the interactions and the standards check',
+	docs['decisions.md'] ? ['Content status', 'The designer.s notes', 'Interactions', 'Standards'].filter((h) => section(docs['decisions.md'], h) === null).map((h) => `no "${h.replace('.', '’')}" section`) : ['decisions.md is missing'],
 );
 
 const visible = (text) => text.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '').replace(/<[^>]+>/g, ' ');

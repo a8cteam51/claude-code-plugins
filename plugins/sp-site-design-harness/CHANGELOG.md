@@ -2,6 +2,15 @@
 
 Earlier history is in `STATUS.md` and `DECISIONS.md`.
 
+## [0.4.3] - 2026-12-09
+
+### Changed
+- **`views.md` gives the two widths the views were designed at** (1440 and 375), on a line after its Concept. html-to-block-theme takes a design's widths from its documents, and assumed a 390px phone width when they gave none.
+
+### Fixed
+- **`design-standards.md` no longer names a "Step 11 Final QA".** It was a step of an earlier build skill, and no skill of this plugin or of html-to-block-theme has it. The three passages now say what is true: html-to-block-theme's standards audit holds the build's CSS to its own rules, and the grep for the type-rendering baseline is a check to make by hand.
+- **`/iterate`'s example of a palette preset is `accent`,** not `border`, a slug html-to-block-theme's standards audit fails.
+
 ## [0.4.2] - 2026-12-09
 
 Three places where the package and html-to-block-theme disagreed.
