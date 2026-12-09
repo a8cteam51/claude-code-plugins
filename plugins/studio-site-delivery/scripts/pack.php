@@ -111,16 +111,24 @@ function pack_site( $dir ) {
 		$file_index = array();
 		$attached   = array();
 		$rows       = $wpdb->get_results( "SELECT m.post_id, m.meta_key, m.meta_value FROM $wpdb->postmeta m JOIN $wpdb->posts p ON p.ID = m.post_id WHERE p.post_type = 'attachment' AND m.meta_key IN ('_wp_attached_file', '_wp_attachment_metadata')" );
+		$file_of    = array();
 		foreach ( $rows as $row ) {
 			if ( '_wp_attached_file' === $row->meta_key ) {
-				$attached[ $row->meta_value ] = (int) $row->post_id;
+				$attached[ $row->meta_value ]     = (int) $row->post_id;
+				$file_of[ (int) $row->post_id ] = $row->meta_value;
+			}
+		}
+		foreach ( $rows as $row ) {
+			if ( '_wp_attached_file' === $row->meta_key ) {
 				continue;
 			}
 			$meta = maybe_unserialize( $row->meta_value );
-			if ( ! is_array( $meta ) || empty( $meta['file'] ) ) {
+			// A PDF's metadata names its preview images and no file of its own: they sit beside the PDF.
+			$beside = ! empty( $meta['file'] ) ? $meta['file'] : ( isset( $file_of[ (int) $row->post_id ] ) ? $file_of[ (int) $row->post_id ] : '' );
+			if ( ! is_array( $meta ) || '' === $beside ) {
 				continue;
 			}
-			$folder = dirname( $meta['file'] );
+			$folder = dirname( $beside );
 			$folder = '.' === $folder ? '' : $folder . '/';
 			if ( ! empty( $meta['original_image'] ) ) {
 				$file_index[ $folder . $meta['original_image'] ] = (int) $row->post_id;
