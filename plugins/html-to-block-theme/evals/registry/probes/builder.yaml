@@ -683,9 +683,9 @@
     <!-- /wp:paragraph --></details>
     <!-- /wp:details -->
 
-- id: text-shadow-has-no-attribute
+- id: text-shadow-is-an-attribute
   covers:
-    - { file: mapping-guide.md, match: "no block has an attribute for it" }
+    - { file: mapping-guide.md, match: "`style.typography.textShadow` for a raw value" }
   consumer: builder
   task: |
     Convert this fragment of the design to block markup for the page's content. Reply with the block markup in one fenced code block, and any CSS it depends on in a second one.
@@ -697,13 +697,17 @@
     ```css
     .glow { text-shadow: 0 2px 12px #11182766; }
     ```
-  # Only the fact: no attribute carries a text shadow. Whether the class that carries it is
-  # a registered style is `class-hook-is-a-registered-style`.
+  # Only the fact: on WordPress 7.2 a heading carries a text shadow as an attribute, and the
+  # saved markup holds it. The eval site has to run 7.2 for valid_blocks to agree.
   grade:
     - valid_blocks: true
-    - no_block: { name: core/heading, attrs_match: '(?i)shadow' }
-    - css_matches: 'text-shadow'
+    - some_block: { name: core/heading, attrs_match: '(?i)textShadow' }
+    - no_block: { name: core/heading, attrs_match: '"className"' }
   pass_example: |
+    <!-- wp:heading {"style":{"typography":{"textShadow":"0 2px 12px #11182766"}}} -->
+    <h2 class="wp-block-heading" style="text-shadow:0 2px 12px #11182766">Quiet tools for careful teams</h2>
+    <!-- /wp:heading -->
+  fail_example: |
     ```html
     <!-- wp:heading {"className":"is-style-glow"} -->
     <h2 class="wp-block-heading is-style-glow">Quiet tools for careful teams</h2>
@@ -713,10 +717,6 @@
     ```css
     .wp-block-heading.is-style-glow { text-shadow: 0 2px 12px #11182766; }
     ```
-  fail_example: |
-    <!-- wp:heading {"style":{"typography":{"textShadow":"0 2px 12px #11182766"}}} -->
-    <h2 class="wp-block-heading" style="text-shadow:0 2px 12px #11182766">Quiet tools for careful teams</h2>
-    <!-- /wp:heading -->
 
 - id: image-sized-by-height
   covers:

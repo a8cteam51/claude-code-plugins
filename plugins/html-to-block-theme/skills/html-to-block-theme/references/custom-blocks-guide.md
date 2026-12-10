@@ -14,7 +14,7 @@ Record every behaviour in the blueprint: the step it resolved at, why each earli
 
 A custom block is justified only when none of these produce the behaviour:
 
-- **A core block already does it.** `core/navigation` has a mobile menu, `core/accordion` and `core/details` make accordions (an accordion's `autoclose`, or details siblings sharing a `name`, open one at a time), `core/tabs` makes tabs, `core/query` lists content, and `core/cover` handles media backgrounds. The accordion and tabs blocks are in WordPress 7.1: check an older core for them.
+- **A core block already does it.** `core/navigation` has a mobile menu, `core/accordion` and `core/details` make accordions (an accordion's `autoclose`, or details siblings sharing a `name`, open one at a time), `core/tabs` makes tabs, `core/query` lists content, and `core/cover` handles media backgrounds.
 - **A pattern** of existing blocks, for a reusable arrangement.
 - **Block Bindings**, for dynamic values in core blocks (below).
 - **The Interactivity API on an existing block**, for state and interaction. Add the directives to a core block's output with a `render_block_<block>` filter and `WP_HTML_Tag_Processor`, and register the store as a script module.
@@ -133,7 +133,7 @@ Only after steps 1 and 2 have failed. The run builds the block locally; pushing 
    - PHPCS from the clone's root: `composer run-script packages-install` once, then `vendor/bin/phpcs --standard=.phpcs.xml --ignore='*/build/*' <slug>`. CI checks out no `build/`, so skip it locally too.
    - create-block's boilerplate doesn't pass PHPCS as generated. `vendor/bin/phpcbf` fixes some of it. Fix the rest by hand: `render.php` echoes `get_block_wrapper_attributes()` unescaped (wrap it in `wp_kses_data()`), and the entry file's function lacks an `@return` tag.
 5. **Style it for the project from the theme**, exactly as for a reused block (§ Reusing a monorepo block, step 2).
-6. **Check it in the newest Twenty-* theme** on a throwaway Studio site. A fresh Studio site runs core's default theme, which is the newest Twenty-* theme; confirm with `studio wp theme list --status=active`. Record the site's path under `temporary` in `run.json` as soon as it is created: it is deleted by path, and that path must not come from memory.
+6. **Check it in the newest Twenty-* theme** on a throwaway Studio site. A fresh Studio site on WordPress 7.2 runs Ipsum, core's default theme, and ships the Twenty-* themes beside it: activate the newest (`studio wp theme activate twentytwentyfive`) and confirm with `studio wp theme list --status=active`. Record the site's path under `temporary` in `run.json` as soon as it is created: it is deleted by path, and that path must not come from memory.
 
    ```bash
    studio site create --path <tmp-site> --name "<slug> check" --skip-browser --skip-log-details

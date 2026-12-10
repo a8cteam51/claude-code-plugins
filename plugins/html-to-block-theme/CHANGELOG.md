@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.26.0] - 2026-12-10
+
+WordPress 7.2 is the core every build runs on from here. The guides were read against it (issue #80): the diff of every `block.json` between 7.1.5 and 7.2, and each rule that depends on core tried on a new 7.2 site, in the editor and in a browser. Most of the guides hold. This changes what does not, and stops naming older cores. 0.25.0 is pull request #79's.
+
+### Changed
+- **A run stops on a core older than 7.2** (`SKILL.md`, Preconditions step 8). The "WordPress 7.1 and later" stamps and the "on an older core" branches are gone from the guides, the analyzer's brief and the README.
+- **Text shadow is an attribute on a heading and a paragraph** (`mapping-guide.md`): `style.typography.textShadow`, or a preset by slug, with the inline style or the class in the saved markup. It was a rule in a block style.
+- **Gradient text on a heading or a paragraph is two attributes** (`block-styles-guide.md` § Gradient text): `style.background.gradient` with `style.background.backgroundClip`. The guide warns off the `gradient` attribute with a clip, which draws invisible text.
+- **`position` takes a viewport state** (`mapping-guide.md` § Per-viewport values). A band that is sticky above a width needs no stylesheet rule.
+- **`core/query-pagination` takes border, padding, margin and block gap as attributes.** The guide said it had no such supports.
+- **A registered icon keeps its strokes** (`mapping-guide.md` § Icons). Outlining a stroke glyph before registering it is no longer asked for. A `line` is still dropped, and a `g` is removed with its children kept.
+- **Tabs show every panel without JavaScript.** The guide said none showed.
+- **Form fields are `theme.json` elements** (`theme-json-guide.md` § styles): `textInput`, `select` and `label`, with focus, hover and placeholder. A search field's focus ring and placeholder were block CSS.
+- **`defaultTextShadowPresets: false`** joins the defaults a theme disables, with what it does not do: core's variables and classes still print on the front end.
+- **A bare `var(--wp--custom--<name>)` is kept as a block gap.** `calc()`, `clamp()` and a `var()` with a fallback are still dropped.
+- **A stack turns into a row at a viewport state, a Buttons row stops wrapping at one, and minimum sizes are attributes on text blocks.**
+- **A new block is checked in Twenty Twenty-Five by activating it** (`custom-blocks-guide.md`): a new Studio site on 7.2 runs Ipsum.
+- **Corrected, and wrong before 7.2 too:** `path` on a block stylesheet lets WordPress inline it and does not scope its loading; `register_block_style()` takes styling arguments, which the skill does not use; the editor does offer a template that is only a file, under its slug.
+- **The lock rule names what was seen in the 7.2 editor.** An accordion panel locked `all` or `contentOnly` still loses its stored children on load.
+- **A submenu in a custom overlay:** a click submenu works on the front end of 7.2, and the Site Editor still rewrites it to always open, so the advice stands and says why.
+
+### Fixed
+- **The standards audit sees a block's own CSS inside a state** (`style["@mobile"].css`, `style[":hover"].css`), which 7.2 renders and strips like the top-level one. It read `style.css` only.
+- **The audit no longer reports a colour function in such CSS as dropped.**
+- **The audit flags `has-<slug>-text-shadow` on a block with no `textShadow` attribute,** as it does for the font size and font family classes.
+
+### Not verified
+- No build has run on these guides. Issue #80 asks for one that uses the text shadow, the pagination supports and the per-viewport position.
+- The evals were last measured on WordPress 7.1, and `eval.config.json` and the eval site still say 7.1. One probe changed with its rule (`text-shadow-is-an-attribute`), and its check of the saved markup needs an eval site on 7.2. The evals were not run.
+- Left out, because they were read in source or probed by a reader and not seen by the author of this change: a shadow on a submenu's panel, a gallery's grid and per-viewport columns, a bound `icon` attribute, tabs opened from a link, and a cover's video under reduced motion.
+- Whether the Site Editor leaves a navigation with a `ref` alone inside an overlay part is read from its code only.
+- `minWidth: "0"` was tried on one paragraph.
+- The gradient text was seen in Chrome only.
+
 ## [0.24.0] - 2026-12-10
 
 A template-mode build put about 190 lines of rules for post content in root partials: the space between its blocks, a column every page shares, and the look of the plain lists, tables, quotes and separators an editor types. The guides had asked for it. One told the foundation to write a post content rule "in the root stylesheet", and another to put root layout rules in a partial that `style-editor.scss` loads too, so that they reach the editor. The rules then loaded on every page of the site, whether it printed post content or not, and rules that match only the editor's markup were printed on the front end with them. The audit passed, because it checked which files exist and never read a root stylesheet's selectors.

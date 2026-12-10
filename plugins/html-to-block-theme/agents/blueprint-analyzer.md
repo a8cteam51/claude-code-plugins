@@ -89,7 +89,7 @@ Then **return only this digest**:
 
 - The absolute path to the HTML file and the design directory.
 - The served URL for the file (informational; you analyze the source files directly).
-- The WordPress version of the target site. Which core blocks exist depends on it: the accordion and tabs blocks, for one, are in 7.1 and later.
+- The WordPress version of the target site, which is 7.2 or later: which core blocks exist, and what their `block.json` declares, depends on it.
 - The path of `tokens.json`, the design's tokens. Read it: you do not derive them again.
 - The **report path** (`<site-path>/.h2bt/analysis/<name>.json`).
 - When the design set is a mirror of a live site, the prompt says so, and may name a body-only reading aid and a script-free copy of the page. The full capture stays the primary evidence; the script-free copy shows the default state.
