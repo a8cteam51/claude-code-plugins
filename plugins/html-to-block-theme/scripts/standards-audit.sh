@@ -75,6 +75,8 @@
 #                             the theme and one for the page content
 #     lock_review             templateLock all or contentOnly on a core type that gives its
 #                             inner blocks a template of its own
+#     saved_review            a core block whose attributes ask for a typography preset, a
+#                             text shadow or a minimum size that its saved HTML does not hold
 #   A theme.json that is missing or does not parse is a failure of its own: checks 6 and 8
 #   cannot read it, and WordPress ignores it.
 #
@@ -360,7 +362,7 @@ import sys
 theme_dir, content_dir, layout = sys.argv[1], sys.argv[2], sys.argv[3]
 reserved = dropped = review = subpixel = unconstrained = invalid = unnamed = 0
 class_hooks = undeclared = css_comments = block_css = root_css = 0
-id_review = link_review = url_review = nav_review = unfiltered_review = stack_review = lock_review = 0
+id_review = link_review = url_review = nav_review = unfiltered_review = stack_review = lock_review = saved_review = 0
 # So that a page of forty groups does not bury the rest of the report.
 UNNAMED_SHOWN = 8
 COMMENTS_SHOWN = 8
@@ -384,6 +386,10 @@ CLASS_ATTRIBUTE = re.compile(r'\bclass="([^"]*)"')
 NEXT_DELIMITER = re.compile(r'<!--\s+/?wp:')
 TYPOGRAPHY_CLASS = re.compile(r'^has-(.+)-(font-family|font-size|text-shadow)$')
 TYPOGRAPHY_ATTRIBUTE = {'font-family': 'fontFamily', 'font-size': 'fontSize', 'text-shadow': 'textShadow'}
+# What a block that saves its own HTML must hold there, since WordPress adds neither when it prints one.
+SAVED_STYLE = (('typography', 'textShadow', 'text-shadow'), ('dimensions', 'minWidth', 'min-width'), ('dimensions', 'minHeight', 'min-height'))
+# Core blocks whose typography or dimensions WordPress prints itself (block.json, __experimentalSkipSerialization, WordPress 7.2).
+SERVER_PRINTED = ('search', 'video', 'post-navigation-link', 'icon')
 # Closing delimiters too: they say which block a piece of HTML belongs to, and whether a block holds others.
 ANY_DELIMITER = re.compile(r'<!--\s+(/)?wp:([a-z][a-z0-9-]*(?:/[a-z][a-z0-9-]*)?)(?:\s+(\{.*?\}))?\s+(/)?-->', re.S)
 NO_TARGET_HREF = re.compile(r'href=(["\'])#?\1')
@@ -600,6 +606,22 @@ def own_css(node, path):
             yield from own_css(value, '%s["%s"]' % (path, key))
 
 
+def unsaved(name, attrs, own_html):
+    """Yield what a core block's attributes ask for and its saved HTML does not hold."""
+    if '/' in name or name in SERVER_PRINTED or '<' not in own_html:
+        return
+    saved = [re.sub(r'[^a-z0-9]', '', token.lower()) for classes in CLASS_ATTRIBUTE.findall(own_html) for token in classes.split()]
+    for css, attribute in TYPOGRAPHY_ATTRIBUTE.items():
+        slug = attrs.get(attribute)
+        if isinstance(slug, str) and slug and re.sub(r'[^a-z0-9]', '', ('has-%s-%s' % (slug, css)).lower()) not in saved:
+            yield attribute, 'has-%s-%s class' % (slug, css)
+    style = attrs.get('style') if isinstance(attrs.get('style'), dict) else {}
+    for group, key, css in SAVED_STYLE:
+        value = style[group].get(key) if isinstance(style.get(group), dict) else None
+        if isinstance(value, str) and value and not re.search(r'(?<![\w-])%s\s*:' % css, own_html):
+            yield 'style.%s.%s' % (group, key), 'inline %s' % css
+
+
 def markup_files():
     for folder in ('templates', 'parts', 'patterns'):
         for root, _, names in os.walk(os.path.join(theme_dir, folder)):
@@ -749,6 +771,10 @@ for full, label, theme_file, in_theme in markup_files():
             print('  BLOCK CSS   %s:%d %s has CSS of its own (%s) — WordPress strips it when the content is saved by a user without edit_css, and on an import that forces filtered HTML; register a block style for it'
                   % (label, line, name, where))
             block_css += 1
+        for attribute, what in unsaved(name, attrs, own_html):
+            print('  REVIEW      %s:%d %s has %s, and its saved HTML has no %s — the validator passes it and the front end prints nothing for it; save the block as the editor does'
+                  % (label, line, name, attribute, what))
+            saved_review += 1
         ref = ids_in(attrs.get('ref'))
         if in_theme:
             named = [('ref', ref)] if any(ref) else []
@@ -978,13 +1004,13 @@ if review == 0:
     print('  OK — every theme-file image in a template or part reserves its space')
 if unnamed == 0:
     print('  OK — every group block has a name')
-print('COUNTS %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d'
+print('COUNTS %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d'
       % (reserved, dropped, review, subpixel, unconstrained, invalid, unnamed, class_hooks, undeclared, css_comments,
-         block_css, id_review, link_review, url_review, nav_review, unfiltered_review, stack_review, lock_review, root_css))
+         block_css, id_review, link_review, url_review, nav_review, unfiltered_review, stack_review, lock_review, root_css, saved_review))
 PY
 sed '$d' "$attr_report"
 read -r _ reserved_slugs dropped_colors image_review subpixel_values post_content_layout theme_json unnamed_groups class_hooks template_parts css_comments \
-	block_css id_review link_review url_review nav_review unfiltered_html_review stack_wrap_review lock_review root_css < <(tail -1 "$attr_report")
+	block_css id_review link_review url_review nav_review unfiltered_html_review stack_wrap_review lock_review root_css saved_review < <(tail -1 "$attr_report")
 rm -f "$attr_report"
 
 # The counters this audit gained later come last, so that the earlier ones keep their places.
@@ -992,7 +1018,7 @@ reviews="id_review=${id_review} link_review=${link_review} url_review=${url_revi
 
 echo
 if [[ "$violations" -gt 0 || "$css_org" -gt 0 || "$front_page" -gt 0 || "$theme_blocks" -gt 0 || "$reserved_slugs" -gt 0 || "$dropped_colors" -gt 0 || "$subpixel_values" -gt 0 || "$post_content_layout" -gt 0 || "$theme_json" -gt 0 || "$unnamed_groups" -gt 0 || "$class_hooks" -gt 0 || "$template_parts" -gt 0 || "$css_comments" -gt 0 || "$block_css" -gt 0 || "$root_css" -gt 0 ]]; then
-	echo "H2BT_AUDIT_FAIL layout=${layout} stray_comments=${violations} css_org=${css_org} front_page=${front_page} theme_blocks=${theme_blocks} reserved_slugs=${reserved_slugs} dropped_colors=${dropped_colors} subpixel_values=${subpixel_values} post_content_layout=${post_content_layout} theme_json=${theme_json} unnamed_groups=${unnamed_groups} class_hooks=${class_hooks} template_parts=${template_parts} css_comments=${css_comments} image_review=${image_review} css_lines=${total} block_css=${block_css} ${reviews} root_css=${root_css}"
+	echo "H2BT_AUDIT_FAIL layout=${layout} stray_comments=${violations} css_org=${css_org} front_page=${front_page} theme_blocks=${theme_blocks} reserved_slugs=${reserved_slugs} dropped_colors=${dropped_colors} subpixel_values=${subpixel_values} post_content_layout=${post_content_layout} theme_json=${theme_json} unnamed_groups=${unnamed_groups} class_hooks=${class_hooks} template_parts=${template_parts} css_comments=${css_comments} image_review=${image_review} css_lines=${total} block_css=${block_css} ${reviews} root_css=${root_css} saved_review=${saved_review}"
 	exit 1
 fi
-echo "H2BT_AUDIT_OK layout=${layout} stray_comments=0 css_org=0 front_page=0 theme_blocks=0 reserved_slugs=0 dropped_colors=0 subpixel_values=0 post_content_layout=0 theme_json=0 unnamed_groups=0 class_hooks=0 template_parts=0 css_comments=0 image_review=${image_review} css_lines=${total} block_css=0 ${reviews} root_css=0"
+echo "H2BT_AUDIT_OK layout=${layout} stray_comments=0 css_org=0 front_page=0 theme_blocks=0 reserved_slugs=0 dropped_colors=0 subpixel_values=0 post_content_layout=0 theme_json=0 unnamed_groups=0 class_hooks=0 template_parts=0 css_comments=0 image_review=${image_review} css_lines=${total} block_css=0 ${reviews} root_css=0 saved_review=${saved_review}"

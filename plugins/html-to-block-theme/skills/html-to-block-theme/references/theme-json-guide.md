@@ -135,7 +135,7 @@ Global element and block defaults so individual blocks stay clean:
 }
 ```
 
-**Form fields are elements.** `styles.elements.textInput` and `styles.elements.select` take a border, colour, typography and padding, and the states `:hover`, `:focus` and `:focus-visible`; `textInput` also takes `::placeholder`. `styles.elements.label` styles every label. The same keys under `styles.blocks.<block>.elements` reach one block's fields. A search field's focus ring and placeholder colour, and its label's type, printed and applied this way on 7.2, so they are not rules in a block stylesheet.
+**Form fields are elements.** `styles.elements.textInput` takes the states `:focus`, `:focus-visible`, `::placeholder`, `:required`, `:user-valid` and `:user-invalid`, and no `:hover`. `styles.elements.select` takes `:hover`, `:focus`, `:focus-visible` and `:active`. `styles.elements.label` styles every label. A dropdown panel's shadow is `styles.blocks.core/navigation-submenu.shadow`, which lands on every submenu's panel: the submenus themselves are the menu's content, so the value does not go on each one. The same keys under `styles.blocks.<block>.elements` reach one block's fields. A search field's focus ring and placeholder colour, and its label's type, printed and applied this way on 7.2, so they are not rules in a block stylesheet.
 
 Put a styling rule at the **most global level that is still correct**: element styles (`styles.elements.button`) over per-block, per-block (`styles.blocks.core/heading`) over per-instance. Only push values onto an individual block instance when that instance genuinely differs.
 
