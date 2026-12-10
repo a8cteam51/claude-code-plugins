@@ -67,6 +67,8 @@ Translate computed CSS to attributes, pulling values from `theme.json` presets w
 - **max-width container** → constrained `layout` + `contentSize`/`wideSize` in `theme.json`, not a CSS `max-width`.
 - **flex/grid alignment & direction** → the block's `layout` object (`justifyContent`, `orientation`, `flexWrap`, `minimumColumnWidth`).
 
+**A value on more than one block is a preset.** A colour, a font size, a padding, a margin or a gap that the design repeats, and the foundation has no preset for, gets one in `theme.json`, and the blocks name it. A fixed value is right where it stands alone. Three kinds want no preset: a space in `em`, which follows the text it sits in; one pixel, which is a hairline; and zero. The audit lists every other fixed value with the blocks that carry it, and names the preset when `theme.json` already holds that value (`value_review`). The templates of one build held one fixed gap on eight blocks and one fixed padding on six, beside nine spacing presets that had neither.
+
 If a declaration has no support and no preset path, escalate one rung — do not reach straight for custom CSS.
 
 ## Per-viewport values, states and visibility (WordPress 7.1 and later)
@@ -355,7 +357,7 @@ When two files share chrome but differ in body, extract the chrome **once** into
 - Parts and templates are plain block markup in `.html` files, editable in the Site Editor.
 - Page content is written straight to the page.
 - A section two pages share is repeated in each page's content. A synced pattern, which is a database post, would keep the copies in step; use one only when the user wants edit-once-update-everywhere.
-- Translation functions are not used, which is what lets parts be plain HTML.
+- Translation functions are not used, which is what lets parts be plain HTML. The audit counts what a visitor reads in templates and parts (`text_review`), and the report gives the number: it is what a project that later needs a second language has to move.
 
 Put this in the blueprint as a decision the user confirms, because two kinds of project need a different answer:
 

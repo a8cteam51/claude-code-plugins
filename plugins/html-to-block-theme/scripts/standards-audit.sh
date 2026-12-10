@@ -75,6 +75,18 @@
 #                             the theme and one for the page content
 #     lock_review             templateLock all or contentOnly on a core type that gives its
 #                             inner blocks a template of its own
+#     value_review            a colour, font size, padding, margin or block gap on a block that
+#                             is neither a preset nor zero, one line for each distinct value
+#                             with the blocks that carry it; a padding, margin or gap in em is
+#                             relative to the text and is not listed
+#     filter_review           a filter on a block's output in the theme's PHP (render_block,
+#                             render_block_<block>, render_block_data, render_block_context,
+#                             pre_render_block), but not the two of the plugin's menu file
+#     text_review             what a visitor reads that is plain markup in templates/*.html and
+#                             parts/*.html: text, and a label, placeholder or button text in a
+#                             block's attributes. No translation reaches it
+#     header_review           a field the theme header in style.css lacks: Theme Name, Version,
+#                             Text Domain, Requires at least, Tested up to, Requires PHP
 #   A theme.json that is missing or does not parse is a failure of its own: checks 6 and 8
 #   cannot read it, and WordPress ignores it.
 #
@@ -111,7 +123,9 @@ and (standalone layout) that no stylesheet carries a comment after its file head
 Prints a report. Exits 1 on any violation, 0 otherwise. REVIEW lines are for a person to
 decide and never fail it: database ids in theme files, links with no target, absolute theme
 addresses, a navigation that names no menu, markup a save can strip,
-vertical flex groups that wrap, and a lock that empties a block in the editor.
+vertical flex groups that wrap, a lock that empties a block in the editor, values on
+blocks that are no preset, filters on a block's output, template text no translation
+reaches, and a theme header field that is missing.
 
 --layout auto (default) picks "template" when the theme has assets/sass/style.scss,
 includes/, and .phpcs.xml (an a8csp-project-template theme), else "standalone".
@@ -361,10 +375,13 @@ theme_dir, content_dir, layout = sys.argv[1], sys.argv[2], sys.argv[3]
 reserved = dropped = review = subpixel = unconstrained = invalid = unnamed = 0
 class_hooks = undeclared = css_comments = block_css = root_css = 0
 id_review = link_review = url_review = nav_review = unfiltered_review = stack_review = lock_review = 0
+value_review = filter_review = text_review = header_review = 0
 # So that a page of forty groups does not bury the rest of the report.
 UNNAMED_SHOWN = 8
 COMMENTS_SHOWN = 8
 STACK_FILES_SHOWN = 8
+VALUES_SHOWN = 12
+TEXT_FILES_SHOWN = 6
 
 # A value written in pixels is a whole number of pixels: 767.98px, 0.5px and -.75px are not.
 # 1.0px is: its fraction is nothing.
@@ -405,6 +422,26 @@ QUERY_ID_KEYS = ('taxQuery', 'include', 'exclude', 'parents', 'author', 'woocomm
 # Classes that are not the theme's hooks even when its stylesheet selects them: a registered
 # style, what core itself writes into className (an embed's aspect ratio), core's hidden text.
 CORE_CLASS = ('is-style-', 'wp-', 'screen-reader-text')
+# The values a preset exists for, wherever they sit in a block's style: at its root, under an
+# element, a state or a viewport.
+VALUE_PATH = re.compile(r'(?:^|\.)(?:(color)\.(?:text|background)|typography\.(fontSize)|spacing\.(padding|margin|blockGap)(?:\.\w+)?)$')
+VALUE_KIND = {'color': 'colour', 'fontSize': 'font size', 'padding': 'padding', 'margin': 'margin', 'blockGap': 'block gap'}
+# A preset, a custom property of theme.json, or one core computes (the root padding).
+TOKEN = re.compile(r'var:preset\||var\(\s*--wp--')
+ZERO = re.compile(r'^-?0(?:\.0+)?[a-z%]*$', re.I)
+KEYWORD = re.compile(r'^[a-z-]+$', re.I)
+TEXT_RELATIVE = re.compile(r'^-?(?:\d+\.?\d*|\.\d+)em$', re.I)
+# One pixel is a hairline, pulled over a border or left beside one: no scale holds it.
+HAIRLINE = re.compile(r'^-?1px$', re.I)
+# What a block's attributes say to a visitor: a search field's label, placeholder and button, a link's label.
+TEXT_ATTRIBUTES = ('label', 'placeholder', 'buttonText', 'ariaLabel')
+UNREAD_HTML = re.compile(r'<(script|style)\b.*?</\1>', re.S | re.I)
+# Markup inside a sentence does not make it two.
+INLINE_TAG = re.compile(r'</?(?:a|abbr|b|bdo|cite|code|em|i|kbd|mark|q|s|small|span|strong|sub|sup|time|u)\b[^>]*>', re.I)
+HTML_TAG = re.compile(r'<[^>]*>')
+WORD = re.compile(r'[^\W\d_]{2}')
+BLOCK_FILTER = re.compile(r'add_filter\(\s*([\'"])(pre_render_block|render_block(?:_data|_context)?|render_block_[^\'"]+)\1')
+HEADER_FIELDS = ('Theme Name', 'Version', 'Text Domain', 'Requires at least', 'Tested up to', 'Requires PHP')
 
 
 def blanked(pattern, text):
@@ -456,6 +493,21 @@ def ids_in(node):
     if isinstance(node, dict):
         node = list(node.values())
     return [found for value in node for found in ids_in(value)] if isinstance(node, list) else []
+
+
+def style_values(node, path):
+    """Yield (path, value) for each string or number in a block's style, but not its own CSS."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key != 'css':
+                yield from style_values(value, path + [key])
+    elif isinstance(node, (str, int, float)) and not isinstance(node, bool):
+        yield '.'.join(path), str(node).strip()
+
+
+def read_text(html):
+    """How many pieces of text a visitor reads in a piece of a block's HTML."""
+    return sum(1 for piece in HTML_TAG.sub('\n', INLINE_TAG.sub('', UNREAD_HTML.sub('', html))).split('\n') if WORD.search(piece))
 
 
 def block_tree(text, breaks):
@@ -624,6 +676,8 @@ for full in stylesheet_sources():
     styled_classes.update(CLASS_SELECTOR.findall(sheet))
 
 stack_files = {True: [], False: []}
+fixed_values = {}
+text_files = []
 MENU_SLUG_READ = []
 
 
@@ -723,6 +777,7 @@ for full, label, theme_file, in_theme in markup_files():
     breaks = line_breaks(text)
     blocks, outside = block_tree(text, breaks)
     no_target = [line_of(breaks, offset + match.start()) for offset, piece in outside for match in NO_TARGET_HREF.finditer(piece)]
+    text_here = sum(read_text(piece) for _, piece in outside) if in_theme and theme_file and label.endswith('.html') else 0
     for block in blocks:
         name, attrs, line = block['name'], block['attrs'], block['line']
         own_html = ''.join(piece for _, piece in block['html'])
@@ -783,6 +838,19 @@ for full, label, theme_file, in_theme in markup_files():
         block_layout = attrs.get('layout')
         if name == 'group' and isinstance(block_layout, dict) and block_layout.get('type') == 'flex' and block_layout.get('orientation') == 'vertical' and block_layout.get('flexWrap') not in ('nowrap', 'wrap'):
             stack_lines.append(line)
+        for where, value in style_values(style, []):
+            found = VALUE_PATH.search(where)
+            if not found or not value or TOKEN.search(value) or ZERO.match(value) or KEYWORD.match(value):
+                continue
+            kind = VALUE_KIND[found.group(1) or found.group(2) or found.group(3)]
+            if kind in ('padding', 'margin', 'block gap') and (TEXT_RELATIVE.match(value) or HAIRLINE.match(value)):
+                continue
+            place = '%s:%d' % (label if in_theme else os.path.relpath(full, content_dir), line)
+            if place not in fixed_values.setdefault((kind, value), []):
+                fixed_values[(kind, value)].append(place)
+        if in_theme and theme_file and label.endswith('.html'):
+            bound = isinstance(bindings, dict) and 'content' in bindings
+            text_here += (0 if bound else read_text(own_html)) + sum(1 for key in TEXT_ATTRIBUTES if isinstance(attrs.get(key), str) and WORD.search(attrs[key]))
         if attrs.get('templateLock') in ('all', 'contentOnly') and name in TEMPLATED:
             print('  REVIEW      %s:%d %s has "templateLock":"%s" and its type gives its inner blocks a template of its own — the editor replaces the stored children when it loads the block; use "insert" and give each child "lock":{"move":true,"remove":true}'
                   % (label, line, name, attrs['templateLock']))
@@ -791,6 +859,9 @@ for full, label, theme_file, in_theme in markup_files():
         print('  REVIEW      %s: %s with inline svg in the saved markup (%s; line %s) — a save by a role without unfiltered_html removes it; name each in the report, and the roles that hold the capability'
               % (label, counted(len(svg_lines), 'block'), ', '.join(svg_names[:3]) + (', …' if len(svg_names) > 3 else ''), lines_shown(svg_lines)))
         unfiltered_review += len(svg_lines)
+    if text_here:
+        text_files.append((label, text_here))
+        text_review += text_here
     if stack_lines:
         stack_files[in_theme].append((label if in_theme else os.path.relpath(full, content_dir), len(stack_lines)))
         stack_review += len(stack_lines)
@@ -821,6 +892,73 @@ for where, files in (('the theme', stack_files[True]), (content_dir, stack_files
         print('  REVIEW      %s: %s with no flexWrap named (%s%s) — a vertical flex group wraps by default; write "flexWrap":"nowrap", or "wrap" where the design\'s own column wraps'
               % (where, counted(sum(count for _, count in files), 'vertical flex group'), ', '.join('%s %d' % file for file in files[:STACK_FILES_SHOWN]),
                  ', and %d more file%s' % (more, '' if more == 1 else 's') if more > 0 else ''))
+
+# One line for each distinct value: the same value on several blocks is one decision, not several.
+ranked = sorted(fixed_values.items(), key=lambda item: (-len(item[1]), item[0]))
+# A fixed value that a preset already has is that preset, written out.
+PRESET_LISTS = {'colour': ('color', 'palette', 'color', 'color'), 'font size': ('typography', 'fontSizes', 'size', 'font-size'),
+                'padding': ('spacing', 'spacingSizes', 'size', 'spacing'), 'margin': ('spacing', 'spacingSizes', 'size', 'spacing'), 'block gap': ('spacing', 'spacingSizes', 'size', 'spacing')}
+
+
+def preset_for(kind, value):
+    group, name, key, written = PRESET_LISTS[kind]
+    settings = theme_json.get('settings') if isinstance(theme_json, dict) else None
+    presets = settings.get(group, {}).get(name) if isinstance(settings, dict) and isinstance(settings.get(group), dict) else None
+    presets = presets.get('theme') if isinstance(presets, dict) else presets
+    for preset in presets if isinstance(presets, list) else []:
+        if isinstance(preset, dict) and str(preset.get(key, '')).strip().lower() == value.lower() and preset.get('slug'):
+            return 'var:preset|%s|%s' % (written, preset['slug'])
+    return None
+
+
+for (kind, value), places in ranked[:VALUES_SHOWN]:
+    preset = preset_for(kind, value)
+    print('  REVIEW      %s %s on %s (%s%s) — neither a preset nor zero: %s'
+          % (kind, value, counted(len(places), 'block'), ', '.join(places[:3]), ', …' if len(places) > 3 else '',
+             'theme.json has this value as %s' % preset if preset
+             else 'a value on more than one block is a preset in theme.json' if len(places) > 1
+             else 'use the preset it is closest to, or name it in the report with why it stands alone'))
+if len(ranked) > VALUES_SHOWN:
+    print('  REVIEW      and %s on %s' % (counted(len(ranked) - VALUES_SHOWN, 'more fixed value'), counted(sum(len(places) for _, places in ranked[VALUES_SHOWN:]), 'block')))
+value_review = sum(len(places) for places in fixed_values.values())
+
+if text_files:
+    text_files.sort(key=lambda file: -file[1])
+    more = len(text_files) - TEXT_FILES_SHOWN
+    print('  REVIEW      the theme: %s a visitor reads %s plain markup in templates and parts (%s%s) — no translation reaches %s; give the number in the report beside the blueprint\'s decision on where content lives'
+          % (counted(text_review, 'piece') + ' of text', 'is' if text_review == 1 else 'are', ', '.join('%s %d' % file for file in text_files[:TEXT_FILES_SHOWN]),
+             ', and %d more file%s' % (more, '' if more == 1 else 's') if more > 0 else '', 'it' if text_review == 1 else 'them'))
+
+# The plugin's menu file filters render_block_data and pre_render_block to name a menu by slug: that is the theme's plumbing, not a decision of this build.
+for root, folders, names in os.walk(theme_dir):
+    folders[:] = sorted(folder for folder in folders if folder not in ('node_modules', 'vendor'))
+    for name in sorted(names):
+        if not name.endswith('.php'):
+            continue
+        try:
+            with open(os.path.join(root, name), encoding='utf-8', errors='replace') as handle:
+                source = handle.read()
+        except OSError:
+            continue
+        for match in BLOCK_FILTER.finditer(source):
+            hook = match.group(2)
+            if hook in ('render_block_data', 'pre_render_block') and 'menuSlug' in source:
+                continue
+            print('  REVIEW      %s:%d filters a block\'s output (%s) — name it in the report: what it is for, and why no lower rung does it'
+                  % (os.path.relpath(os.path.join(root, name), theme_dir), source.count('\n', 0, match.start()) + 1, hook))
+            filter_review += 1
+
+try:
+    with open(os.path.join(theme_dir, 'style.css'), encoding='utf-8', errors='replace') as handle:
+        header = handle.read(8192)
+except OSError:
+    header = ''
+missing = [field for field in HEADER_FIELDS if not re.search(r'^[ \t/*#@]*%s:[ \t]*\S' % re.escape(field), header, re.M | re.I)]
+if missing:
+    print('  REVIEW      style.css: the theme header has no %s — WordPress and a host read it there%s%s'
+          % (', '.join(missing), '; Tested up to is the WordPress version the build ran on, as major.minor' if 'Tested up to' in missing else '',
+             '; the header is written in assets/sass/style.scss' if layout == 'template' else ''))
+header_review = len(missing)
 
 for full in stylesheet_sources():
     try:
@@ -947,6 +1085,7 @@ if len(root_found) > ROOT_SHOWN:
     print('  ROOT BLOCK CSS  and %d more rules' % (len(root_found) - ROOT_SHOWN))
 root_css = len(root_found)
 
+
 if class_hooks == 0:
     print('  OK — no setting written as a class, and no unregistered class hook')
 if block_css == 0:
@@ -965,21 +1104,24 @@ if review == 0:
     print('  OK — every theme-file image in a template or part reserves its space')
 if unnamed == 0:
     print('  OK — every group block has a name')
-print('COUNTS %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d'
+print('COUNTS %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d'
       % (reserved, dropped, review, subpixel, unconstrained, invalid, unnamed, class_hooks, undeclared, css_comments,
-         block_css, id_review, link_review, url_review, nav_review, unfiltered_review, stack_review, lock_review, root_css))
+         block_css, id_review, link_review, url_review, nav_review, unfiltered_review, stack_review, lock_review, root_css,
+         value_review, filter_review, text_review, header_review))
 PY
 sed '$d' "$attr_report"
 read -r _ reserved_slugs dropped_colors image_review subpixel_values post_content_layout theme_json unnamed_groups class_hooks template_parts css_comments \
-	block_css id_review link_review url_review nav_review unfiltered_html_review stack_wrap_review lock_review root_css < <(tail -1 "$attr_report")
+	block_css id_review link_review url_review nav_review unfiltered_html_review stack_wrap_review lock_review root_css \
+	value_review filter_review text_review header_review < <(tail -1 "$attr_report")
 rm -f "$attr_report"
 
 # The counters this audit gained later come last, so that the earlier ones keep their places.
 reviews="id_review=${id_review} link_review=${link_review} url_review=${url_review} nav_review=${nav_review} unfiltered_html_review=${unfiltered_html_review} stack_wrap_review=${stack_wrap_review} lock_review=${lock_review}"
+later_reviews="value_review=${value_review} filter_review=${filter_review} text_review=${text_review} header_review=${header_review}"
 
 echo
 if [[ "$violations" -gt 0 || "$css_org" -gt 0 || "$front_page" -gt 0 || "$theme_blocks" -gt 0 || "$reserved_slugs" -gt 0 || "$dropped_colors" -gt 0 || "$subpixel_values" -gt 0 || "$post_content_layout" -gt 0 || "$theme_json" -gt 0 || "$unnamed_groups" -gt 0 || "$class_hooks" -gt 0 || "$template_parts" -gt 0 || "$css_comments" -gt 0 || "$block_css" -gt 0 || "$root_css" -gt 0 ]]; then
-	echo "H2BT_AUDIT_FAIL layout=${layout} stray_comments=${violations} css_org=${css_org} front_page=${front_page} theme_blocks=${theme_blocks} reserved_slugs=${reserved_slugs} dropped_colors=${dropped_colors} subpixel_values=${subpixel_values} post_content_layout=${post_content_layout} theme_json=${theme_json} unnamed_groups=${unnamed_groups} class_hooks=${class_hooks} template_parts=${template_parts} css_comments=${css_comments} image_review=${image_review} css_lines=${total} block_css=${block_css} ${reviews} root_css=${root_css}"
+	echo "H2BT_AUDIT_FAIL layout=${layout} stray_comments=${violations} css_org=${css_org} front_page=${front_page} theme_blocks=${theme_blocks} reserved_slugs=${reserved_slugs} dropped_colors=${dropped_colors} subpixel_values=${subpixel_values} post_content_layout=${post_content_layout} theme_json=${theme_json} unnamed_groups=${unnamed_groups} class_hooks=${class_hooks} template_parts=${template_parts} css_comments=${css_comments} image_review=${image_review} css_lines=${total} block_css=${block_css} ${reviews} root_css=${root_css} ${later_reviews}"
 	exit 1
 fi
-echo "H2BT_AUDIT_OK layout=${layout} stray_comments=0 css_org=0 front_page=0 theme_blocks=0 reserved_slugs=0 dropped_colors=0 subpixel_values=0 post_content_layout=0 theme_json=0 unnamed_groups=0 class_hooks=0 template_parts=0 css_comments=0 image_review=${image_review} css_lines=${total} block_css=0 ${reviews} root_css=0"
+echo "H2BT_AUDIT_OK layout=${layout} stray_comments=0 css_org=0 front_page=0 theme_blocks=0 reserved_slugs=0 dropped_colors=0 subpixel_values=0 post_content_layout=0 theme_json=0 unnamed_groups=0 class_hooks=0 template_parts=0 css_comments=0 image_review=${image_review} css_lines=${total} block_css=0 ${reviews} root_css=0 ${later_reviews}"
