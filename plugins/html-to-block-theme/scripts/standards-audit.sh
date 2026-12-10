@@ -860,6 +860,7 @@ CSS_STRING = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'')
 NEGATED = re.compile(r':not\([^()]*\)')
 # The site wrapper's own children are the parts, and placing them is the wrapper's layout.
 WRAPPER_CHILD = re.compile(r'(?:header|footer|main)?\.wp-block-template-part')
+WRAPPER = re.compile(r'\.wp-site-blocks\s*>')
 GROUP_AT_RULES = ('@media', '@supports', '@layer', '@container', '@scope', '@starting-style')
 ROOT_SHOWN = 8
 
@@ -907,7 +908,7 @@ def selector_list(selector):
 
 def root_fault(selector, front):
     """'block' or 'editor' for a rule the root stylesheet must not hold, else None."""
-    placed = ', '.join(WRAPPER_CHILD.sub('', part) if part.startswith('.wp-site-blocks >') else part
+    placed = ', '.join(WRAPPER_CHILD.sub('', part) if WRAPPER.match(part) else part
                        for part in selector_list(selector))
     block = BLOCK_CLASS.search(placed)
     editor = EDITOR_CLASS.search(NEGATED.sub('', selector))
