@@ -349,7 +349,7 @@ ROWS = (
 
 
 def shown(data, path):
-    for index, key in enumerate(path):
+    for key in path:
         if isinstance(key, tuple):
             return ' / '.join(shown(data, (part,)) for part in key)
         data = data.get(key) if isinstance(data, dict) else None

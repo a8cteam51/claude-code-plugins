@@ -429,7 +429,8 @@ VALUE_KIND = {'color': 'colour', 'fontSize': 'font size', 'padding': 'padding', 
 # A preset, a custom property of theme.json, or one core computes (the root padding).
 TOKEN = re.compile(r'var:preset\||var\(\s*--wp--')
 ZERO = re.compile(r'^-?0(?:\.0+)?[a-z%]*$', re.I)
-KEYWORD = re.compile(r'^[a-z-]+$', re.I)
+# A keyword that names no value of its own. A named colour (white) is a fixed colour.
+KEYWORD = re.compile(r'^(?:inherit|initial|unset|revert|revert-layer|currentcolor|transparent|auto|none)$', re.I)
 TEXT_RELATIVE = re.compile(r'^-?(?:\d+\.?\d*|\.\d+)em$', re.I)
 # One pixel is a hairline, pulled over a border or left beside one: no scale holds it.
 HAIRLINE = re.compile(r'^-?1px$', re.I)
