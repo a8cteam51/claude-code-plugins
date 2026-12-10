@@ -137,6 +137,18 @@ Scoping rules either way:
 - Never style the design's original class names — name variations by intent.
 - Keep every rule token-driven (`var(--wp--preset--…)`) and listed in the report.
 
+### Post content, and the plain blocks inside it
+
+Rules for `core/post-content` are block CSS like any other, though every view shares them and no design file calls anything post content. They do not go in the root stylesheet, and the audit fails on them there (`root_css`).
+
+- **Post content's own rules go in `core-post-content.css`:** the space between its top-level blocks and around headings, a column or an indent every page shares, the rule that sets full-width bands flush (`mapping-guide.md` § Layout traps).
+- **The look of a plain block an editor types goes in that block's file,** scoped to post content where it must not reach the chrome: `.wp-block-post-content .wp-block-table` in `core-table.css`, a plain list's markers in `core-list.css` beside the list's registered styles. The file then loads only on a page that has such a block.
+- **A rule for several blocks at once, or for none, is post content's:** a caption under any media block, inline `code`. It goes in `core-post-content.css` as a descendant rule, as a section style's do (§ Section styles).
+- **The editor still gets every one of them.** The editor's canvas loads the stylesheet of every block type, and in the post editor its root container carries the `wp-block-post-content` class, so the same selectors match there. The post title sits outside that container and is reached by `core/post-title`'s stylesheet.
+- **A rule for the editor's own wrappers is not for the front end:** the root container's padding, the wrapper of the post title. In template mode it goes in a partial that only `style-editor.scss` loads (`project-template-guide.md` § Where each piece goes). In a standalone theme `style.css` is the editor's stylesheet too, and the rule stays there.
+
+Checked on WordPress 7.2, in a template-mode theme whose root partials held about 190 lines of such rules: moved into ten block stylesheets in two steps with their selectors unchanged, the built rules were the same set, and no element's box or computed style differed on 13 views at 15 widths (14 for the second step), or in the post editor's canvas at one width (three posts, then two). A posts index, which prints no post content, loaded none of the moved files, and the canvas loaded all of them, those of blocks the post did not hold included. Not checked in the Site Editor.
+
 ## Recipes and traps
 
 ### A property that steps at a width the viewport states cannot express

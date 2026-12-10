@@ -42,6 +42,13 @@
 #      CSS). WordPress strips it when the content is saved by a user without edit_css, and
 #      on an import that forces filtered HTML (force_filtered_html_on_import: multisite,
 #      and hosts that set it).
+#  15. The root stylesheet holds no block CSS: no rule of style.css selects a block
+#      (.wp-block-<name>, .is-style-<slug>), whatever it is scoped to. Such a rule goes in
+#      that block's stylesheet, which the editor loads as well. The site wrapper placing its
+#      own parts (.wp-site-blocks > header.wp-block-template-part + *) is not block CSS.
+#      Template layout: style-editor.css is read too, where a rule may select a block only
+#      if it matches the editor's own markup (.is-root-container, .editor-styles-wrapper),
+#      and no rule of style.css matches only that markup.
 #   It also lists what a person has to decide, as REVIEW lines. They never fail the audit,
 #   and each kind has a counter in the last line:
 #     image_review            image blocks in templates and parts that point at a theme file
@@ -80,7 +87,7 @@
 # template, a block inside the theme, a reserved preset slug, a dropped colour, a fraction
 # of a pixel, post content without a constrained layout, a group without a name, a setting
 # written as a class, an undeclared template part, a stylesheet comment, a block with CSS of
-# its own or an unreadable theme.json are found.
+# its own, block CSS in the root stylesheet or an unreadable theme.json are found.
 #
 # Last line: H2BT_AUDIT_OK ... or H2BT_AUDIT_FAIL ..., on every exit path but a usage error.
 #
@@ -99,8 +106,8 @@ collides with a core flag class, that no element, state or viewport style holds 
 colour function WordPress drops, that no value is a fraction of a pixel, that every
 template gives post content a constrained layout, that every group block has a name, that
 no setting is written as a class, that every template part is declared in theme.json, that
-no block carries CSS of its own (style.css), and (standalone layout) that no stylesheet
-carries a comment after its file header.
+no block carries CSS of its own (style.css), that the root stylesheet holds no block CSS,
+and (standalone layout) that no stylesheet carries a comment after its file header.
 Prints a report. Exits 1 on any violation, 0 otherwise. REVIEW lines are for a person to
 decide and never fail it: database ids in theme files, links with no target, absolute theme
 addresses, a navigation that names no menu, markup a save can strip,
@@ -352,7 +359,7 @@ import sys
 
 theme_dir, content_dir, layout = sys.argv[1], sys.argv[2], sys.argv[3]
 reserved = dropped = review = subpixel = unconstrained = invalid = unnamed = 0
-class_hooks = undeclared = css_comments = block_css = 0
+class_hooks = undeclared = css_comments = block_css = root_css = 0
 id_review = link_review = url_review = nav_review = unfiltered_review = stack_review = lock_review = 0
 # So that a page of forty groups does not bury the rest of the report.
 UNNAMED_SHOWN = 8
@@ -844,10 +851,107 @@ if layout == 'standalone':
             print('  CSS COMMENT %s: and %d more comments' % (os.path.relpath(full, theme_dir), len(lines) - COMMENTS_SHOWN))
         css_comments += len(lines)
 
+# The root stylesheet is for what belongs to no block: token overrides, resets, the site
+# wrapper. A rule there that selects a block is block CSS in the wrong file. The built files
+# are read, since a Sass partial nests its selectors and takes some from variables.
+BLOCK_CLASS = re.compile(r'\.(?:wp-block-|is-style-)[\w-]+')
+EDITOR_CLASS = re.compile(r'\.(?:editor-styles-wrapper|is-root-container|editor-visual-editor|block-editor-|edit-post-|edit-site-)[\w-]*')
+CSS_STRING = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'')
+NEGATED = re.compile(r':not\([^()]*\)')
+# The site wrapper's own children are the parts, and placing them is the wrapper's layout.
+WRAPPER_CHILD = re.compile(r'(?:header|footer|main)?\.wp-block-template-part')
+GROUP_AT_RULES = ('@media', '@supports', '@layer', '@container', '@scope', '@starting-style')
+ROOT_SHOWN = 8
+
+
+def style_rules(sheet):
+    """Yield (line, selector) for each style rule, a nested one with its parents' selectors."""
+    stack = []
+    start = 0
+    for index, char in enumerate(sheet):
+        if char == '{':
+            prelude = sheet[start:index]
+            line = sheet.count('\n', 0, index - len(prelude.lstrip())) + 1
+            prelude = ' '.join(prelude.split())
+            if any(kind == 'skip' for kind, _ in stack) or (prelude.startswith('@') and not prelude.startswith(GROUP_AT_RULES)):
+                stack.append(('skip', ''))
+            elif prelude.startswith('@'):
+                stack.append(('group', ''))
+            else:
+                parents = [selector for kind, selector in stack if kind == 'rule']
+                stack.append(('rule', prelude))
+                yield line, ' '.join(parents + [prelude])
+            start = index + 1
+        elif char == '}':
+            if stack:
+                stack.pop()
+            start = index + 1
+        elif char == ';':
+            start = index + 1
+
+
+def selector_list(selector):
+    """A selector list split at its top-level commas."""
+    parts, depth, begin = [], 0, 0
+    for index, char in enumerate(selector):
+        if char in '([':
+            depth += 1
+        elif char in ')]':
+            depth -= 1
+        elif char == ',' and depth == 0:
+            parts.append(selector[begin:index])
+            begin = index + 1
+    parts.append(selector[begin:])
+    return [part.strip() for part in parts]
+
+
+def root_fault(selector, front):
+    """'block' or 'editor' for a rule the root stylesheet must not hold, else None."""
+    placed = ', '.join(WRAPPER_CHILD.sub('', part) if part.startswith('.wp-site-blocks >') else part
+                       for part in selector_list(selector))
+    block = BLOCK_CLASS.search(placed)
+    editor = EDITOR_CLASS.search(NEGATED.sub('', selector))
+    if front:
+        if block:
+            return 'block'
+        return 'editor' if editor and layout == 'template' else None
+    return 'block' if block and not editor else None
+
+
+root_sheets = [('style.css', True)] + ([('style-editor.css', False)] if layout == 'template' else [])
+block_home = 'assets/sass/blocks/<block>.scss' if layout == 'template' else 'assets/css/blocks/<block>.css'
+root_found = []
+root_seen = set()
+for name, front in root_sheets:
+    try:
+        with open(os.path.join(theme_dir, name), encoding='utf-8', errors='replace') as handle:
+            sheet = blanked(CSS_STRING, blanked(CSS_COMMENT, blanked(DATA_URI, handle.read())))
+    except OSError:
+        continue
+    for line, selector in style_rules(sheet):
+        fault = root_fault(selector, front)
+        if fault and selector not in root_seen:
+            root_seen.add(selector)
+            root_found.append((fault, name, line, selector))
+for fault, name, line, selector in root_found[:ROOT_SHOWN]:
+    shown = selector if len(selector) <= 110 else selector[:107] + '...'
+    if fault == 'block':
+        print('  ROOT BLOCK CSS  %s:%d %s — selects a block: the rule goes in %s, which the editor loads too%s'
+              % (name, line, shown, block_home,
+                 '; if it matches only the editor\'s markup, in a partial only style-editor.scss loads' if layout == 'template' else ''))
+    else:
+        print('  EDITOR RULE     %s:%d %s — matches only the editor\'s markup: put it in a partial only style-editor.scss loads'
+              % (name, line, shown))
+if len(root_found) > ROOT_SHOWN:
+    print('  ROOT BLOCK CSS  and %d more rules' % (len(root_found) - ROOT_SHOWN))
+root_css = len(root_found)
+
 if class_hooks == 0:
     print('  OK — no setting written as a class, and no unregistered class hook')
 if block_css == 0:
     print('  OK — no block carries CSS of its own')
+if root_css == 0:
+    print('  OK — the root stylesheet holds no block CSS')
 if layout == 'standalone' and css_comments == 0:
     print('  OK — no stylesheet comment after a file header')
 if dropped == 0:
@@ -860,21 +964,21 @@ if review == 0:
     print('  OK — every theme-file image in a template or part reserves its space')
 if unnamed == 0:
     print('  OK — every group block has a name')
-print('COUNTS %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d'
+print('COUNTS %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d'
       % (reserved, dropped, review, subpixel, unconstrained, invalid, unnamed, class_hooks, undeclared, css_comments,
-         block_css, id_review, link_review, url_review, nav_review, unfiltered_review, stack_review, lock_review))
+         block_css, id_review, link_review, url_review, nav_review, unfiltered_review, stack_review, lock_review, root_css))
 PY
 sed '$d' "$attr_report"
 read -r _ reserved_slugs dropped_colors image_review subpixel_values post_content_layout theme_json unnamed_groups class_hooks template_parts css_comments \
-	block_css id_review link_review url_review nav_review unfiltered_html_review stack_wrap_review lock_review < <(tail -1 "$attr_report")
+	block_css id_review link_review url_review nav_review unfiltered_html_review stack_wrap_review lock_review root_css < <(tail -1 "$attr_report")
 rm -f "$attr_report"
 
 # The counters this audit gained later come last, so that the earlier ones keep their places.
 reviews="id_review=${id_review} link_review=${link_review} url_review=${url_review} nav_review=${nav_review} unfiltered_html_review=${unfiltered_html_review} stack_wrap_review=${stack_wrap_review} lock_review=${lock_review}"
 
 echo
-if [[ "$violations" -gt 0 || "$css_org" -gt 0 || "$front_page" -gt 0 || "$theme_blocks" -gt 0 || "$reserved_slugs" -gt 0 || "$dropped_colors" -gt 0 || "$subpixel_values" -gt 0 || "$post_content_layout" -gt 0 || "$theme_json" -gt 0 || "$unnamed_groups" -gt 0 || "$class_hooks" -gt 0 || "$template_parts" -gt 0 || "$css_comments" -gt 0 || "$block_css" -gt 0 ]]; then
-	echo "H2BT_AUDIT_FAIL layout=${layout} stray_comments=${violations} css_org=${css_org} front_page=${front_page} theme_blocks=${theme_blocks} reserved_slugs=${reserved_slugs} dropped_colors=${dropped_colors} subpixel_values=${subpixel_values} post_content_layout=${post_content_layout} theme_json=${theme_json} unnamed_groups=${unnamed_groups} class_hooks=${class_hooks} template_parts=${template_parts} css_comments=${css_comments} image_review=${image_review} css_lines=${total} block_css=${block_css} ${reviews}"
+if [[ "$violations" -gt 0 || "$css_org" -gt 0 || "$front_page" -gt 0 || "$theme_blocks" -gt 0 || "$reserved_slugs" -gt 0 || "$dropped_colors" -gt 0 || "$subpixel_values" -gt 0 || "$post_content_layout" -gt 0 || "$theme_json" -gt 0 || "$unnamed_groups" -gt 0 || "$class_hooks" -gt 0 || "$template_parts" -gt 0 || "$css_comments" -gt 0 || "$block_css" -gt 0 || "$root_css" -gt 0 ]]; then
+	echo "H2BT_AUDIT_FAIL layout=${layout} stray_comments=${violations} css_org=${css_org} front_page=${front_page} theme_blocks=${theme_blocks} reserved_slugs=${reserved_slugs} dropped_colors=${dropped_colors} subpixel_values=${subpixel_values} post_content_layout=${post_content_layout} theme_json=${theme_json} unnamed_groups=${unnamed_groups} class_hooks=${class_hooks} template_parts=${template_parts} css_comments=${css_comments} image_review=${image_review} css_lines=${total} block_css=${block_css} ${reviews} root_css=${root_css}"
 	exit 1
 fi
-echo "H2BT_AUDIT_OK layout=${layout} stray_comments=0 css_org=0 front_page=0 theme_blocks=0 reserved_slugs=0 dropped_colors=0 subpixel_values=0 post_content_layout=0 theme_json=0 unnamed_groups=0 class_hooks=0 template_parts=0 css_comments=0 image_review=${image_review} css_lines=${total} block_css=0 ${reviews}"
+echo "H2BT_AUDIT_OK layout=${layout} stray_comments=0 css_org=0 front_page=0 theme_blocks=0 reserved_slugs=0 dropped_colors=0 subpixel_values=0 post_content_layout=0 theme_json=0 unnamed_groups=0 class_hooks=0 template_parts=0 css_comments=0 image_review=${image_review} css_lines=${total} block_css=0 ${reviews} root_css=0"

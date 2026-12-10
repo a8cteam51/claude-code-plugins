@@ -174,7 +174,7 @@ The font size is 24px up to 390px wide and 32px from 1440px wide at the browser'
 ```
 
 - Scope as **`:root:root`** — the doubled selector beats the global-styles `:root` block regardless of stylesheet print order; a bare `:root` override loses unpredictably.
-- Root `style.css` is the home for these overrides — it is exempt from the one-file-per-block-type audit rule, while a separate `assets/css/tokens.css` is flagged STRAY. Note `style.css` must be explicitly enqueued on block themes (`standards.md`).
+- Root `style.css` is the home for these overrides, which select no block (a rule that selects one is block CSS and fails the audit there, `standards.md` § Custom CSS is a last resort), while a separate `assets/css/tokens.css` is flagged STRAY. Note `style.css` must be explicitly enqueued on block themes (`standards.md`).
 - **`:root:root` reaches the presets only.** The page gutter is root padding (`styles.spacing.padding` with `settings.useRootPaddingAwareAlignments`), and WordPress declares its properties, `--wp--style--root--padding-*`, on `body`. A value set on `:root` is only inherited there, so `body`'s own declaration wins and the override does nothing, with no error. Override them on `:root body`, which outranks core's `body` rule in either stylesheet order:
 
   ```css
