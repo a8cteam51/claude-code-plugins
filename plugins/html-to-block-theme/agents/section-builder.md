@@ -28,6 +28,7 @@ The dispatching prompt gives the site path and your view: its `name` and its row
 **Template mode** is on when `run.json` has a `template` entry. **Read `${CLAUDE_PLUGIN_ROOT}/skills/html-to-block-theme/references/project-template-guide.md` before building.** It overrides where files go:
 
 - block CSS in `assets/sass/blocks/<block>.scss`, built to `assets/css/blocks/<block>.css` and registered in `includes/block-styles.php` against that built path, and written nested: one parent rule per block style, with its states, children, descendants and breakpoints inside it (`block-styles-guide.md`);
+- no rule that selects a block in a root partial (`assets/sass/` outside `blocks/`): rules for post content and defaults for the plain blocks an editor types are block CSS too (`block-styles-guide.md` § Post content, and the plain blocks inside it);
 - theme PHP in `includes/<concern>.php`;
 - theme JS as ES modules in `assets/js/src/`;
 - blocks from the blocks monorepo, installed or built during the foundation; only approved exclusions live in the features plugin;

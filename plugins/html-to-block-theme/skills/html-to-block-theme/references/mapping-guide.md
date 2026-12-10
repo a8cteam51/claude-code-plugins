@@ -180,7 +180,7 @@ Each was checked by box measurements against an original.
 WordPress applies a default 24px flow gap wherever `blockGap` is unset; at page scale it shows up as ~25–35px of drift in the shared chrome. Handle these up front:
 
 - **Root layout:** theme.json root `blockGap` applies via `.wp-site-blocks > * + *`, inserting a gap between the header part, `main`, and the footer on every page. Zero it with `.wp-site-blocks > header.wp-block-template-part + *, .wp-site-blocks > * + footer.wp-block-template-part { margin-block-start: 0; }`. A part is a `header` or `footer` element only when `theme.json` declares its area (`theme-json-guide.md` § Template parts).
-- **Bands in post content:** post content puts the root block gap between its top-level blocks too, which shows as strips of the page colour between full-width bands. The foundation writes one rule in the root stylesheet:
+- **Bands in post content:** post content puts the root block gap between its top-level blocks too, which shows as strips of the page colour between full-width bands. The foundation writes one rule in `core/post-content`'s block stylesheet, which loads wherever post content renders and in the editor (`block-styles-guide.md` § Post content, and the plain blocks inside it):
 
   ```css
   :is(.wp-block-post-content, .is-root-container) > .alignfull + .alignfull { margin-block-start: 0; }

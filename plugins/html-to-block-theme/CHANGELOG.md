@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.24.0] - 2026-12-10
+
+A template-mode build put about 190 lines of rules for post content in root partials: the space between its blocks, a column every page shares, and the look of the plain lists, tables, quotes and separators an editor types. The guides had asked for it. One told the foundation to write a post content rule "in the root stylesheet", and another to put root layout rules in a partial that `style-editor.scss` loads too, so that they reach the editor. The rules then loaded on every page of the site, whether it printed post content or not, and rules that match only the editor's markup were printed on the front end with them. The audit passed, because it checked which files exist and never read a root stylesheet's selectors.
+
+### Added
+- **The standards audit reads the root stylesheet for block CSS** (check 15, `root_css` in its last line). It fails on a rule of the built `style.css` that selects a block (`.wp-block-<name>`, `.is-style-<slug>`), whatever the rule is scoped to, and prints each as a `ROOT BLOCK CSS` line with the file, the line and the selector. The site wrapper placing its own parts (`.wp-site-blocks > header.wp-block-template-part + *`) is not counted. In template layout it reads `style-editor.css` too, where a rule may select a block only if it matches the editor's own markup, and it fails on a rule of `style.css` that matches only that markup (`EDITOR RULE`). It reads the built files, since a Sass partial nests its selectors and takes some from variables. `root_css` is the last field of the sentinel, after the review counters.
+- **`block-styles-guide.md` § Post content, and the plain blocks inside it** says where those rules go: post content's own in `core-post-content.css`, a plain block's in that block's file, scoped to post content, and a rule for several blocks or none in post content's. It also says why the editor still gets them: the canvas loads every block type's stylesheet, and the post editor's root container carries the post content class.
+
+### Changed
+- **The guides no longer send a block rule to the root stylesheet.** `standards.md` says what the root stylesheet may hold: token overrides, resets, the text-wrapping rule and the site wrapper's layout. `mapping-guide.md` § Layout traps puts the rule that sets post content's bands flush in `core/post-content`'s stylesheet. `project-template-guide.md` § Where each piece goes keeps the shared partials for tokens and the site wrapper, says that no partial holds a rule that selects a block, and sends a rule for the editor's own markup to a partial only `style-editor.scss` loads. `theme-json-guide.md` and the builder's template-mode list say the same in a line each, and Phase 2 of `SKILL.md` no longer lists the bands rule among the root layout rules.
+- **`project-template-guide.md` names the project template's own root rules that select blocks** (`.wp-block-post-date`, `.wp-block-post-template`, `.wp-block-post`). The build replaces the example's partials, and the audit now fails on one it keeps. The template itself is not changed here.
+- **A theme built before this version can fail the audit on `root_css` alone.** `change-built-theme` audits before a change and answers only for what the change added, so such a failure is named in the pull request and not fixed in passing, unless the fix is what was asked for.
+
+### Not verified
+- The check was run on one template-mode theme, before the move (39 rules found) and after it (none), on the evals' fixture theme (none), and on two stylesheets written to try its exemptions: nested rules, `@media`, `@font-face` and `@keyframes`, a block class inside a string, `:not(.editor-styles-wrapper)`, and the wrapper's parts, with and without spaces around `>`. No standalone theme built by a run has been through it.
+- It reads a class in a selector, not what the rule does. A rule that reaches a block only through an element selector (`main > ul`) passes, and so does one that selects a core class without a block prefix (`.comment-reply-title`, `.alignfull`).
+- The claim that the editor's canvas loads every block type's stylesheet, and that its root container carries the post content class, was checked in the post editor on WordPress 7.2 only: not in the Site Editor, and not on an earlier core.
+- The moved rules lose their copy in `style-rtl.css`: the project template builds no right-to-left file for a block stylesheet. The theme they were moved in is left-to-right only, so nothing was measured.
+- No eval case covers the new check or the new section.
+
 ## [0.23.4] - 2026-12-09
 
 ### Changed
