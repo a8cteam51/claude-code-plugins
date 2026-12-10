@@ -908,15 +908,12 @@ def selector_list(selector):
 
 def root_fault(selector, front):
     """'block' or 'editor' for a rule the root stylesheet must not hold, else None."""
-    placed = ', '.join(WRAPPER_CHILD.sub('', part) if WRAPPER.match(part) else part
-                       for part in selector_list(selector))
-    block = BLOCK_CLASS.search(placed)
-    editor = EDITOR_CLASS.search(NEGATED.sub('', selector))
+    parts = [WRAPPER_CHILD.sub('', part) if WRAPPER.match(part) else part for part in selector_list(selector)]
     if front:
-        if block:
+        if any(BLOCK_CLASS.search(part) for part in parts):
             return 'block'
-        return 'editor' if editor and layout == 'template' else None
-    for part in selector_list(selector):
+        return 'editor' if layout == 'template' and EDITOR_CLASS.search(NEGATED.sub('', selector)) else None
+    for part in parts:
         if BLOCK_CLASS.search(part) and not EDITOR_CLASS.search(NEGATED.sub('', part)):
             return 'block'
     return None
