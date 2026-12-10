@@ -916,7 +916,10 @@ def root_fault(selector, front):
         if block:
             return 'block'
         return 'editor' if editor and layout == 'template' else None
-    return 'block' if block and not editor else None
+    for part in selector_list(selector):
+        if BLOCK_CLASS.search(part) and not EDITOR_CLASS.search(NEGATED.sub('', part)):
+            return 'block'
+    return None
 
 
 root_sheets = [('style.css', True)] + ([('style-editor.css', False)] if layout == 'template' else [])
