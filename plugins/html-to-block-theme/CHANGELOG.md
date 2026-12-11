@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.27.0] - 2026-12-11
+
+What the first build on 0.26.0 found. It ran on WordPress 7.2 in template mode, through the Kosh tests, and recorded what would have helped any build. This takes the findings that were a defect of the plugin or a gap in its guides. The notes its builders left on single core blocks and on the editor canvas are not here.
+
+### Changed
+- **`group-designs.py` compares what each page's `main` region holds, at any depth.** It compared the first two levels only, and called six inner pages of one design the same as a seventh although they held a gallery, a table and a list of works that it did not. A file now differs by `components` when it holds something its representative lacks, with `adds` naming what, and the representative is the file that holds the most. On that design of fifteen files it asks for twelve analyses where it asked for seven; the run had made nine.
+- **A state file stands for no other file** (`group-designs.py`). `<view>--<state>.html` beside `<view>.html` sorted ahead of its view and became the representative, with the view as "same". Its role is now `state`, `of` names its view, and `adds` is what it holds that the view does not. The last line gains `states=<n>`, and `analyse` no longer counts them. `SKILL.md` Phase 1 says what the orchestrator does with each.
+- **A breakpoint the design writes in `rem` stays in `rem`** (`mapping-guide.md` § Per-viewport values, § Pixel values are whole pixels; `theme-json-guide.md`). One guide said a viewport bound is a whole pixel and the other that the setting takes `px`, `em` or `rem`. Both now say the bound keeps the design's unit.
+- **A space that is not a whole pixel is a `rem` value** (`theme-json-guide.md` § Fluid tokens). Nothing said which unit a spacing preset takes, and the audit fails a fraction of a pixel.
+- **The `:empty` rule for a bound value is for a screen reader as well as for the space** (`custom-blocks-guide.md`). A builder left it out because the page measured the same height without it, and an accessibility test found the empty paragraph.
+- **The largest-image rule says who decides the loading threshold** (`standards.md`): the blueprint, never one view's builder.
+- **The menu file's `sed` line is shown filled in** (`mapping-guide.md` § core/navigation notes), with how many backslashes reach the file.
+- **The cover-reminder recipe's four devDependencies are the template's to name now** (`project-template-guide.md`), and the guide says what no recipe covers.
+
+### Added
+- **`h2bt.domFacts()` lists empty text elements** (`empty_text`): paragraphs, headings, list items, captions and quotations that are rendered and hold nothing. `visual-refinement.md` § Checks to run before the final validation asks for it on each state of a view.
+- **A default for an accessible name core cannot carry** (`mapping-guide.md` § Links, headings and lists). `core/list`, `core/gallery` and `core/query-pagination` take no `ariaLabel` on 7.2. The name is dropped and recorded, except on a navigation landmark, which is a group with the `nav` element, and where the name tells two landmarks of one kind apart, which keeps it with a render filter.
+- **A Block Bindings source escapes what a visitor typed** (`custom-blocks-guide.md`): WordPress passes a bound value through `wp_kses_post()`, which does not escape text.
+- **Two layout traps** (`mapping-guide.md`): a child floated out of a constrained container needs `!important` on its outer margin, and a width only an ancestor knows is a container unit.
+- **A search that lists pages** (`mapping-guide.md` § Query loops): pages get the excerpt field, and each page the excerpt the design shows.
+- **Three rules for a builder** (`agents/section-builder.md`): a value a second view reuses becomes a preset; a theme-wide filter is not a view's fix; a script that wrote sibling templates is not what later work depends on. `SKILL.md` Phase 3 adds that a brief names a standard's section and does not restate it.
+- **Phase 5 says what a round with Kosh needs** (`SKILL.md`): one step a call in Kosh's browser; the reachability check as a call of its own; a retest that starts from a closed browser, whichever test it is; a prefix for the run's screenshots; the design's own open items read before the findings are classed; and where the phone-width look is taken when Chrome's window will not narrow.
+- **`zsh` does not split an unquoted variable** (`SKILL.md` § Critical environment quirks).
+
+### Not verified
+- No build has run on these changes.
+- `group-designs.py` was run on one design of fifteen files and on a fixture of nine (posts of one template, a nested and an orphan state name, pages with no `main`). On a design whose posts carry no content container, posts that differ in their prose still differ by `sections`, as before.
+- `empty_text` was tried in Chromium on one page: it listed an empty paragraph, one holding only spaces, an empty heading and an empty list item, and left out a hidden one, one inside `aria-hidden`, and a paragraph that holds only a control.
+- The default for a dropped accessible name is a ruling to confirm, not a measurement.
+- That a size container leaves a fixed-position descendant against the window was tried on one page in Chromium 158, Firefox 159 and WebKit 27.2.
+
 ## [0.26.0] - 2026-12-10
 
 WordPress 7.2 is the core every build runs on from here. The guides were read against it (issue #80): the diff of every `block.json` between 7.1.5 and 7.2, and each rule that depends on core tried on a new 7.2 site: written by the editor, loaded in it again, and read on the front end in Chromium, Firefox and WebKit. Most of the guides hold. This changes what does not, and stops naming older cores. 0.25.0 is pull request #79's.
