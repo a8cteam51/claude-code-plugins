@@ -32,7 +32,7 @@ analyses to twenty posts of one template. This script reads only what tells file
   state        a file named <view>--<state>.html beside <view>.html shows a second state
                of that view. It is never a representative and takes no part in the
                grouping: its role is state, of names its view, and adds is measured
-               against that view.
+               against that view. A state of a state is a state of the same view.
 
 The groups are a proposal, made from markup alone. What sits inside a post-content
 container is content and is not compared. The orchestrator decides what to merge.
@@ -299,6 +299,9 @@ def main():
     by_path = {entry['path']: entry for entry in files}
     for entry in files:
         parent = state_parent(entry['path'], by_path)
+        # A state of a state (single--comments--closed.html) belongs to the view itself.
+        while parent and state_parent(parent, by_path):
+            parent = state_parent(parent, by_path)
         if parent:
             entry['role'] = 'state'
             entry['of'] = by_path[parent]['name']
