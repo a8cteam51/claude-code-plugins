@@ -38,6 +38,41 @@ WordPress 7.2 is the core every build runs on from here. The guides were read ag
 - The bound icon was tried with one source, registered in PHP.
 - The audit's last line gains a counter, as pull request #79's does: the second of the two to merge joins them by hand.
 
+## [0.25.0] - 2026-12-10
+
+A build was graded against the rules that Ipsum, the theme WordPress 7.2 ships, writes down for itself (#78). It was ahead of four conversions made without the plugin, and lost marks in places the audit did not look at: values on blocks that were no preset, filters that rewrite a block's output, template text no translation reaches, and a theme header with no `Tested up to`. Nothing measured a build as a whole either, so two builds could not be put side by side (#65).
+
+### Added
+- **Four kinds of `REVIEW` line in the standards audit,** each with a counter after `root_css` in its last line. None fails it.
+  - `value_review`: a colour, font size, padding, margin or block gap on a block that is neither a preset nor zero, wherever it sits in the block's style (under an element, a state or a viewport too). One line for each distinct value, with the blocks that carry it. It names the preset when `theme.json` already holds that value. A custom property of WordPress's (`var(--wp--…)`), a keyword, a space in `em` and a space of one pixel are not listed.
+  - `filter_review`: each `render_block`, `render_block_<block>`, `render_block_data`, `render_block_context` and `pre_render_block` filter in the theme's PHP, other than the two of the plugin's menu file.
+  - `text_review`: the pieces of text a visitor reads in `templates/*.html` and `parts/*.html`, a block's `label`, `placeholder`, `buttonText` and `ariaLabel` included, on one line for the theme. A block whose content is bound is not counted.
+  - `header_review`: a field the theme header lacks, of Theme Name, Version, Text Domain, `Requires at least`, `Tested up to` and `Requires PHP`.
+- **`scripts/measure-build.py` counts what a finished build holds** and writes it to `<site-path>/.h2bt/measure.json`: the design's CSS and the theme's, the declarations that are a registered block style's (rung 2) and the rest (rung 4), the share of the design's declarations found in the theme unchanged, the share of all style declarations that `theme.json` holds, the values set as block attributes and how many are tokens (rung 1), the block types beyond core, the filters and bindings sources (rung 3), every counter of the audit, each view's status, drift and what its builder saw in the editor, the minutes, and Kosh's findings by what the run did with each. It judges nothing and gives no score. `--theme-dir` measures any block theme, and `--compare` prints two or more measures in one table.
+- **The run measures its build** (Phase 4, step 6, and again after Phase 5), puts the table in the report under **The build's numbers**, and in template mode `write-build-record.sh` copies the measure into `design/build/build.json`.
+- **`run.json` keeps `timings`:** when the run started and finished, and each view's builder. The measure reads the minutes from it.
+
+### Changed
+- **A value on more than one block is a preset** (`mapping-guide.md` § CSS → block supports, `standards.md`, and the builder's instructions). Until now the guides said to draw values from presets "wherever a preset exists", and nothing said when one should exist.
+- **Wording a core block prints is a bound heading or paragraph where the words are all that changes** (`custom-blocks-guide.md`), and a filter where core's block prints nothing in some state or carries an id or a link. The report names every filter on a block's output with its reason.
+- **The foundation writes `Tested up to`** in the theme header, from the site's WordPress version (Phase 2, step 1). The project template's header has none.
+- **The report gives three of the new counts whatever the build did:** each fixed value that stays, each filter, and the number of pieces of template text beside the blueprint's decision on where content lives.
+
+### Declined, from #78
+- **A `readme.txt` in the theme.** The font's licence is beside the font, a project repository has a README the guides already keep true, and the theme is not distributed.
+- **"Block Bindings first" for every filter that changes wording.** Of the four such filters in the graded build, three rely on core's block printing nothing in some state, or on its link. A bound heading or paragraph prints in every state: an empty string from its source prints an empty element.
+- **A check for block CSS that `theme.json` could hold.** The issue counted about 19 declarations that could move. Eighteen were a registered block style's, and seven of the 19 were `gap` properties, which `styles.blocks` has no place for. WordPress 7.2 does print a registered style's values from `styles.blocks.<block>.variations.<slug>`, but one style would then be written in two places. On a block's own selector alone, a check found nothing to move in any of three builds, so it is not added.
+- **A score.** The pass marks behind the issue's 74% were set so that Ipsum passes, on one theme. The measure keeps the numbers and leaves the marks out.
+
+### Not verified
+- No run has ended with the new steps. The audit's new lines and the measure were run on three themes the plugin built, one built without it, Ipsum, and a theme written to try each check and its exemptions. `timings` was read from times written by hand.
+- No fixed test design exists yet, so #65's first aim, a build of a test design that ends with these numbers, is not met here. Two builds of one design can be compared once both are measured.
+- `text_review` reads text nodes and four attributes. Text another attribute holds is not counted.
+- `filter_review` reads the theme only: not the features plugin, and not a filter added through a variable hook name.
+- What a bound heading prints was read from `do_blocks()` on WordPress 7.2: not in the editor, and not on an earlier core.
+- The share of the design's declarations found unchanged compares selector, at-rules and value as written. A rule moved to another selector with the same values does not count as carried over.
+- No eval case covers the new checks or the new passages.
+
 ## [0.24.0] - 2026-12-10
 
 A template-mode build put about 190 lines of rules for post content in root partials: the space between its blocks, a column every page shares, and the look of the plain lists, tables, quotes and separators an editor types. The guides had asked for it. One told the foundation to write a post content rule "in the root stylesheet", and another to put root layout rules in a partial that `style-editor.scss` loads too, so that they reach the editor. The rules then loaded on every page of the site, whether it printed post content or not, and rules that match only the editor's markup were printed on the front end with them. The audit passed, because it checked which files exist and never read a root stylesheet's selectors.
