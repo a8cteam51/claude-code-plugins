@@ -75,14 +75,16 @@
  *                                  Groups only one pane has are differences too: the first
  *                                  five are listed with only: "a" or "b", and unpaired
  *                                  gives their count.
- *   h2bt.domFacts( index[, root] ) what one pane's DOM says without judgement, as three lists:
+ *   h2bt.domFacts( index[, root] ) what one pane's DOM says without judgement, as four lists:
  *                                  duplicate_ids (ids that occur more than once), unnamed (form
  *                                  controls with no label, aria-label or aria-labelledby, and
- *                                  buttons and links with no accessible name) and empty_links
- *                                  (links whose href is # or empty). Each list holds its first
- *                                  fifty items, and counts gives the full numbers. Elements
- *                                  that are not rendered are read too: a closed menu's button
- *                                  needs its name once the menu opens.
+ *                                  buttons and links with no accessible name), empty_links
+ *                                  (links whose href is # or empty) and empty_text (paragraphs,
+ *                                  headings, list items, captions and quotations that are
+ *                                  rendered and hold nothing). Each list holds its first
+ *                                  fifty items, and counts gives the full numbers. For the
+ *                                  first three, elements that are not rendered are read too:
+ *                                  a closed menu's button needs its name once the menu opens.
  *   h2bt.sweep( widths, task[, height] )
  *                                  resizes to each width in turn. A string task is a function
  *                                  body run in every pane; only the widths where the panes
@@ -416,11 +418,19 @@
 				.filter( ( element ) => [ '', '#' ].includes( element.getAttribute( 'href' ).trim() ) )
 				.map( ( element ) => ( { el: where( element ), href: element.getAttribute( 'href' ), text: nameOf( element ).replace( /\s+/g, ' ' ).trim().slice( 0, 60 ) } ) );
 
+			// A text element with nothing in it takes no space and is still read out as an empty
+			// paragraph or heading: a bound value that came back empty, say. One that is not
+			// rendered (display: none, or inside such an element) is not in the accessibility tree.
+			const emptyText = inScope( 'p, h1, h2, h3, h4, h5, h6, li, dt, dd, figcaption, blockquote, caption' )
+				.filter( ( element ) => ! element.children.length && ! element.textContent.trim() && element.getClientRects().length && ! element.closest( '[aria-hidden="true"]' ) )
+				.map( ( element ) => ( { el: where( element ) } ) );
+
 			return {
-				counts: { duplicate_ids: duplicateIds.length, unnamed: unnamed.length, empty_links: emptyLinks.length },
+				counts: { duplicate_ids: duplicateIds.length, unnamed: unnamed.length, empty_links: emptyLinks.length, empty_text: emptyText.length },
 				duplicate_ids: duplicateIds.slice( 0, SHOWN ),
 				unnamed: unnamed.slice( 0, SHOWN ),
 				empty_links: emptyLinks.slice( 0, SHOWN ),
+				empty_text: emptyText.slice( 0, SHOWN ),
 			};
 		},
 		texts: ( doc, win, options ) => {

@@ -14,11 +14,25 @@ analyses to twenty posts of one template. This script reads only what tells file
                hold each. A design that links no stylesheet keeps its tokens here.
   css_set      the stylesheets one file links, by content
   template     files with the same body classes and the same landmark structure are taken
-               to be one template. One of them is the representative.
+               to be one template. One of them is the representative: of the files with
+               the commonest section structure, the one whose main region holds the most
+               components.
+  components   what a file's main region holds, at any depth: every element that carries
+               a class, by tag and classes, and every list, table, figure, form, quotation,
+               image, embed and control that carries none. Two pages can share their
+               landmarks and their top sections and hold different things further down: a
+               gallery in one, a list of services in another.
   role         representative; same (its sections, its stylesheets and the CSS in its
-               <style> blocks match the representative's: it needs no analysis of its own);
-               or differs, with differs_by naming which of sections, stylesheets and
-               inline_styles do not.
+               <style> blocks match the representative's, and its main region holds no
+               component the representative's lacks: it needs no analysis of its own);
+               differs, with differs_by naming which of sections, stylesheets,
+               inline_styles and components do not; or state.
+  adds         on a file that differs by components, and on a state file: the components
+               it holds that the file it is compared with does not.
+  state        a file named <view>--<state>.html beside <view>.html shows a second state
+               of that view. It is never a representative and takes no part in the
+               grouping: its role is state, of names its view, and adds is measured
+               against that view.
 
 The groups are a proposal, made from markup alone. What sits inside a post-content
 container is content and is not compared. The orchestrator decides what to merge.
@@ -28,8 +42,9 @@ aids and script-free copies there. --exclude skips a folder more, named by its p
 design directory (src, or design/parts): a design whose pages are assembled by a build
 script keeps its fragments in one, and a fragment is not a view.
 
-Last line: H2BT_GROUPS files=<n> stylesheets=<n> inline_styles=<n> templates=<n> analyse=<n> out=<path|->
-analyse is the number of files that are not "same": the analyses the set needs.
+Last line: H2BT_GROUPS files=<n> stylesheets=<n> inline_styles=<n> templates=<n> analyse=<n> states=<n> out=<path|->
+analyse is the number of files that are a representative or differ: the analyses the set
+needs. A state file is not counted.
 """
 import argparse
 import collections
@@ -47,6 +62,14 @@ VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'met
 CONTENT_CONTAINER = re.compile(r'(^|[-_])(entry|post|page|the)[-_]content($|[-_])|wp-block-post-content')
 # Classes that name one page, not a kind of page.
 PAGE_SPECIFIC = re.compile(r'\d|^(logged-in|admin-bar|customize-support|no-js|js)$')
+# Elements that are a component of a page even with no class on them. Paragraphs, headings,
+# links and inline text are prose: twenty posts of one template differ in those alone.
+STRUCTURAL = {
+    'ul', 'ol', 'dl', 'table', 'figure', 'form', 'blockquote', 'details', 'pre', 'hr', 'img', 'picture',
+    'video', 'audio', 'iframe', 'svg', 'canvas', 'button', 'input', 'select', 'textarea',
+}
+# How many of a file's added components the groups name; the count is always whole.
+ADDS_SHOWN = 20
 
 
 def digest(text):
@@ -59,7 +82,7 @@ def stable(classes, limit=None):
 
 
 class Reader(html.parser.HTMLParser):
-    """Collects stylesheets, scripts, body classes, landmarks and the sections of main."""
+    """Collects stylesheets, scripts, body classes, landmarks, and the sections and components of main."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -67,6 +90,7 @@ class Reader(html.parser.HTMLParser):
         self.inline_css = []
         self.landmarks = []
         self.main_sections, self.body_sections = [], []
+        self.main_components, self.body_components = set(), set()
         self.stack = []
         self.in_style = False
         self.main_depth = self.body_depth = self.content_depth = None
@@ -94,6 +118,13 @@ class Reader(html.parser.HTMLParser):
             for container, found, open_ in ((self.main_depth, self.main_sections, self.main_open), (self.body_depth, self.body_sections, True)):
                 if container is not None and open_ and 0 < depth - container <= 2:
                     found.append('%d:%s.%s' % (depth - container, tag, '.'.join(stable(classes, 3))))
+            named = sorted(stable(classes))
+            component = '%s.%s' % (tag, '.'.join(named)) if named else tag if tag in STRUCTURAL else None
+            if component:
+                if self.main_depth is not None and self.main_open and depth > self.main_depth:
+                    self.main_components.add(component)
+                if self.body_depth is not None and depth > self.body_depth:
+                    self.body_components.add(component)
         if tag in VOID:
             return
         if tag == 'main' and self.main_depth is None:
@@ -154,6 +185,19 @@ def report_name(relative, taken):
     while '%s-%d' % (full, number) in taken:
         number += 1
     return '%s-%d' % (full, number)
+
+
+def state_parent(relative, known):
+    """The view a state file shows a state of: single--no-comments.html -> single.html, when that file is in the set."""
+    folder, _, name = relative.rpartition('/')
+    stem, dot, extension = name.rpartition('.')
+    cut = stem.rfind('--')
+    while cut > 0:
+        parent = (folder + '/' if folder else '') + stem[:cut] + dot + extension
+        if parent in known:
+            return parent
+        cut = stem.rfind('--', 0, cut)
+    return None
 
 
 def main():
@@ -229,6 +273,7 @@ def main():
 
         body = stable(reader.body_classes)
         sections = reader.main_sections if reader.main_depth is not None else reader.body_sections
+        components = reader.main_components if reader.main_depth is not None else reader.body_components
         name = report_name(relative, taken)
         taken.add(name)
         files.append({
@@ -241,21 +286,43 @@ def main():
             'template': 't-' + digest('\n'.join([' '.join(sorted(body)), '|'.join(reader.landmarks)])),
             'sections': digest('|'.join(sections)),
             'section_count': len(sections),
+            'component_count': len(components),
+            '_components': components,
         })
+
+    def added(entry, other):
+        """What entry's main region holds that other's does not, and how many such components there are."""
+        more = sorted(entry['_components'] - other['_components'])
+        return more[:ADDS_SHOWN], len(more)
+
+    # A state file is compared with its own view, and stands for no other file.
+    by_path = {entry['path']: entry for entry in files}
+    for entry in files:
+        parent = state_parent(entry['path'], by_path)
+        if parent:
+            entry['role'] = 'state'
+            entry['of'] = by_path[parent]['name']
+            entry['adds'], entry['adds_count'] = added(entry, by_path[parent])
 
     templates = collections.OrderedDict()
     for entry in files:
-        templates.setdefault(entry['template'], []).append(entry)
+        if entry.get('role') != 'state':
+            templates.setdefault(entry['template'], []).append(entry)
     summary = collections.OrderedDict()
     for key, members in templates.items():
-        # The representative is the first file with the commonest section structure.
+        # The representative is, of the files with the commonest section structure, the first
+        # of those whose main region holds the most: its analysis then covers the most files.
         commonest = collections.Counter(member['sections'] for member in members).most_common(1)[0][0]
-        representative = next(member for member in members if member['sections'] == commonest)
+        representative = max((member for member in members if member['sections'] == commonest), key=lambda member: member['component_count'])
         for member in members:
             if member is representative:
                 member['role'] = 'representative'
                 continue
             by = [what for what, key in (('sections', 'sections'), ('stylesheets', 'css_set'), ('inline_styles', 'inline_css')) if member[key] != representative[key]]
+            more, count = added(member, representative)
+            if count:
+                by.append('components')
+                member['adds'], member['adds_count'] = more, count
             member['role'] = 'differs' if by else 'same'
             member['like'] = representative['name']
             if by:
@@ -264,9 +331,12 @@ def main():
             'representative': representative['path'],
             'same': [member['path'] for member in members if member['role'] == 'same'],
             'differs': [member['path'] for member in members if member['role'] == 'differs'],
+            'states': [entry['path'] for entry in files if entry.get('role') == 'state' and entry['of'] in {member['name'] for member in members}],
         }
+    for entry in files:
+        del entry['_components']
 
-    analyse = sum(1 for entry in files if entry['role'] != 'same')
+    analyse = sum(1 for entry in files if entry['role'] in ('representative', 'differs'))
     document = {'dir': root, 'files': files, 'stylesheets': stylesheets, 'inline_styles': inline_styles, 'css_sets': css_sets, 'templates': summary}
     text = json.dumps(document, indent=2) + '\n'
     if args.out:
@@ -275,12 +345,13 @@ def main():
             handle.write(text)
         for key, group in summary.items():
             extra = ''
-            if group['same'] or group['differs']:
-                extra = '  (+%d same, %d differ)' % (len(group['same']), len(group['differs']))
+            if group['same'] or group['differs'] or group['states']:
+                extra = '  (+%d same, %d differ, %d state)' % (len(group['same']), len(group['differs']), len(group['states']))
             print('%s  %s%s' % (key, group['representative'], extra))
     else:
         sys.stdout.write(text)
-    print('H2BT_GROUPS files=%d stylesheets=%d inline_styles=%d templates=%d analyse=%d out=%s' % (len(files), len(stylesheets), len(inline_styles), len(summary), analyse, args.out or '-'))
+    states = sum(1 for entry in files if entry['role'] == 'state')
+    print('H2BT_GROUPS files=%d stylesheets=%d inline_styles=%d templates=%d analyse=%d states=%d out=%s' % (len(files), len(stylesheets), len(inline_styles), len(summary), analyse, states, args.out or '-'))
 
 
 if __name__ == '__main__':
