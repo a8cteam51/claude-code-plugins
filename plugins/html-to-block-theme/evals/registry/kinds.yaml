@@ -67,7 +67,7 @@ files:
       "Read the installed core, then probe": process
       "Element → core block": platform
       "CSS → block supports": platform
-      "Per-viewport values, states and visibility (WordPress 7.1 and later)": platform
+      "Per-viewport values, states and visibility": platform
       "A value that steps at another width": platform
       "Pixel values are whole pixels": decision
       "Layout mapping cheatsheet": platform
@@ -77,7 +77,7 @@ files:
       "Layout recipes that replace CSS": platform
       "Layout traps (defaults that fight the design)": platform
       "Images": platform
-      "Icons (WordPress 7.1 and later)": platform
+      "Icons": platform
       "Buttons": platform
       "Links, headings and lists": platform
       "core/navigation notes": platform

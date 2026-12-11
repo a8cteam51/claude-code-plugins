@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.26.0] - 2026-12-10
+
+WordPress 7.2 is the core every build runs on from here. The guides were read against it (issue #80): the diff of every `block.json` between 7.1.5 and 7.2, and each rule that depends on core tried on a new 7.2 site: written by the editor, loaded in it again, and read on the front end in Chromium, Firefox and WebKit. Most of the guides hold. This changes what does not, and stops naming older cores. 0.25.0 is pull request #79's.
+
+### Changed
+- **A run stops on a core older than 7.2** (`SKILL.md`, Preconditions step 8). The "WordPress 7.1 and later" stamps and the "on an older core" branches are gone from the guides, the analyzer's brief and the README.
+- **Text shadow is an attribute on a heading and a paragraph** (`mapping-guide.md`): `style.typography.textShadow`, or a preset by slug, with the inline style or the class in the saved markup. It was a rule in a block style.
+- **Gradient text on a heading or a paragraph is two attributes** (`block-styles-guide.md` § Gradient text): `style.background.gradient` with `style.background.backgroundClip`. The guide warns off the `gradient` attribute with a clip, which draws invisible text.
+- **`position` takes a viewport state** (`mapping-guide.md` § Per-viewport values). A band that is sticky above a width needs no stylesheet rule.
+- **`core/query-pagination` takes border, padding, margin and block gap as attributes.** The guide said it had no such supports.
+- **A registered icon keeps its strokes** (`mapping-guide.md` § Icons). Outlining a stroke glyph before registering it is no longer asked for. A `line`, a `polyline` and an `ellipse` are still dropped, and any other element is removed with its children kept: a `g` loses its transform, and the shapes inside a `clipPath` are drawn.
+- **An icon that follows the post is a binding** on `core/icon`'s `icon` attribute, not a filter.
+- **Tabs show every panel without JavaScript.** The guide said none showed.
+- **Form fields are `theme.json` elements** (`theme-json-guide.md` § styles): `textInput` with focus and placeholder, `select` with hover and focus, and `label`. A search field's focus ring and placeholder were block CSS. A dropdown panel's shadow is `styles.blocks.core/navigation-submenu.shadow`.
+- **`defaultTextShadowPresets: false`** joins the defaults a theme disables, with what it does not do: core's variables and classes still print on the front end.
+- **A bare `var(--wp--custom--<name>)` is kept as a block gap.** `calc()`, `clamp()` and a `var()` with a fallback are still dropped.
+- **A stack turns into a row at a viewport state, a Buttons row stops wrapping at one, and minimum sizes are attributes on text blocks.** A gallery takes `columns` per viewport, and a grid gallery its column count.
+- **Tabs follow a link to a panel's anchor, and core stops a cover's background video under reduced motion.** Neither needs a theme script.
+- **A new block is checked in Twenty Twenty-Five by activating it** (`custom-blocks-guide.md`): a new Studio site on 7.2 runs Ipsum.
+- **Corrected, and wrong before 7.2 too:** `path` on a block stylesheet lets WordPress inline it and does not scope its loading; `register_block_style()` takes styling arguments, which the skill does not use; the editor does offer a template that is only a file, under its slug.
+- **The lock rule names what was seen in the 7.2 editor.** An accordion panel locked `all` or `contentOnly` still loses its stored children on load.
+- **A submenu in a custom overlay opens and closes by its own toggle,** and a Navigation block there keeps a horizontal layout. The Site Editor rewrites only a Navigation block with no `ref`, and the theme's menu file fills one in from `menuSlug` before the editor loads the part. The guide had every submenu open, a `core/details` for a disclosure, and a block style for a row.
+
+### Added
+- **The standards audit lists a block whose saved HTML does not hold what its attributes ask for** (`saved_review` in its last line). WordPress adds no preset class and no inline style to a block that saves its own HTML, and Studio's validator passes a paragraph with a `fontSize`, a `textShadow` or a `style.dimensions.minWidth` and no class or style behind it: the editor shows the value and the front end does not. The audit reads typography presets, a text shadow and minimum sizes on core blocks. It listed the four such blocks of a fixture, and nothing in three built themes, in the pages the 7.2 editor wrote for these checks, or in the patterns and templates of Twenty Twenty-Four, Twenty Twenty-Five and Ipsum.
+
+### Fixed
+- **The standards audit sees a block's own CSS inside a state** (`style["@mobile"].css`, `style[":hover"].css`), which 7.2 renders and strips like the top-level one. It read `style.css` only.
+- **The audit no longer reports a colour function in such CSS as dropped.**
+- **The audit flags `has-<slug>-text-shadow` on a block with no `textShadow` attribute,** as it does for the font size and font family classes.
+
+### Not verified
+- No build has run on these guides. Issue #80 asks for one that uses the text shadow, the pagination supports and the per-viewport position.
+- The evals were last measured on WordPress 7.1, and `eval.config.json` and the eval site still say 7.1. One probe changed with its rule (`text-shadow-is-an-attribute`), and its check of the saved markup needs an eval site on 7.2. The evals were not run.
+- `saved_review` knows core blocks only, and reads three kinds of value. A colour, a spacing or a border attribute with no markup behind it is not listed.
+- The bound icon was tried with one source, registered in PHP.
+- The audit's last line gains a counter, as pull request #79's does: the second of the two to merge joins them by hand.
+
 ## [0.25.0] - 2026-12-10
 
 A build was graded against the rules that Ipsum, the theme WordPress 7.2 ships, writes down for itself (#78). It was ahead of four conversions made without the plugin, and lost marks in places the audit did not look at: values on blocks that were no preset, filters that rewrite a block's output, template text no translation reaches, and a theme header with no `Tested up to`. Nothing measured a build as a whole either, so two builds could not be put side by side (#65).
