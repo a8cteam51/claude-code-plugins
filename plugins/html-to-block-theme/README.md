@@ -130,6 +130,18 @@ A second skill, `change-built-theme`, is for what follows a run: a fix, a design
 
 > Make the focus ring visible on the dark band, in the theme we built.
 
+### Measuring a build
+
+A run ends by counting what it built, with `scripts/measure-build.py`: the custom CSS beside the design's own and the rung of the ladder it sits at, the values on blocks that are tokens, what stands in for a custom block, the standards audit's counters, what each view showed in the editor, the minutes, and Kosh's findings. The numbers go into the report and into `<site-path>/.h2bt/measure.json`, and in a project repository into `design/build/build.json`. Nothing is judged, and there is no score.
+
+```bash
+python3 scripts/measure-build.py --site-path <site-path>                  # a run's build
+python3 scripts/measure-build.py --theme-dir <theme> [--content-dir <dir>] [--design-dir <dir>]   # any block theme
+python3 scripts/measure-build.py --compare <measure or build.json> <measure or build.json> [...]
+```
+
+`--compare` puts two or more builds in one table: the same design built by two versions of the plugin, or a build beside a theme the plugin did not make. Ipsum, the theme WordPress 7.2 ships, is a useful second column: it writes its own rules down, and holds 86% of its style declarations in `theme.json`.
+
 ## Notes
 
 - All WP-CLI runs go through `studio wp ... --path=<site>` (Studio sites use SQLite); never bare `wp`.

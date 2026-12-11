@@ -8,7 +8,8 @@
 #
 #   build.json        the run's facts: the plugin's version, the design and the commit it was at,
 #                     the theme, the branch and commit the build was at, WordPress's version, each
-#                     view's status, and whether Kosh's tests ran
+#                     view's status, whether Kosh's tests ran, and the build's measure when
+#                     measure-build.py has written one (<site>/.h2bt/measure.json)
 #   report.md         the run's report
 #   blueprint.md      the build contract: the target table and the decisions
 #   lessons.md        what a later run against this site should know
@@ -169,6 +170,13 @@ record = {
     'kosh': {'installed': kosh.get('installed'), 'status': kosh.get('status', '')},
     'files': copied,
 }
+try:
+    with open(os.path.join(records, 'measure.json'), encoding='utf-8') as handle:
+        measure = json.load(handle)
+except (OSError, ValueError):
+    measure = None
+if isinstance(measure, dict):
+    record['measure'] = measure
 record = {key: value for key, value in record.items() if value != '' or key in ('design_commit', 'built_at')}
 with open(os.path.join(out, 'build.json'), 'w', encoding='utf-8') as handle:
     json.dump(record, handle, indent=2)
