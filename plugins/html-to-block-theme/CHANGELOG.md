@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.28.0] - 2026-12-14
+
+Two settings, so that an agency other than ours can run a build with its own defaults (#85), and a rule for a form plugin with no guide (#66). Left unset, both settings keep their defaults, which is how the plugin behaved before.
+
+### Added
+- **`blocks_repo` and `forms_plugin`, the plugin's settings** (`userConfig` in `plugin.json`). Each person sets their own with `/plugin configure`, or with `--config` at install; a project's settings file cannot set them. `SKILL.md` reads them, records them under `settings` in `run.json`, and the guides and the builders read them there. A value Claude Code does not fill in is the default.
+- **A blocks repository of another organisation** (`blocks_repo`). `monorepo-blocks.sh` takes `--repo <owner/name>` on each subcommand, which the skill passes. A repository laid out like ours works: one plugin per top-level directory, blocks under `<dir>/src/`, releases tagged `<dir>@<version>` with a `<dir>.zip` asset, and a root plugin that loads a clone's builds. A new block in it follows that repository's own rules (`custom-blocks-guide.md` § Building a new block in the monorepo).
+- **No blocks repository** (`blocks_repo` is `none`). A new block is a plugin of the site's own, scaffolded with `@wordpress/create-block`, in place of a block in the monorepo (`custom-blocks-guide.md` § With no blocks repository). In template mode it goes in the features plugin, as an exclusion does. Never in the theme, as before.
+- **A form plugin with no guide is a placeholder** (`mapping-guide.md` § Forms, #66). A form uses the plugin the design's documents name, and otherwise `forms_plugin`. For any plugin but Jetpack the build makes a named group with one line saying which form is to come and from which plugin, the builder records it under `drift`, and the report lists it near the top as not built. A design that asked for MailPoet had been given a Jetpack form.
+- **README § Settings:** the two settings, the layout another blocks repository needs, and what stays ours: template mode is for `a8csp-project-template` repositories only, a repository from another template is built as a standalone theme, and the two one-request skills need our template and the `team51` command.
+
+### Changed
+- **`monorepo-blocks.sh` names its clone and its cache after the repository,** so that two repositories never share a cache, and refreshes the cache from the repository's default branch (`origin HEAD`) instead of `trunk`. The existing `H2BT_BLOCKS_MONOREPO` variable still sets the default; `--repo` wins over it. For our monorepo the names and the branch are the same as before.
+
+### Checked
+- `${user_config.<key>}` in a skill's text is replaced with the value, and the default when none is set, on Claude Code 2.1.346 with a plugin loaded by `--plugin-dir`. `CLAUDE_PLUGIN_OPTION_<KEY>` is not in the environment of the commands a skill runs, which is why the scripts take a flag. A value set by a person, and a plugin installed from the marketplace, were not tried.
+- `monorepo-blocks.sh catalog`: our monorepo by default and by `--repo`, a fresh clone and a refresh of the cache (27 plugins), another repository into a cache of its own, and `none` and a malformed name refused. `install` and `clone` were not run against a site.
+- `@wordpress/create-block` 5.3.0 with `--target-dir`, `--namespace` and `--variant dynamic` writes the plugin, its block under `src/<slug>/` and the build. No build has used the route.
+
 ## [0.27.0] - 2026-12-11
 
 What the first build on 0.26.0 found. It ran on WordPress 7.2 in template mode, through the Kosh tests, and recorded what would have helped any build. This takes the findings that were a defect of the plugin or a gap in its guides. The notes its builders left on single core blocks and on the editor canvas are not here.
