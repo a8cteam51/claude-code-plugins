@@ -28,11 +28,13 @@ On throwaway Studio sites (WordPress 7.2, PHP 8.5), with a block-theme build sit
 - `check-site.py` found all 26 pages equal, after it had found the contact and newsletter forms missing while Jetpack's Forms module was off on the target.
 - `fold-site-editor.sh`: on the build site, `FOLD_NONE`; on a copy with an edited footer part (with a menu `ref`), a global styles change and a new template, it wrote the part without the `ref`, a one-line `theme.json` change, and the template, emptied the database of them, removed Create Block Theme again, and raised all four warnings on the template.
 - `check-deploy.py`'s comparison against a matching and a changed copy of the theme, and `push-history.sh`'s refusals of a repository with other branches and of a branch that does not exist.
+- A site in New York time delivered to a fresh site in UTC kept its posts' and comments' local and GMT dates: the time zone is now set before anything dated is written. A pack with no posts still sent the target's Hello world! to the trash with `--trash-defaults`. The dry run's count of settings to change matched the write's.
+- `push-history.sh`'s dry run against a repository and site made by `team51 wpcom:create-site`: six commits to replace, the agent context files carried, and Dependabot's two branches and two pull requests, opened minutes after the repository was made, listed instead of refused.
 
 ### Not verified
 
 - Anything against WordPress.com: `team51 wpcom:create-site` from the skill, `push-history.sh --write`, `check-deploy.py` over SSH, `deliver.sh --target-ssh` to a real server, theme activation and plugin installs over SSH, and `check-site.py` on a WordPress.com site.
-- SSH access as the user's own account on a site concierge owns: whether the dashboard lets a site administrator attach a key there.
+- SSH access as the user's own account on a site concierge owns: whether the dashboard lets a site administrator attach a key there. A site create-site made was not open to the user's own WordPress.com account at all.
 - Query loop exclusions and parents, Latest Posts, post meta with serialized values, scheduled posts, password-protected posts, term meta, comment meta and plugin post types; the build site had none of them.
 - Fonts activated in the Site Editor through the fold.
 

@@ -63,7 +63,10 @@ def local_files(repo, ref, theme):
 def remote_files(target, wp_path, theme):
     folder = (wp_path.rstrip("/") + "/" if wp_path else "") + "wp-content/themes/" + theme
     command = "cd {} 2>/dev/null && find . -type f -print0 | xargs -0 md5sum 2>/dev/null; echo DEPLOY_LIST_END".format(shlex.quote(folder))
-    run = subprocess.run(["ssh", "-o", "BatchMode=yes", target, command], capture_output=True, timeout=180)
+    try:
+        run = subprocess.run(["ssh", "-o", "BatchMode=yes", target, command], capture_output=True, timeout=180)
+    except subprocess.TimeoutExpired:
+        raise SystemExit("DEPLOY_CHECK_FAIL reason=ssh-timeout the site did not answer over SSH in 3 minutes")
     out = run.stdout.decode("utf-8", "replace")
     if "DEPLOY_LIST_END" not in out:
         raise SystemExit("DEPLOY_CHECK_FAIL reason=ssh-failed " + run.stderr.decode("utf-8", "replace").strip()[:300])

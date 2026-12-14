@@ -76,7 +76,9 @@ Create Block Theme writes `theme.json` back sorted and with CSS variables; the s
 
 ## 4. New site: create it, and give the repository the local history
 
-1. **The name.** Ask for it. It is the site's name and the repository's: lowercase letters and digits (the CLI drops dashes from a site name). Check `gh repo view a8cteam51/<name>` fails, so the repository is new.
+1. **The name.** Ask for it. It is the site's name and the repository's: lowercase letters and digits (the CLI drops dashes from a site name). Suggest the slug of the local theme (`themes/<slug>`): the project template names the theme and the features plugin after the repository, and the push replaces the new repository's theme folder with the local one, so with another name the theme keeps its own slug. Say so when the names differ. Check `gh repo view a8cteam51/<name>` fails, so the repository is new.
+
+   When the user made the site and the repository already, ask for both, and go on from step 3.
 2. **Create.** Ask: "Create the WordPress.com site `<name>` and the repository `a8cteam51/<name>`, connected to deploy trunk?" On a yes:
 
    ```bash
@@ -90,14 +92,14 @@ Create Block Theme writes `theme.json` back sorted and with CSS variables; the s
    bash "${CLAUDE_PLUGIN_ROOT}/scripts/push-history.sh" --repo <site>/wp-content --remote a8cteam51/<name> --branch <build branch>
    ```
 
-   It refuses a repository with a branch besides trunk, an open pull request, or more than 10 commits: then it is not the one just made, so stop. It lists each `REPLACE` commit and each `REMOTE_ONLY` file. The create command adds the agent context files (`.agents/`, `AGENTS.md`, `CLAUDE.md`); keep them with `--carry .agents --carry AGENTS.md --carry CLAUDE.md` when they are listed. Show any other `REMOTE_ONLY` file and ask whether to carry it too.
+   It refuses a repository with a branch besides trunk, an open pull request, or more than 10 commits: then it is not the one just made, so stop. Dependabot's branches and pull requests are the exception, since it opens them minutes after the repository is made: they are listed as `DEPENDABOT_BRANCH` and `DEPENDABOT_PR`, and are made against the history the push replaces. Name them in the report; do not close them unasked. It lists each `REPLACE` commit and each `REMOTE_ONLY` file, and `CARRY_REPLACES` for a carried file the build also has. The create command adds the agent context files (`.agents/`, `AGENTS.md`, `CLAUDE.md`); keep them with `--carry .agents --carry AGENTS.md --carry CLAUDE.md` when they are listed. Show any other `REMOTE_ONLY` file and ask whether to carry it too.
 4. **Push.** Ask: "Replace the `<n>` commits on `a8cteam51/<name>`'s trunk with the local history (`<m>` commits)? This force-pushes trunk." On a yes, the same command with the `--carry` options and `--write`. It must end `PUSH_OK`. The push starts a deploy of trunk to the site.
 
 ## 5. New site: SSH, the deploy and the theme
 
 The rest goes over SSH as the user's own WordPress.com account. Never type a password and never rotate one: if SSH asks for a password, the key is not attached.
 
-1. Ask the user to open the site's hosting settings in WordPress.com, where SFTP and SSH are turned on, to turn on SSH, attach their SSH key, and give you the SSH user and host shown there (`<user>@ssh.wp.com`). That changes the site's settings, so they do it. WordPress.com takes this from its own dashboard but refuses the team51 CLI unless concierge owns the site, so the dashboard is the way.
+1. Ask the user to open the site's hosting settings in WordPress.com, where SFTP and SSH are turned on, to turn on SSH, attach their SSH key, and give you the SSH user and host shown there (`<user>@ssh.wp.com`). That changes the site's settings, so they do it. WordPress.com takes this from its own dashboard but refuses the team51 CLI unless concierge owns the site, so the dashboard is the way. A site create-site makes belongs to the team's account: the user's own WordPress.com account has to be a member of the site first, or the site's hosting settings are not theirs to open.
 2. Check: `ssh -o BatchMode=yes <user>@ssh.wp.com wp option get home` prints the site's address.
 3. Wait for the deploy:
 

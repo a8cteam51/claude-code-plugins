@@ -91,14 +91,20 @@ function deliver( $dir ) {
 		throw new Stop( 'target-not-empty', count( $inventory['blocking'] ) . ' post(s) above are not WordPress defaults and were not made by this pack. Nothing was changed.' );
 	}
 	// The sample post and page a new WordPress site starts with show to visitors beside the
-	// pack's own; with trash_defaults they go to the trash, with their comments.
+	// pack's own; with trash_defaults they go to the trash, with their comments. They are looked
+	// for whatever types the pack holds: a pack of pages alone still leaves Hello world! showing.
 	$trash = array();
-	foreach ( $inventory['default_rows'] as $index => $row ) {
-		if ( ! empty( $job['trash_defaults'] ) && 'publish' === $row->post_status && in_array( $row->post_type, array( 'post', 'page' ), true ) ) {
-			$trash[] = $row;
-			continue;
+	if ( ! empty( $job['trash_defaults'] ) ) {
+		foreach ( inventory( array( 'post', 'page' ), $pack_id )['default_rows'] as $row ) {
+			if ( 'publish' === $row->post_status ) {
+				$trash[ (int) $row->ID ] = $row;
+			}
 		}
-		echo 'IGNORED default ' . $inventory['defaults'][ $index ] . "\n";
+	}
+	foreach ( $inventory['default_rows'] as $index => $row ) {
+		if ( ! isset( $trash[ (int) $row->ID ] ) ) {
+			echo 'IGNORED default ' . $inventory['defaults'][ $index ] . "\n";
+		}
 	}
 	$ours          = $inventory['ours'];
 	$ours_media    = pack_attachments( $pack_id );
@@ -308,6 +314,23 @@ function deliver( $dir ) {
 		}
 	}
 
+	// The time zone first: every local date written below is worked out from the GMT one in
+	// the site's zone, which has to be the source's by then.
+	$settings_changed = 0;
+	$settings_values  = array();
+	foreach ( array( 'timezone_string', 'gmt_offset' ) as $option ) {
+		if ( ! isset( $intended_settings[ $option ] ) ) {
+			continue;
+		}
+		$new                        = (string) $intended_settings[ $option ]['id'];
+		$settings_values[ $option ] = $new;
+		if ( (string) get_option( $option ) !== $new ) {
+			update_option( $option, $new );
+			++$settings_changed;
+		}
+		unset( $intended_settings[ $option ] );
+	}
+
 	// 1. The users and the terms: posts name them.
 	$map_user = create_users( $users, $user_plan, $pack_id, $admin );
 	$map_term = create_terms( $terms, $term_plan, $pack_id );
@@ -462,9 +485,7 @@ function deliver( $dir ) {
 	// 5. The comments, each after the one it answers.
 	$map_comment = write_comments( $comments, $ours_comments, $map_post, $map_user, $pack_id );
 
-	// 6. The settings.
-	$settings_changed = 0;
-	$settings_values  = array();
+	// 6. The rest of the settings.
 	foreach ( $intended_settings as $option => $value ) {
 		if ( 'post' === $value['kind'] ) {
 			$new = (string) $map_post[ $value['source'] ];
@@ -1137,6 +1158,10 @@ function settings_plan( array $settings, array $by_path, array $ours, array $our
 	}
 	foreach ( isset( $settings['values'] ) && is_array( $settings['values'] ) ? $settings['values'] : array() as $option => $value ) {
 		if ( ! in_array( $option, VALUE_SETTINGS, true ) ) {
+			continue;
+		}
+		// With a named time zone WordPress works the offset out from it, so it is not set apart.
+		if ( 'gmt_offset' === $option && '' !== (string) ( $settings['values']['timezone_string'] ?? '' ) ) {
 			continue;
 		}
 		$plan[ $option ] = array(

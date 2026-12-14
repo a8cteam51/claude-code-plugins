@@ -6,7 +6,9 @@
 #   push-history.sh --repo <dir> --remote <owner/name> --branch <build branch> [--carry <path>]... [--write]
 #
 # It is for a repository made moments ago (by `team51 wpcom:create-site`): it refuses one with a
-# branch other than trunk, an open pull request, or more than a few commits. Without --write it
+# branch other than trunk, an open pull request, or more than a few commits. Dependabot's branches
+# and pull requests are the exception: Dependabot opens them within minutes of the creation. They
+# are listed, since they are made against the history the push replaces. Without --write it
 # changes nothing and prints what the push would replace: the remote trunk's commits, and the
 # files that are only on the remote. --carry names a path of the remote's trunk (a file or a
 # folder, such as the agent context files the create command adds) to keep: with --write it is
@@ -75,10 +77,12 @@ current="$(g symbolic-ref --quiet --short HEAD || true)"
 default_branch="$(gh api "repos/$remote" --jq .default_branch 2>/dev/null)" || fail remote-not-found "$remote (or gh is not signed in to it)"
 [[ "$default_branch" == trunk ]] || fail remote-default-branch "$remote's default branch is $default_branch, not trunk"
 branches="$(gh api "repos/$remote/branches" --paginate --jq '.[].name')"
-others="$(grep -vx trunk <<<"$branches" || true)"
+dependabot_branches="$(grep -E '^dependabot/' <<<"$branches" || true)"
+others="$(grep -vx trunk <<<"$branches" | grep -vE '^dependabot/' || true)"
 [[ -z "$others" ]] || fail remote-has-branches "$remote has $(grep -c . <<<"$others") branch(es) besides trunk ($(head -3 <<<"$others" | tr '\n' ' ')...): its history is not just its creation's"
-prs="$(gh pr list -R "$remote" --state open --json number --jq 'length')"
-[[ "$prs" == 0 ]] || fail remote-has-prs "$remote has $prs open pull request(s)"
+prs="$(gh pr list -R "$remote" --state open --json number,author --jq '[.[] | select(.author.login != "app/dependabot")] | length')"
+[[ "$prs" == 0 ]] || fail remote-has-prs "$remote has $prs open pull request(s) not from Dependabot"
+dependabot_prs="$(gh pr list -R "$remote" --state open --json number,title,author --jq '.[] | select(.author.login == "app/dependabot") | "DEPENDABOT_PR #\(.number) \(.title)"')"
 remote_commits="$(gh api "repos/$remote/commits?sha=trunk&per_page=100" --jq 'length')"
 (( remote_commits <= MAX_REMOTE_COMMITS )) || fail remote-has-history "$remote's trunk has $remote_commits commits; this is for a repository created moments ago"
 
@@ -109,13 +113,21 @@ while IFS= read -r file; do
 	done
 	echo "REMOTE_ONLY $file$kept"
 done <<<"$remote_only"
+# A carried path that the build also has is replaced by the remote's copy: show each file that differs.
+for path in ${carry[@]+"${carry[@]}"}; do
+	while IFS= read -r file; do
+		[[ -n "$file" ]] && echo "CARRY_REPLACES $file (the build's copy is replaced by $remote's)"
+	done < <(g diff --name-only --diff-filter=M "$branch" "$ref" -- "$path")
+done
+[[ -z "$dependabot_branches" ]] || sed 's/^/DEPENDABOT_BRANCH /' <<<"$dependabot_branches"
+[[ -z "$dependabot_prs" ]] || printf '%s\n' "$dependabot_prs"
 for path in ${carry[@]+"${carry[@]}"}; do
 	[[ -n "$(g ls-tree -r --name-only "$ref" -- "$path")" ]] || fail carry-not-found "$path is not on $remote's trunk"
 done
 local_commits="$(g rev-list --count "$branch")"
 
 if [[ "$write" != true ]]; then
-	echo "PUSH_DRY_RUN remote=$remote remote_trunk=${remote_sha:0:12} remote_commits=$remote_commits local_commits=$local_commits remote_only=$(grep -c . <<<"$remote_only" || true) carry=${#carry[@]}"
+	echo "PUSH_DRY_RUN remote=$remote remote_trunk=${remote_sha:0:12} remote_commits=$remote_commits local_commits=$local_commits remote_only=$(grep -c . <<<"$remote_only" || true) carry=${#carry[@]} dependabot_prs=$(grep -c . <<<"$dependabot_prs" || true)"
 	exit 0
 fi
 
