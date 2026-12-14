@@ -164,7 +164,7 @@ function deliver( $dir ) {
 	$problems                         += $user_problems;
 	$term_plan                         = plan_terms( $terms, $ours_terms );
 
-	$problems += check_slugs( $posts, $create, $ours, $by_path );
+	$problems += check_slugs( $posts, $create, $ours, $by_path, array_keys( $trash ) );
 	$problems += check_media_types( $media, $import, $pack_dir );
 
 	$new_terms = array();
@@ -737,7 +737,7 @@ function check_theme( array $pack, array $posts, callable $warn ) {
  * where WordPress looks (a page of the same parent, or an attachment of that parent; a post
  * of the same type for other types). Drafts keep their slugs whatever else holds them.
  */
-function check_slugs( array $posts, array $create, array $ours, array $by_path ) {
+function check_slugs( array $posts, array $create, array $ours, array $by_path, array $trashed = array() ) {
 	global $wpdb;
 	$taken = array();
 	foreach ( array_keys( $create ) as $sid ) {
@@ -758,7 +758,8 @@ function check_slugs( array $posts, array $create, array $ours, array $by_path )
 		} else {
 			$row = $wpdb->get_row( $wpdb->prepare( "SELECT ID, post_type, post_status FROM $wpdb->posts WHERE post_name = %s AND post_type = %s AND post_status NOT IN ('trash', 'auto-draft') LIMIT 1", $item['slug'], $item['type'] ) );
 		}
-		if ( $row ) {
+		// A default that goes to the trash first gives its slug up: WordPress renames a trashed post's.
+		if ( $row && ! in_array( (int) $row->ID, $trashed, true ) ) {
 			$taken[] = $item['type'] . ' ' . show( $item['path'] ) . ' cannot have its slug: ' . $row->post_type . ' id=' . $row->ID . ' (' . $row->post_status . ') holds it';
 		}
 	}

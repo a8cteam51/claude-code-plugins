@@ -144,6 +144,11 @@ function wordpress_default( $post ) {
 	if ( 'wp_navigation' === $post->post_type && preg_match( '/^navigation(-[0-9]+)?$/', $post->post_name ) && '<!-- wp:page-list /-->' === trim( $post->post_content ) ) {
 		return 'core-navigation';
 	}
+	// WordPress.com starts a site with starter posts of its own (an About page among them), marked
+	// by its Headstart importer. Unedited, they are its sample content, as Sample Page is core's.
+	if ( in_array( $post->post_type, array( 'post', 'page' ), true ) && 'publish' === $post->post_status && $unedited && '' !== (string) get_post_meta( $post->ID, '_headstart_post', true ) ) {
+		return 'wpcom-starter';
+	}
 	return '';
 }
 

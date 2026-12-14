@@ -138,7 +138,7 @@ It does not move Site Editor templates, parts and styles (step 2 put them in the
    ```
 
    It ends `DELIVERY_DRY_RUN ...` or `DELIVERY_FAIL reason=<why>`, having printed the whole plan and every problem either way.
-3. **Show the dry run**: every `PLAN` line (users, terms, posts, media, comments, settings, the sample post and page `--trash-defaults` moves to the trash), every `WARN`, `PLUGIN` and `IGNORED` line. Point out the settings that change the site's identity, such as `blogname`, and the users it creates with their emails. Leave out `--trash-defaults` if the user wants WordPress's sample post and page kept.
+3. **Show the dry run**: every `PLAN` line (users, terms, posts, media, comments, settings, the sample post and page `--trash-defaults` moves to the trash), every `WARN`, `PLUGIN` and `IGNORED` line. Point out the settings that change the site's identity, such as `blogname`, and the users it creates with their emails. Leave out `--trash-defaults` if the user wants WordPress's sample post and page kept. On WordPress.com they include the site's starter About page, which holds the slug a build's About page needs.
 4. **Ask**: "Deliver this to `https://<name>.wpcomstaging.com`? It creates `<n>` posts, `<m>` files, `<u>` users and `<c>` comments there." Only on a clear yes, the same command with `--write`. It must end `DELIVERY_OK`, after reading everything back.
 5. **Delete the pack** when the user is done with it.
 

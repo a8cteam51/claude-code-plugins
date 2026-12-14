@@ -12,6 +12,7 @@
 ### Added
 
 - `--trash-defaults` on `deliver.sh`: moves the target's published sample post and page, with their comments, to the trash.
+- WordPress.com's starter posts count as defaults, as WordPress's sample post and page do: a new WordPress.com site starts with an About page of its own, which held the slug of the build's About page. Unedited and marked by WordPress.com's Headstart importer, they are ignored, and `--trash-defaults` trashes them; a default it trashes no longer holds its slug against the pack.
 - `scripts/fold-site-editor.sh` and `.php`: save the Site Editor's templates, parts, global styles and fonts into the active theme's files with Create Block Theme's save route, installing and removing the plugin when it was not there. `theme.json` is written back in the theme's own form: Create Block Theme sorts every key and writes each `var:preset|` reference as a CSS variable.
 - `scripts/push-history.sh`: replaces the trunk of a repository made moments ago with the local build, with a lease on the commit its dry run saw, carrying named files of the repository's first trunk.
 - `scripts/check-deploy.py`: compares the theme at a git ref, but what `.deployignore` withholds, with the site's files over SSH, and can wait for a deploy.
@@ -29,11 +30,14 @@ On throwaway Studio sites (WordPress 7.2, PHP 8.5), with a block-theme build sit
 - `fold-site-editor.sh`: on the build site, `FOLD_NONE`; on a copy with an edited footer part (with a menu `ref`), a global styles change and a new template, it wrote the part without the `ref`, a one-line `theme.json` change, and the template, emptied the database of them, removed Create Block Theme again, and raised all four warnings on the template.
 - `check-deploy.py`'s comparison against a matching and a changed copy of the theme, and `push-history.sh`'s refusals of a repository with other branches and of a branch that does not exist.
 - A site in New York time delivered to a fresh site in UTC kept its posts' and comments' local and GMT dates: the time zone is now set before anything dated is written. A pack with no posts still sent the target's Hello world! to the trash with `--trash-defaults`. The dry run's count of settings to change matched the write's.
+- On a throwaway site holding an unedited About page with WordPress.com's Headstart mark: without `--trash-defaults` the delivery stopped on the slug and changed nothing; with it, the page went to the trash, the build's About page took `/about/`, and all 26 pages matched the local site.
+- `deliver.sh`'s dry run over SSH against a site made by `team51 wpcom:create-site`, with the user's own key: it planned 28 posts, 20 files, 8 terms, 1 user, 5 comments and 12 settings, and the trashing of the site's starter About page and Hello World! post.
 - `push-history.sh`'s dry run against a repository and site made by `team51 wpcom:create-site`: six commits to replace, the agent context files carried, and Dependabot's two branches and two pull requests, opened minutes after the repository was made, listed instead of refused.
+- `push-history.sh --write` on that repository: trunk replaced by the build, 21 commits with the agent context files carried. The site deployed it within ten minutes, every static file of the theme and features plugin matched trunk over HTTPS, and the repository's Quality and Tests workflows passed on it. The theme was then activated over SSH.
 
 ### Not verified
 
-- Anything against WordPress.com: `team51 wpcom:create-site` from the skill, `push-history.sh --write`, `check-deploy.py` over SSH, `deliver.sh --target-ssh` to a real server, theme activation and plugin installs over SSH, and `check-site.py` on a WordPress.com site.
+- Against WordPress.com: `team51 wpcom:create-site` run from the skill, `check-deploy.py` over SSH, `deliver.sh --target-ssh --write`, plugin installs over SSH, and `check-site.py` on a WordPress.com site.
 - SSH access as the user's own account on a site concierge owns: whether the dashboard lets a site administrator attach a key there. A site create-site made was not open to the user's own WordPress.com account at all.
 - Query loop exclusions and parents, Latest Posts, post meta with serialized values, scheduled posts, password-protected posts, term meta, comment meta and plugin post types; the build site had none of them.
 - Fonts activated in the Site Editor through the fold.
