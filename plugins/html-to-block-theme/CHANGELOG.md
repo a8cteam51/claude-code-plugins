@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.27.1] - 2026-12-14
+
+### Changed
+- **`design-to-block-theme` names the handover that follows it as it now is.** Its report described `studio-site-delivery:deliver-site` as moving pages, patterns, menus and media to a new, empty site that already had the theme. From studio-site-delivery 0.2.0 it makes the WordPress.com site and repository for a new project, puts the local history in the repository and moves all the content, or opens a pull request into `develop` for a site that exists.
+
 ## [0.27.0] - 2026-12-11
 
 What the first build on 0.26.0 found. It ran on WordPress 7.2 in template mode, through the Kosh tests, and recorded what would have helped any build. This takes the findings that were a defect of the plugin or a gap in its guides. The notes its builders left on single core blocks and on the editor canvas are not here.

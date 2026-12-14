@@ -1,7 +1,7 @@
 {
   "name": "studio-site-delivery",
-  "version": "0.1.0",
-  "description": "Move the content of a local WordPress Studio site to a new, empty site once, without studio push: its pages, synced patterns and navigation menus, the media they use, the site logo and icon, and the front page settings. A dry run shows every post and file it would create; it refuses a target that is not empty, writes only with --write, and reads every item back. The target can be another Studio site or a server reached over SSH.",
+  "version": "0.2.0",
+  "description": "Hand a site built on a local WordPress Studio site over to WordPress.com, without studio push. It folds Site Editor changes into the theme with Create Block Theme. For a new project it creates the site and repository with the team51 CLI, replaces the repository's first commits with the local history, checks the deploy, and moves everything local (posts, pages, media, terms, comments, users, settings) to the site, read back and compared page by page. For an existing site it pushes the branch and opens a pull request into develop. Each step that changes something outside the local site shows a dry run and asks first.",
   "author": {
     "name": "Automattic Special Projects"
   },
@@ -14,7 +14,9 @@
     "delivery",
     "media",
     "wp-cli",
-    "ssh"
+    "ssh",
+    "wordpress-com",
+    "handover"
   ],
   "skills": [
     "./skills/deliver-site"
