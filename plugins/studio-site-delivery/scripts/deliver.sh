@@ -4,7 +4,7 @@
 #
 #   deliver.sh --pack <dir> --home-url <url> \
 #              (--target-studio <site path> | --target-ssh <user@host> [--remote-wp-path <dir>]) \
-#              [--write]
+#              [--studio-admin <login>] [--target-admin <login>] [--trash-defaults] [--write]
 #
 # A dry run unless --write is given. Both targets run the same deliver.php through
 # `wp eval-file`, from one folder that holds it, lib.php, a job file and the pack:
@@ -24,12 +24,19 @@ set -euo pipefail
 usage() {
 	cat <<'EOF'
 Usage:
-  deliver.sh --pack <dir> --home-url <url> --target-studio <site path> [--write]
-  deliver.sh --pack <dir> --home-url <url> --target-ssh <user@host> [--remote-wp-path <dir>] [--write]
+  deliver.sh --pack <dir> --home-url <url> --target-studio <site path> [options] [--write]
+  deliver.sh --pack <dir> --home-url <url> --target-ssh <user@host> [--remote-wp-path <dir>] [options] [--write]
 
 Delivers a pack made by pack.sh to a new, empty WordPress site. Without --write it changes
 nothing and prints what it would create. --home-url is the target's home address, exactly
 as `wp option get home` prints it there; the delivery refuses any other site.
+
+--studio-admin is the login of the source site's own administrator, which is not made on the
+target: its posts become the target administrator's (default: admin). --target-admin is that
+administrator's login on the target (default: the target's first administrator).
+
+--trash-defaults moves the target's published sample post and page (Hello world! and Sample
+Page), with their comments, to the trash, so the site shows what the local site shows.
 
 --remote-wp-path is the WordPress directory on the server, when `wp` needs to be told it
 (the SSH login directory otherwise).
@@ -48,6 +55,9 @@ home_url=""
 target_studio=""
 target_ssh=""
 remote_wp_path=""
+studio_admin="admin"
+target_admin=""
+trash_defaults=false
 write=false
 
 while [[ $# -gt 0 ]]; do
@@ -57,6 +67,9 @@ while [[ $# -gt 0 ]]; do
 		--target-studio) need_value "$@"; target_studio="$2"; shift 2 ;;
 		--target-ssh) need_value "$@"; target_ssh="$2"; shift 2 ;;
 		--remote-wp-path) need_value "$@"; remote_wp_path="$2"; shift 2 ;;
+		--studio-admin) need_value "$@"; studio_admin="$2"; shift 2 ;;
+		--target-admin) need_value "$@"; target_admin="$2"; shift 2 ;;
+		--trash-defaults) trash_defaults=true; shift ;;
 		--write) write=true; shift ;;
 		-h|--help) usage; exit 0 ;;
 		*) echo "Unknown argument: $1" >&2; usage >&2; exit 2 ;;
@@ -73,6 +86,10 @@ home_url="${home_url%/}"
 # The address goes into the job file as it is, so it may hold no quote or backslash.
 [[ "$home_url" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~/-]*)?$ ]] || usage_error "--home-url must be an http or https address: $home_url"
 [[ -z "$target_ssh" || "$target_ssh" =~ ^([A-Za-z0-9._-]+@)?[A-Za-z0-9._-]+$ ]] || usage_error "--target-ssh must be user@host or a host from your SSH config: $target_ssh"
+# Logins go into the job file as they are.
+for login in "$studio_admin" "$target_admin"; do
+	[[ -z "$login" || "$login" =~ ^[A-Za-z0-9._@-]+$ ]] || usage_error "A login may hold letters, digits, . _ @ and - only here: $login"
+done
 [[ -z "$remote_wp_path" || "$remote_wp_path" =~ ^[A-Za-z0-9._/-]+$ ]] || usage_error "--remote-wp-path may hold letters, digits, . _ / and - only: $remote_wp_path"
 
 [[ -f "$pack/pack.json" ]] || fail no-pack "$pack has no pack.json"
@@ -86,7 +103,7 @@ done
 # Fills a folder with what runs on the target: the script, its library, the job and the pack.
 assemble() {
 	cp "$script_dir/lib.php" "$script_dir/deliver.php" "$1/"
-	printf '{"home_url":"%s","write":%s}\n' "$home_url" "$write" > "$1/job.json"
+	printf '{"home_url":"%s","write":%s,"studio_admin":"%s","target_admin":"%s","trash_defaults":%s}\n' "$home_url" "$write" "$studio_admin" "$target_admin" "$trash_defaults" > "$1/job.json"
 	mkdir "$1/pack"
 	cp -R "$pack/." "$1/pack/"
 }

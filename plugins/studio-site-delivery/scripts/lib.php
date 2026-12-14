@@ -12,14 +12,98 @@
 
 namespace StudioSiteDelivery;
 
-const FORMAT = 1;
+const FORMAT = 2;
 
-// Post meta on the target. A post or attachment that carries META_PACK was made by that pack.
+// Meta on the target. A post, attachment, term, comment or user that carries META_PACK was
+// made by that pack, and META_SOURCE holds its id on the source.
 const META_PACK   = '_studio_site_delivery_pack';
 const META_SOURCE = '_studio_site_delivery_source_id';
 // On a post: the sha256 of the content the delivery wrote. On an attachment: 1. A post or
 // attachment of the pack without it was left half made by a run that stopped.
 const META_DONE = '_studio_site_delivery_done';
+
+// Post types that are not content: caches, requests and history, menus of the classic menu
+// screen, and what the Site Editor stores, which goes to the theme's files first
+// (fold-site-editor.sh), not to the target's database.
+const REFUSED_TYPES = array( 'attachment', 'revision', 'nav_menu_item', 'customize_changeset', 'oembed_cache', 'user_request', 'wp_template', 'wp_template_part', 'wp_global_styles', 'wp_font_family', 'wp_font_face' );
+
+// Taxonomies that belong to the Site Editor, the classic menu screen or links, not to content.
+const REFUSED_TAXONOMIES = array( 'wp_theme', 'wp_template_part_area', 'nav_menu', 'link_category' );
+
+// Post meta that is not carried: locks, history, caches, and what a field of the pack carries.
+const SKIPPED_META      = array( '_edit_lock', '_edit_last', '_wp_old_slug', '_wp_old_date', '_wp_desired_post_slug', '_encloseme', '_pingme', '_wp_page_template', '_thumbnail_id', META_PACK, META_SOURCE, META_DONE );
+const SKIPPED_META_LIKE = array( '_wp_trash_meta_', '_oembed_' );
+
+// The values on the Settings screens that are carried as they are. The pages, the logo, the
+// icon, the sticky posts and the default category are carried by id, apart from these.
+const VALUE_SETTINGS = array(
+	// General.
+	'blogname',
+	'blogdescription',
+	'timezone_string',
+	'gmt_offset',
+	'date_format',
+	'time_format',
+	'start_of_week',
+	// Reading. show_on_front is carried with the pages it names.
+	'posts_per_page',
+	'posts_per_rss',
+	'rss_use_excerpt',
+	// Discussion.
+	'default_pingback_flag',
+	'default_ping_status',
+	'default_comment_status',
+	'require_name_email',
+	'comment_registration',
+	'close_comments_for_old_posts',
+	'close_comments_days_old',
+	'show_comments_cookies_opt_in',
+	'thread_comments',
+	'thread_comments_depth',
+	'page_comments',
+	'comments_per_page',
+	'default_comments_page',
+	'comment_order',
+	'comments_notify',
+	'moderation_notify',
+	'comment_moderation',
+	'comment_previously_approved',
+	'comment_max_links',
+	'moderation_keys',
+	'disallowed_keys',
+	'show_avatars',
+	'avatar_rating',
+	'avatar_default',
+	// Permalinks.
+	'permalink_structure',
+	'category_base',
+	'tag_base',
+);
+
+/** Whether a post or term meta key is carried. */
+function carried_meta( $key ) {
+	if ( in_array( $key, SKIPPED_META, true ) ) {
+		return false;
+	}
+	foreach ( SKIPPED_META_LIKE as $prefix ) {
+		if ( 0 === strpos( $key, $prefix ) ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * A meta value of the pack as WordPress stores it: a serialized value is read back into the
+ * array or scalar it was, never into an object, so a pack cannot make PHP build one.
+ */
+function meta_value( $raw ) {
+	if ( ! is_serialized( $raw ) ) {
+		return $raw;
+	}
+	$value = @unserialize( trim( $raw ), array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.PHP.DiscouragedPHPFunctions
+	return ( false === $value && 'b:0;' !== trim( $raw ) ) ? $raw : $value;
+}
 
 // Content a post holds between its creation and the writing of its real content.
 const PENDING_CONTENT = '<!-- studio-site-delivery: pending -->';
@@ -85,12 +169,18 @@ function walk_blocks( array $blocks, callable $visit ) {
  * background image (style.background.backgroundImage.id), in a wp-image-<id> class in the
  * saved HTML, and in a data-id attribute in core/gallery's HTML. It returns the id to store.
  *
- * $post( int $id, string $kind ) is called for each id of another post: a core/block ref
- * (kind wp_block), a core/navigation ref (kind wp_navigation), and the id of a
+ * $post( int $id, string $kind ) is called for each id of another post or of a term: a
+ * core/block ref (kind wp_block), a core/navigation ref (kind wp_navigation), the id of a
  * core/navigation-link or core/navigation-submenu whose kind is post-type (kind link) or
- * taxonomy (kind term). It returns the id to store, or null to remove the attribute.
+ * taxonomy (kind term), the posts core/query leaves out or takes the children of (kind link),
+ * the terms core/query filters by (kind term), and core/latest-posts's categories (kind term).
+ * It returns the id to store, or null to remove the reference.
+ *
+ * $user( int $id ) is called for each user id: core/query's author and core/latest-posts's
+ * selectedAuthor. It returns the id to store, or null to remove it. Without $user, user ids
+ * are left as they are.
  */
-function map_block_ids( array $block, callable $attachment, callable $post ) {
+function map_block_ids( array $block, callable $attachment, callable $post, $user = null ) {
 	$name  = isset( $block['blockName'] ) ? (string) $block['blockName'] : '';
 	$attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
 
@@ -134,6 +224,88 @@ function map_block_ids( array $block, callable $attachment, callable $post ) {
 			unset( $attrs[ $post_ref[0] ] );
 		} elseif ( $new !== (int) $attrs[ $post_ref[0] ] ) {
 			$attrs[ $post_ref[0] ] = $new;
+		}
+	}
+
+	// A list of ids, each passed to $map; the ones it gives null for are left out.
+	$map_list = function ( $ids, callable $map ) {
+		$out = array();
+		foreach ( $ids as $id ) {
+			if ( ! is_numeric( $id ) || (int) $id <= 0 ) {
+				$out[] = $id;
+				continue;
+			}
+			$new = $map( (int) $id );
+			if ( null !== $new ) {
+				$out[] = $new === (int) $id ? $id : $new;
+			}
+		}
+		return $out;
+	};
+	$as_term = function ( $id ) use ( $post ) {
+		return $post( $id, 'term' );
+	};
+	$as_post = function ( $id ) use ( $post ) {
+		return $post( $id, 'link' );
+	};
+
+	if ( 'core/query' === $name && isset( $attrs['query'] ) && is_array( $attrs['query'] ) ) {
+		$query = $attrs['query'];
+		// taxQuery is { taxonomy: [ ids ] }, or { include: { taxonomy: [ ids ] }, exclude: { ... } }.
+		if ( isset( $query['taxQuery'] ) && is_array( $query['taxQuery'] ) ) {
+			foreach ( $query['taxQuery'] as $key => $value ) {
+				if ( ! is_array( $value ) ) {
+					continue;
+				}
+				if ( in_array( $key, array( 'include', 'exclude' ), true ) ) {
+					foreach ( $value as $taxonomy => $ids ) {
+						if ( is_array( $ids ) ) {
+							$query['taxQuery'][ $key ][ $taxonomy ] = $map_list( $ids, $as_term );
+						}
+					}
+				} else {
+					$query['taxQuery'][ $key ] = $map_list( $value, $as_term );
+				}
+			}
+		}
+		foreach ( array( 'exclude', 'parents' ) as $key ) {
+			if ( isset( $query[ $key ] ) && is_array( $query[ $key ] ) ) {
+				$query[ $key ] = $map_list( $query[ $key ], $as_post );
+			}
+		}
+		// author is "1,2", a number, or an empty string.
+		if ( null !== $user && isset( $query['author'] ) && '' !== $query['author'] && ( is_int( $query['author'] ) || is_string( $query['author'] ) ) ) {
+			$was     = $query['author'];
+			$authors = implode( ',', $map_list( array_map( 'trim', explode( ',', (string) $was ) ), $user ) );
+			if ( $authors !== (string) $was ) {
+				$query['author'] = is_int( $was ) && is_numeric( $authors ) ? (int) $authors : $authors;
+			}
+		}
+		$attrs['query'] = $query;
+	}
+
+	if ( 'core/latest-posts' === $name ) {
+		if ( isset( $attrs['categories'] ) && is_array( $attrs['categories'] ) ) {
+			$categories = array();
+			foreach ( $attrs['categories'] as $category ) {
+				if ( is_array( $category ) && isset( $category['id'] ) && is_numeric( $category['id'] ) ) {
+					$new = $as_term( (int) $category['id'] );
+					if ( null === $new ) {
+						continue;
+					}
+					$category['id'] = $new;
+				}
+				$categories[] = $category;
+			}
+			$attrs['categories'] = $categories;
+		}
+		if ( null !== $user && isset( $attrs['selectedAuthor'] ) && is_numeric( $attrs['selectedAuthor'] ) && (int) $attrs['selectedAuthor'] > 0 ) {
+			$new = $user( (int) $attrs['selectedAuthor'] );
+			if ( null === $new ) {
+				unset( $attrs['selectedAuthor'] );
+			} else {
+				$attrs['selectedAuthor'] = $new;
+			}
 		}
 	}
 
@@ -193,13 +365,14 @@ function map_attribute_strings( $value, callable $map ) {
 
 /**
  * Collects the ids a piece of block markup names: array( 'attachments' => int[], 'posts' =>
- * array( id => kind ), 'terms' => int[] ). Reads only.
+ * array( id => kind ), 'terms' => int[], 'users' => int[] ). Reads only.
  */
 function collect_ids( $content ) {
 	$found = array(
 		'attachments' => array(),
 		'posts'       => array(),
 		'terms'       => array(),
+		'users'       => array(),
 	);
 	walk_blocks(
 		parse_blocks( $content ),
@@ -213,9 +386,13 @@ function collect_ids( $content ) {
 				function ( $id, $kind ) use ( &$found ) {
 					if ( 'term' === $kind ) {
 						$found['terms'][ $id ] = $id;
-					} else {
+					} elseif ( ! isset( $found['posts'][ $id ] ) || 'link' === $found['posts'][ $id ] ) {
 						$found['posts'][ $id ] = $kind;
 					}
+					return $id;
+				},
+				function ( $id ) use ( &$found ) {
+					$found['users'][ $id ] = $id;
 					return $id;
 				}
 			);
@@ -223,6 +400,7 @@ function collect_ids( $content ) {
 	);
 	$found['attachments'] = array_values( $found['attachments'] );
 	$found['terms']       = array_values( $found['terms'] );
+	$found['users']       = array_values( $found['users'] );
 	return $found;
 }
 
