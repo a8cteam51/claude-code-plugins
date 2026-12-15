@@ -103,7 +103,7 @@ The browser is Claude in Chrome, unless the app that runs this session has one o
 
 With a name there:
 - **Load that skill before any browser work.** It maps each browser tool these guides name to one of the app's, and says which of their steps for Claude in Chrome (tabs, permissions, signing in, a hidden tab) do not apply to its browser. Where it says nothing, the guides hold, the comparison harness above all. A builder has the setting in its own instructions and loads the skill itself.
-- **Use that browser only,** also when the session has Claude in Chrome's tools. If the skill does not load, or its tools are not in the session, stop: do not go on in Chrome.
+- **Use that browser only,** also when the session has Claude in Chrome's tools. Where a guide falls back to the Chrome DevTools MCP, that is for Claude in Chrome alone. If the skill does not load, or its tools are not in the session, stop: do not go on in Chrome.
 - **Do not record it in `run.json`.** It belongs to the session: the same run can be resumed where the browser is another.
 
 ## Preconditions to verify
