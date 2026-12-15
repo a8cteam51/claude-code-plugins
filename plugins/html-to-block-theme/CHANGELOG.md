@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.30.0] - 2026-12-15
+
+### Added
+- **`browser`, a setting for an app that runs a build with a browser of its own.** It holds the name of a skill that maps the guides' browser tools to the app's and says which steps for Claude in Chrome do not apply (`SKILL.md` § The browser; README § Settings). Left empty, which is what it is in a terminal, the browser is Claude in Chrome as before. The app passes it for its own sessions, and it is not recorded in `run.json`, so a run can be resumed with another browser.
+- **The builder has the setting in its own instructions** (`agents/section-builder.md` § Refine), since it does most of the browser work and a brief could leave it out.
+
+### Changed
+- The check that the browser's tools are there, the trial of wp-admin, the look at each view after Kosh's fixes, and the two steps of `custom-blocks-guide.md` that open a new block name the run's browser and not Chrome.
+
+### Checked
+- `${user_config.<key>}` is filled in a subagent's instructions as it is in a skill's, set with `--settings` and empty by default, on Claude Code 2.1.347 with a plugin loaded by `--plugin-dir`.
+- No whole build has run with a browser other than Claude in Chrome on this version.
+
 ## [0.29.0] - 2026-12-15
 
 The Figma chain for another agency, from our template (#85). An agency generates its site repositories from `a8cteam51/a8csp-project-template`, which is public, in its own organisation: template mode, the design's `design/` folder and the one-request skills then work as they do for us, with nothing to generalise in them. What was ours alone was making the repository.
