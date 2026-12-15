@@ -11,7 +11,7 @@
 
 ### Checked
 - `${user_config.<key>}` is filled in a subagent's instructions as it is in a skill's, set with `--settings` and empty by default, on Claude Code 2.1.347 with a plugin loaded by `--plugin-dir`.
-- No whole build has run with a browser other than Claude in Chrome on this version.
+- In Neptune, with this version loaded by `--plugin-dir`: the session and one `section-builder` each loaded the app's skill unprompted and used its browser for the comparison harness. No whole build has run that way.
 
 ## [0.29.0] - 2026-12-15
 
