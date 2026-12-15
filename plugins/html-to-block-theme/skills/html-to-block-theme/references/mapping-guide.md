@@ -341,9 +341,12 @@ Checked on WordPress 7.1.3.
 - **A template's whole output is texturised.** Text printed by a render filter or a dynamic block (a ` - ` in a label) gets typographic punctuation there, which `do_blocks()` in a test or a probe does not show. Write such a character as a character reference.
 - **What a block can know about the view** is narrower than it looks: see `custom-blocks-guide.md` § What a block can know.
 
-## Forms (Jetpack)
+## Forms
 
-A contact or newsletter form maps to `jetpack/contact-form` when Jetpack is available. Its markup, the attributes the editor adds, its styling hooks, what the validator misses, what two forms in one view share and where a form in a template posts are in `jetpack-forms-guide.md`: read it before writing a form.
+A form uses the plugin the design's documents name, and otherwise the one in `settings.forms_plugin` in `run.json` (by default `jetpack`).
+
+- **Jetpack.** A contact or newsletter form maps to `jetpack/contact-form` when Jetpack is available. Its markup, the attributes the editor adds, its styling hooks, what the validator misses, what two forms in one view share and where a form in a template posts are in `jetpack-forms-guide.md`: read it before writing a form.
+- **Any other plugin.** This plugin has no guide for it, so the build does not make the form. A `core/group` named after the form takes its place, at the form's width and with its spacing, and holds one paragraph that says which form is still to come and from which plugin: "Contact form: to be added with <plugin>." Nothing else of the form's look is copied. The builder records the difference under `drift`, and the report lists the form under what was not built. Installing the plugin and making the form is the user's step.
 
 ## WooCommerce
 

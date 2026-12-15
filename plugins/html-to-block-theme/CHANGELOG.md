@@ -1,9 +1,28 @@
 # Changelog
 
-## [0.27.1] - 2026-12-14
+## [0.28.1] - 2026-12-15
 
 ### Changed
 - **`design-to-block-theme` names the handover that follows it as it now is.** Its report described `studio-site-delivery:deliver-site` as moving pages, patterns, menus and media to a new, empty site that already had the theme. From studio-site-delivery 0.2.0 it makes the WordPress.com site and repository for a new project, puts the local history in the repository and moves all the content, or opens a pull request into `develop` for a site that exists.
+
+## [0.28.0] - 2026-12-14
+
+Two settings, so that an agency other than ours can run a build with its own defaults (#85), and a rule for a form plugin with no guide (#66). Left unset, both settings keep their defaults, which is how the plugin behaved before.
+
+### Added
+- **`blocks_repo` and `forms_plugin`, the plugin's settings** (`userConfig` in `plugin.json`). Each person sets their own with `/plugin configure`, or with `--config` at install; a project's settings file cannot set them. `SKILL.md` reads them, records them under `settings` in `run.json`, and the guides and the builders read them there. A value Claude Code does not fill in is the default.
+- **A blocks repository of another organisation** (`blocks_repo`). `monorepo-blocks.sh` takes `--repo <owner/name>` on each subcommand, which the skill passes. A repository laid out like ours works: one plugin per top-level directory, blocks under `<dir>/src/`, releases tagged `<dir>@<version>` with a `<dir>.zip` asset, and a root plugin that loads a clone's builds. A new block in it follows that repository's own rules (`custom-blocks-guide.md` § Building a new block in the monorepo).
+- **No blocks repository** (`blocks_repo` is `none`). A new block is a plugin of the site's own, scaffolded with `@wordpress/create-block`, in place of a block in the monorepo (`custom-blocks-guide.md` § With no blocks repository). In template mode it goes in the features plugin, as an exclusion does. Never in the theme, as before.
+- **A form plugin with no guide is a placeholder** (`mapping-guide.md` § Forms, #66). A form uses the plugin the design's documents name, and otherwise `forms_plugin`. For any plugin but Jetpack the build makes a named group with one line saying which form is to come and from which plugin, the builder records it under `drift`, and the report lists it near the top as not built. A design that asked for MailPoet had been given a Jetpack form.
+- **README § Settings:** the two settings, the layout another blocks repository needs, and what stays ours: template mode is for `a8csp-project-template` repositories only, a repository from another template is built as a standalone theme, and the two one-request skills need our template and the `team51` command.
+
+### Changed
+- **`monorepo-blocks.sh` names its cache after the repository's owner and name** (`~/.cache/h2bt/<owner>__<name>`, in lower case), so that a fork, which keeps our name by default, never shares ours. The site's clone keeps the bare name, which is its autoloader's slug, and a cache or clone already there whose `origin` is another repository is refused (`H2BT_MONOREPO_CATALOG_FAIL`, `H2BT_MONOREPO_CLONE_FAIL`). The cache is refreshed from the repository's default branch (`origin HEAD`) instead of `trunk`. The existing `H2BT_BLOCKS_MONOREPO` variable still sets the default; `--repo` wins over it. Our monorepo's cache moves to a new directory and is cloned again once; the old `~/.cache/h2bt/special-projects-blocks-monorepo` can be deleted.
+
+### Checked
+- `${user_config.<key>}` in a skill's text is replaced with the value, and the default when none is set, on Claude Code 2.1.346 with a plugin loaded by `--plugin-dir`. `CLAUDE_PLUGIN_OPTION_<KEY>` is not in the environment of the commands a skill runs, which is why the scripts take a flag. A value set by a person, and a plugin installed from the marketplace, were not tried.
+- `monorepo-blocks.sh catalog`: our monorepo by default and by `--repo` in other capitals (one cache), a fresh clone and a refresh of the cache (27 plugins), another repository into a cache of its own, a fork's name refused on our cache, and `none` and a malformed name refused. `clone` refused a clone of another repository on a site; `same_repo` matched an SSH and an HTTPS origin. `install`, and a `clone` that completes, were not run against a site.
+- `@wordpress/create-block` 5.3.0 with `--target-dir`, `--namespace` and `--variant dynamic` writes the plugin, its block under `src/<slug>/` and the build. No build has used the route.
 
 ## [0.27.0] - 2026-12-11
 

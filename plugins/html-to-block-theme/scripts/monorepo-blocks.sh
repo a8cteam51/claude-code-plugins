@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 #
-# monorepo-blocks.sh — work with the A8C Special Projects blocks monorepo
-# (a8cteam51/special-projects-blocks-monorepo) from an html-to-block-theme run.
+# monorepo-blocks.sh — work with a blocks monorepo from an html-to-block-theme run: by default the
+# A8C Special Projects one (a8cteam51/special-projects-blocks-monorepo), or the repository that
+# --repo names (the plugin's blocks_repo setting). Another repository works when it is laid out
+# the same way: one plugin per top-level directory, <dir>/<dir>.php, its blocks under
+# <dir>/src/**/block.json; releases tagged <dir>@<version> with a <dir>.zip asset; and, for
+# clone, a plugin at the root that loads the plugins built in the clone.
 #
 #   catalog  List every plugin in the monorepo with its blocks, descriptions, screenshot and
 #            latest release, from a cached clone refreshed on each call. Read this before
@@ -19,15 +23,43 @@
 set -euo pipefail
 
 repo="${H2BT_BLOCKS_MONOREPO:-a8cteam51/special-projects-blocks-monorepo}"
-repo_url="https://github.com/${repo}.git"
-clone_name="special-projects-blocks-monorepo"
+
+# --repo, given to any subcommand, names the repository. The cache is named after its owner and
+# name, so that a fork never shares ours. The site's clone keeps the bare name, which is the slug
+# of its autoloader plugin, and a clone already there of another repository is refused.
+use_repo() {
+	[[ "$1" != "none" ]] || { echo "No blocks repository is set (blocks_repo is none): there is nothing to list, install or clone." >&2; exit 2; }
+	[[ "$1" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "--repo must be owner/name, not: $1" >&2; exit 2; }
+	repo="$1"
+}
+
+# Run once the arguments are read: what the repository's name decides.
+repo_paths() {
+	repo_url="https://github.com/${repo}.git"
+	clone_name="${repo##*/}"
+}
+
+# same_repo <dir>: whether the git clone at <dir> has $repo as its origin, over HTTPS or SSH.
+same_repo() {
+	local url name rest
+	url="$(git -C "$1" remote get-url origin 2>/dev/null || true)"
+	url="${url%/}"
+	url="${url%.git}"
+	name="${url##*/}"
+	rest="${url%/*}"
+	[[ "$(printf '%s/%s' "${rest##*[/:]}" "$name" | tr '[:upper:]' '[:lower:]')" == "$(printf '%s' "$repo" | tr '[:upper:]' '[:lower:]')" ]]
+}
 
 usage() {
 	cat <<'EOF'
 Usage:
-  monorepo-blocks.sh catalog [--cache-dir <dir>]
-  monorepo-blocks.sh install --site-path <site> <plugin-dir> [<plugin-dir>...]
-  monorepo-blocks.sh clone --site-path <site>
+  monorepo-blocks.sh catalog [--repo <owner/name>] [--cache-dir <dir>]
+  monorepo-blocks.sh install [--repo <owner/name>] --site-path <site> <plugin-dir> [<plugin-dir>...]
+  monorepo-blocks.sh clone [--repo <owner/name>] --site-path <site>
+
+--repo    The blocks repository, as the plugin's blocks_repo setting names it. Default:
+          a8cteam51/special-projects-blocks-monorepo (or H2BT_BLOCKS_MONOREPO when set).
+          Another repository must be laid out the same way (see the head of this script).
 
 catalog   Prints one tab-separated line per monorepo plugin:
             plugin-dir  blocks  latest-release  screenshot  description
@@ -37,7 +69,8 @@ catalog   Prints one tab-separated line per monorepo plugin:
           releases=unavailable means the release lookup failed (no network, or the GitHub
           API's limit for callers who are not signed in): every release then reads "unknown",
           which says nothing about whether the plugin has one.
-          The cache defaults to ${XDG_CACHE_HOME:-~/.cache}/h2bt/special-projects-blocks-monorepo.
+          The cache defaults to ${XDG_CACHE_HOME:-~/.cache}/h2bt/<owner>__<name>. A cache that
+          is a clone of another repository ends H2BT_MONOREPO_CATALOG_FAIL.
 
 install   For each plugin directory, installs its latest release ZIP with
           `studio wp plugin install <url> --activate` and prints
@@ -45,9 +78,11 @@ install   For each plugin directory, installs its latest release ZIP with
           version as the one installed. Refuses a plugin that is also built in a monorepo
           clone on the same site, which would register its blocks twice.
 
-clone     Clones the monorepo into <site>/wp-content/plugins/special-projects-blocks-monorepo
+clone     Clones the monorepo into <site>/wp-content/plugins/<the repository's name>
           (or fetches it when present) and activates the autoloader. Prints
           H2BT_MONOREPO_CLONE dir=<path>. Build new blocks there with `npm run new-block`.
+          A clone of another repository already in that directory ends
+          H2BT_MONOREPO_CLONE_FAIL.
 EOF
 }
 
@@ -92,17 +127,26 @@ for plugin, (_, version) in sorted(best.items()):
 }
 
 cmd_catalog() {
-	local cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/h2bt/${clone_name}"
+	local cache_dir=""
 	while [[ $# -gt 0 ]]; do
 		case "$1" in
+			--repo) need_value "$@"; use_repo "$2"; shift 2 ;;
 			--cache-dir) need_value "$@"; cache_dir="$2"; shift 2 ;;
 			-h|--help) usage; exit 0 ;;
 			*) echo "Unknown argument: $1" >&2; usage >&2; exit 2 ;;
 		esac
 	done
+	repo_paths
+	# GitHub names are case-insensitive, and so is the cache's.
+	[[ -n "$cache_dir" ]] || cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/h2bt/$(printf '%s' "${repo/\//__}" | tr '[:upper:]' '[:lower:]')"
 
+	if [[ -d "$cache_dir/.git" ]] && ! same_repo "$cache_dir"; then
+		echo "H2BT_MONOREPO_CATALOG_FAIL cache=${cache_dir} reason=\"the cache is a clone of another repository than ${repo}; pass another --cache-dir\""
+		exit 1
+	fi
+	# HEAD is the repository's default branch, whatever it is called.
 	if [[ -d "$cache_dir/.git" ]]; then
-		git -C "$cache_dir" fetch -q --depth 1 origin trunk
+		git -C "$cache_dir" fetch -q --depth 1 origin HEAD
 		git -C "$cache_dir" checkout -q --detach FETCH_HEAD
 	else
 		mkdir -p "$(dirname "$cache_dir")"
@@ -156,12 +200,14 @@ cmd_install() {
 	local site_path="" plugins=()
 	while [[ $# -gt 0 ]]; do
 		case "$1" in
+			--repo) need_value "$@"; use_repo "$2"; shift 2 ;;
 			--site-path) need_value "$@"; site_path="$2"; shift 2 ;;
 			-h|--help) usage; exit 0 ;;
 			-*) echo "Unknown argument: $1" >&2; usage >&2; exit 2 ;;
 			*) plugins+=("$1"); shift ;;
 		esac
 	done
+	repo_paths
 	[[ -n "$site_path" && -d "$site_path" ]] || { echo "--site-path must name the Studio site directory" >&2; exit 2; }
 	[[ ${#plugins[@]} -gt 0 ]] || { echo "Name at least one monorepo plugin directory" >&2; exit 2; }
 	command -v studio >/dev/null 2>&1 || { echo "The studio CLI is required" >&2; exit 1; }
@@ -203,15 +249,21 @@ cmd_clone() {
 	local site_path=""
 	while [[ $# -gt 0 ]]; do
 		case "$1" in
+			--repo) need_value "$@"; use_repo "$2"; shift 2 ;;
 			--site-path) need_value "$@"; site_path="$2"; shift 2 ;;
 			-h|--help) usage; exit 0 ;;
 			*) echo "Unknown argument: $1" >&2; usage >&2; exit 2 ;;
 		esac
 	done
+	repo_paths
 	[[ -n "$site_path" && -d "$site_path/wp-content/plugins" ]] || { echo "--site-path must name a Studio site with wp-content/plugins" >&2; exit 2; }
 	command -v studio >/dev/null 2>&1 || { echo "The studio CLI is required" >&2; exit 1; }
 
 	local dir="$site_path/wp-content/plugins/${clone_name}"
+	if [[ -d "$dir/.git" ]] && ! same_repo "$dir"; then
+		echo "H2BT_MONOREPO_CLONE_FAIL dir=${dir} reason=\"a clone of another repository than ${repo} is already there\""
+		exit 1
+	fi
 	if [[ -d "$dir/.git" ]]; then
 		git -C "$dir" fetch -q origin
 	else
