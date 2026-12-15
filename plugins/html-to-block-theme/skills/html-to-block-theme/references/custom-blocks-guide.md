@@ -148,8 +148,8 @@ The steps below are the A8C Special Projects monorepo's. In another organisation
      --post_content='<!-- wp:a8csp/<slug> /-->' --porcelain --path=<tmp-site>
    ```
 
-   Open the page in Chrome at desktop and mobile widths. The block must render unbroken: visible, not overflowing, with working interactions and no console errors. Open the same page in the block editor as well: the block draws with no error notice, shows every part of itself and can be selected. Then delete the site with `studio site delete --path <tmp-site>`.
-7. **Add the screenshot.** `<clone>/<slug>/screenshot.png` must be a 1200×800 PNG of the block **as it looks in the project**. Capture it from the project site in Chrome at full scale, then size it (on macOS):
+   Open the page in the browser at desktop and mobile widths. The block must render unbroken: visible, not overflowing, with working interactions and no console errors. Open the same page in the block editor as well: the block draws with no error notice, shows every part of itself and can be selected. Then delete the site with `studio site delete --path <tmp-site>`.
+7. **Add the screenshot.** `<clone>/<slug>/screenshot.png` must be a 1200×800 PNG of the block **as it looks in the project**. Capture it from the project site in the browser at full scale, then size it (on macOS):
 
    ```bash
    sips -s format png --resampleWidth 1200 <capture> --out <resized.png>

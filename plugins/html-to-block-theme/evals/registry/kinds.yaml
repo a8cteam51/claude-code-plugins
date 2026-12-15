@@ -22,6 +22,7 @@ files:
       "The run's state is on disk": process
       "Critical environment quirks": environment
       "Tooling": reference
+      "The browser": process
       "Preconditions to verify": process
       "Start or resume": process
       "Phase 1 — Analyze and blueprint (plan the map first)": process

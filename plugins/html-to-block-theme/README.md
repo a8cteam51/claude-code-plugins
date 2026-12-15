@@ -56,6 +56,13 @@ Three settings let an agency other than ours use its own defaults. Each person s
 | `blocks_repo` | `a8cteam51/special-projects-blocks-monorepo` | Where a build reuses blocks from and builds new ones. `none`: no shared repository, and each new block is a plugin of the site's own, scaffolded with `@wordpress/create-block`. |
 | `forms_plugin` | `jetpack` | The plugin a form uses when the design's documents name none. Only Jetpack has a guide: a form for any other plugin is built as a placeholder that says which form is to come, and the report lists it. |
 
+A fourth setting, `browser`, is for an app that runs Claude Code and has a browser of its own. Leave it empty in a terminal: a build then uses Claude in Chrome. The app passes it for its own sessions, with `claude --settings '{"pluginConfigs":{"html-to-block-theme@a8cteam51-claude-code-plugins":{"options":{"browser":"<plugin>:<skill>"}}}}'`, so that nothing is saved in the person's settings. Its value is the name of a skill that the app loads in the session, which:
+- maps each browser tool the guides name (`visual-refinement.md`) to one of the app's;
+- says which of their steps for Claude in Chrome do not apply to its browser;
+- says how the browser is signed in to the site's wp-admin.
+
+The orchestration and every builder load that skill before any browser work, and stop if it or its tools are missing.
+
 Another organisation's blocks repository works when it is laid out like ours: one plugin per top-level directory (`<dir>/<dir>.php`) with its blocks under `<dir>/src/**/block.json`, releases tagged `<dir>@<version>` with a `<dir>.zip` asset, and, to build a new block in a clone, a plugin at its root that loads the plugins built there. A new block is then made by that repository's own rules.
 
 What is ours and is not a setting:
@@ -85,7 +92,7 @@ The `design-to-block-theme` skill packages the design with the harness's `/prep-
 - **Claude Code on the pinned models.** The session and the analyzer run on `claude-fable-5-2`, which orchestrates, plans and verifies, and the builder on `claude-opus-5-5`, on a Claude Code recent enough to offer both: the builder at `xhigh` effort and the analyzer at `medium`. Both subagents are pinned, and the skill stops when the session is on another model. The evals check a guide against the model that reads it. The orchestration follows the session's effort: set it to the builder's. `scripts/model-pin.sh --set <model-id> --builder <model-id> [--effort <level>] [--analyzer-effort <level>]` moves every pin at once, after the evals have been run on the new pair.
 - **WordPress Studio** with the `studio` CLI on your `PATH` — <https://developer.wordpress.com/studio/>
 - A Studio site. The skill makes a new theme on it, and builds into an existing one only when you name it or an earlier run of the skill made it. It never builds into the active theme just because it is active.
-- **Google Chrome with the Claude in Chrome extension**, connected to your Claude Code session and granted site permission for `localhost` / `127.0.0.1` (both the served design files and the Studio site are local). The refine phase drives your real browser — expect tabs to open and close.
+- **Google Chrome with the Claude in Chrome extension**, connected to your Claude Code session and granted site permission for `localhost` / `127.0.0.1` (both the served design files and the Studio site are local). The refine phase drives your real browser — expect tabs to open and close. An app that runs the build with a browser of its own does not need it ([Settings](#settings), `browser`).
 - **Python 3** (`python3`) — used by `serve-html.sh` to serve the design files and the comparison harness locally, by `mirror-site.py`, `import-media.sh` and `standards-audit.sh`, and by `monorepo-blocks.sh`.
 - **The Safe SVG plugin**, when the design has SVG images: they are stored in the media library. The skill installs it, and says so in its summary.
 - **[Kosh](https://github.com/a8cteam51/kosh)**, optional. When it is installed, a run goes on after its report: it runs Kosh's functional and accessibility tests on the finished site, fixes what they find in the build, and tests again. Without it the run ends at its report and says the tests were not run.
@@ -103,7 +110,7 @@ The `design-to-block-theme` skill packages the design with the harness's `/prep-
 
   The skill uses its block validator (`validate_blocks`) and `scaffold_theme`.
 
-Browser checks use the Claude in Chrome extension's MCP tools (`mcp__claude-in-chrome__*`) directly — the plugin no longer bundles a browser MCP server.
+Browser checks use the Claude in Chrome extension's MCP tools (`mcp__claude-in-chrome__*`) directly, or an app's own browser — the plugin no longer bundles a browser MCP server.
 
 ## Usage
 
