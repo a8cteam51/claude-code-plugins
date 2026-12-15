@@ -72,7 +72,7 @@ Page content, media and menus live in the database and reach other environments 
 
    The export reads pages and user patterns unless told otherwise. When the change writes or generates the block content of another post type (posts, a custom type whose template prints `core/post-content`), pass it: `--post-type page,wp_block,<type>`. The list replaces the default, the last line then carries `<type>=<n>` as well, and a type the site does not register ends `H2BT_EXPORT_FAIL reason=unknown-post-type` and leaves the earlier export as it was. Content an editor wrote there fails the audit on its own account: answer only for what the change added (step 6 of *Before the first edit*). A scripted content change writes its planned bodies to a directory in its dry run, and that directory is audited as `--content-dir` before the change is applied.
 3. **The repository's gates,** in template mode: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/template-checks.sh" --repo <repo>` must end `H2BT_TEMPLATE_CHECKS_OK` (`project-template-guide.md` § Checks).
-4. **Validate** each changed template, part and page with the Studio validator, and open each once in the editor: nothing missing, collapsed or unstyled (`visual-refinement.md` § The editor canvas).
+4. **Validate** each changed template, part and page with the Studio validator, and open each once in the editor, at desktop and phone width: nothing missing, collapsed, unstyled, or out of the place it has on the site (`visual-refinement.md` § The editor canvas).
 5. **Look at it in a browser** at desktop width, one pixel either side of each breakpoint, the narrowest width and 1900px (`run.json` `widths`, where there is one):
    - no sideways overflow;
    - the largest image of the first screen is not `loading="lazy"`;

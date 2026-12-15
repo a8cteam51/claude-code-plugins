@@ -39,6 +39,7 @@ Open one tab on the harness:
 | `await h2bt.resize( width[, height] )` | Sets every pane to a new CSS width (and height) without a reload, and sends each pane a `resize` event, which a hidden tab does not: a script that measures on resize (a sticky header's height) would otherwise keep the old width's values. A state a script sets only on load still needs the page loaded fresh at that width. |
 | `await h2bt.pages()` | Each pane's width, document height and sideways overflow, with the elements that reach past the edge. |
 | `await h2bt.compareText( options )` | Pairs the text of `a` and `b` (the first pane of each, in a strip too) and returns only the differences, text that only one pane has included (§ Compare text, not elements). |
+| `await h2bt.compareLayout( options )` | Says where the same words and pictures stand in `a` and `b`: what `moved` sideways, the `gaps` between neighbours that differ, the `types` that differ, and what only one page has (`only_a`, `only_b`). It pairs by content and not by order, and one cause is one entry with a `count`. For the block editor (§ The editor canvas). Options: `a`, `b` or `root` (selectors), `tolerance` (pixels, 8 by default), `types: false` to leave the type out. |
 | `await h2bt.domFacts( index[, root] )` | Lists what one pane's DOM says without judgement, as `duplicate_ids`, `unnamed`, `empty_links` and `empty_text`, each holding its first fifty items, with the full numbers in `counts`. § Checks to run before the final validation says what each holds. `index` is a number, or `'a'` or `'b'`; `root` is a selector that narrows it, such as `'main'`. |
 | `await h2bt.weight( index[, options] )` | Says what one pane's page sends on a first load: `kb` by type, the five `largest` files, the `fonts`, the `failed` requests, and `oversized`, the images sent larger than they are drawn. It gives no loading time. Call it after `ready()` on a page loaded at the width in question, before `prepare()`, `resize()` or `sweep()`. § What a page sends says how to read it. |
 | `await h2bt.sweep( widths, task[, height] )` | Resizes to each width in turn and runs a task (§ Sweep widths in one call). |
@@ -61,7 +62,7 @@ What the harness cannot show:
 1. Call `tabs_context_mcp` once before any other browser tool — it returns the tab group and valid tab ids. Never reuse tab ids from an earlier session.
 2. Create **one tab** for the harness with `tabs_create_mcp` and `navigate` it to the harness URL. Open a second tab on a page directly only when something needs real interaction with it.
 3. Run `await h2bt.ready()` and `await h2bt.prepare()` before the first measurement, and `prepare()` again after any reload.
-4. **A builder cannot answer a permission prompt.** When the extension asks before running a script and nobody answers, `javascript_tool` times out while `navigate` and screenshots still work. The extension can start asking in the middle of a session, after earlier scripts ran. Where the Chrome DevTools MCP is installed, it can load the same harness (`new_page`, then `evaluate_script` for `h2bt.*`), sink included. Its browser is not logged in to WordPress, so the editor canvas still needs the extension. It writes screenshot and script files only inside its own workspace roots: take screenshots inline, and keep long results with `h2bt.sink()`.
+4. **A builder cannot answer a permission prompt.** When the extension asks before running a script and nobody answers, `javascript_tool` times out while `navigate` and screenshots still work. The extension can start asking in the middle of a session, after earlier scripts ran. Where the Chrome DevTools MCP is installed, it can load the same harness (`new_page`, then `evaluate_script` for `h2bt.*`), sink included. Its browser is not logged in to WordPress: log it in for the editor canvas as that section says. It writes screenshot and script files only inside its own workspace roots: take screenshots inline, and keep long results with `h2bt.sink()`.
 5. This drives the user's **real Chrome** — tabs are visible on their screen, and the extension needs site permission for `127.0.0.1`/`localhost`. Close the tabs with `tabs_close_mcp` when the view's refinement is done; don't leave strays behind.
 
 ## The two URLs
@@ -175,17 +176,47 @@ Each of these can require a markup change, so they belong before the last valida
 
 ## The editor canvas
 
-A person edits the build in the block editor, so each view is looked at there once, after its final validation. The canvas need not match the front end. It must not look broken.
+A person edits the build in the block editor, so each view is compared with its design there too, at desktop and at phone width, after its final validation. **What stands in the wrong place, at the wrong distance or in the wrong type is fixed, as it is on the front end.** What the editor puts there itself is not drift: its title field, its placeholders, a sample value for a bound field, a script's effect that does not run.
 
-- **Open it and read, do not edit.** A page opens at `<site-url>/wp-admin/post.php?post=<id>&action=edit`; a template or a part opens in the Site Editor. Type nothing and insert nothing, so that the editor has nothing to save or to warn about when the tab closes. The canvas is a frame on the same origin, so its document can be measured from the editor's tab.
-- **A part that holds a plugin block can open with unsaved changes** (a Jetpack form adds its default attributes when it loads). Leaving the tab then raises the browser's "Leave site?" dialog, which stops the extension. Discard the edit first, `wp.data.dispatch( 'core' ).clearEntityRecordEdits( 'postType', 'wp_template_part', '<theme>//<slug>' )`, or run `window.addEventListener( 'beforeunload', ( e ) => e.stopImmediatePropagation(), true )` in the tab before navigating away. Neither saves anything.
-- **What to check:** the editor reports no invalid block, every section of the view is there and visible, and nothing is collapsed to no height, laid over its neighbour or unstyled.
+The harness shows the canvas beside the design, at the width asked for and without the editor's own bars:
+
+```
+<site-url>/_h2bt/viewport.html?a=<full address of the design file>&b=<editor address>&w=<width>&h=<height>
+```
+
+- **Load it from the site's origin,** where the login is, with the design as a full address (`http://127.0.0.1:<port>/about.html`). Encode both addresses: an editor address has an `&` of its own.
+- **The editor address is the Site Editor's,** also for a page or a post. WordPress isolates `post.php`, and no other page can read it.
+
+  | View | `b`, after `<site-url>/wp-admin/site-editor.php` |
+  |---|---|
+  | A page | `?p=/page/<id>&canvas=edit` |
+  | A post, shown in its template | `?postType=post&postId=<id>&canvas=edit` |
+  | A template, with its header and footer | `?p=/wp_template/<theme>//<slug>&canvas=edit` |
+
+- **Not logged in?** `ready()` says so. On a Studio site open `<site-url>/studio-auto-login?redirect_to=/wp-admin/` in the same tab, which asks for no password. Never type one.
+- **Then** `await h2bt.ready()`, `await h2bt.prepare()` and `await h2bt.compareLayout()`, on a fresh load at each of the two widths, and a screenshot of each. `ready()` scrolls the canvas through until the editor has finished with every block; a block it names under `still_loading` had not, and is not judged. The harness also chooses the editor's own Tablet or Mobile preview for the width, because the editor prints a block's styles for a state by that choice.
+
+| In the answer | What it means |
+|---|---|
+| `moved` | `left`: how far the line or picture starts from its place in the design. Many items moved by the same distance are one cause, most often a wrapper (below). `right: "differs"`: it starts in place and ends elsewhere, so its column has another width or its text wraps differently. |
+| `gaps` | The space between two neighbours, in the design (`a`) and in the editor (`b`). A large negative one is two things laid over each other: look at the screenshot. |
+| `types` | Size, weight, colour, line height and underline. |
+| `only_a`, `only_b` | A page opens without its template, so the header, the footer and what else the template prints are only in the design. Anything of the page's own content there is missing from the canvas. |
+
+A page whose template prints no title still shows the editor's title field, which can pair with a menu item of the same name: pass `{ b: '.is-root-container' }`. A template shows sample values, and its query loop the site's latest posts: judge its header, footer, headings and spacing, and not the words it fills in.
+
+- **Read, do not edit.** Type nothing and insert nothing, so that the editor has nothing to save. The harness keeps the "Leave site?" dialog from opening.
+- **In an editor tab of its own, a part that holds a plugin block can open with unsaved changes** (a Jetpack form adds its default attributes when it loads). Leaving the tab then raises the browser's "Leave site?" dialog, which stops the extension. Discard the edit first, `wp.data.dispatch( 'core' ).clearEntityRecordEdits( 'postType', 'wp_template_part', '<theme>//<slug>' )`, or run `window.addEventListener( 'beforeunload', ( e ) => e.stopImmediatePropagation(), true )` in the tab before navigating away. Neither saves anything.
+- **What to check besides:** the editor reports no invalid block, every section of the view is there and visible, and nothing is collapsed to no height, laid over its neighbour or unstyled.
 - **The editor holds the blocks the content stores.** For markup that carries locks (`templateLock`, `lock`), compare the number of blocks in the editor's store, inner blocks included (`wp.data.select( 'core/block-editor' ).getGlobalBlockCount()`), with the number of named blocks `parse_blocks()` finds in the stored content, inner blocks included: it returns the whitespace between blocks as blocks with no name. Then read `wp.data.select( 'core/editor' ).isEditedPostDirty()`. The counts are equal and the post is not dirty. A lock can empty a block on load while every block still reports valid (`mapping-guide.md` § Locks in stored markup). Seen on WordPress 7.1.4 with a scripted probe of the editor; the selector was read in that version's block editor. Compare on a post with no synced pattern and with the template hidden: the store also holds a synced pattern's own blocks and the template's, which the stored content does not (derived from how the editor loads them, not tried).
-- **Where to look when a section is right on the front end and broken here:**
+- **Where to look when a section is right on the front end and wrong here:**
+  - the template's `main` is not around a page's content here, so the width, the padding and the column it sets are missing, and everything stands in the middle of the canvas. One editor rule mends every page (`block-styles-guide.md` § Post content, and the plain blocks inside it);
+  - two items of a grid on one row at phone width: the grid's children name no row (`mapping-guide.md` § Per-viewport values, states and visibility). Mend this one always: saving the page breaks the front end too;
+  - a wrapper of the editor's own between two elements a rule joins with `>`: it puts the text of a list item in a `div`, and the fields of a plugin's form in another. Write the rule as a descendant where nothing else matches it;
   - a rule that hangs on something only the front end has: `.wp-site-blocks`, the template around a page's content, a class a view script adds;
   - content a script reveals. A view script does not run in the canvas, so a start state of `opacity: 0` or a transform stays there. Scope the hidden state to where the script runs;
   - the root stylesheet missing from `add_editor_style()` (`standards.md`).
-- Fix what the theme causes, and record the rest in the drift list with the editor as its viewport.
+- **Fix what the theme causes,** in the block's stylesheet or, for the editor's own wrappers, in the editor's (`block-styles-guide.md`, the same section), then compare again. Three rounds, as on the front end (§ Convergence policy). What only a rule against the editor's editable elements would mend, or a plugin's own preview, goes in the drift list with the editor as its viewport, the distance it is out by and why it stays. "The canvas need not match" is not a reason.
 
 ## Convergence policy
 
