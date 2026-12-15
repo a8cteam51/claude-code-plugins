@@ -85,6 +85,20 @@
  *                                  fifty items, and counts gives the full numbers. For the
  *                                  first three, elements that are not rendered are read too:
  *                                  a closed menu's button needs its name once the menu opens.
+ *   h2bt.weight( index[, options] )
+ *                                  what one pane's page sends on a first load, and no loading
+ *                                  time: kb by type (text as gzip would send it, which a local
+ *                                  server does not), the five largest files, the font files,
+ *                                  failed requests, and the images sent larger than they are
+ *                                  drawn, with what a smaller size WordPress has would save.
+ *                                  Call it after ready() on a page loaded at the width in
+ *                                  question, before prepare(), resize() or sweep(): prepare()
+ *                                  loads the lazy images, and after a resize the page holds
+ *                                  what both widths asked for. Either one is reported as
+ *                                  not_first_load, and a page of 250 requests or more, past
+ *                                  which a browser records none, as entries_capped. density is
+ *                                  the screen's pixel density to choose images for: 2 under
+ *                                  768px wide and 1 from there.
  *   h2bt.sweep( widths, task[, height] )
  *                                  resizes to each width in turn. A string task is a function
  *                                  body run in every pane; only the widths where the panes
@@ -433,6 +447,135 @@
 				empty_text: emptyText.slice( 0, SHOWN ),
 			};
 		},
+		weight: async ( doc, win, options ) => {
+			const density = options.density || ( win.innerWidth < 768 ? 2 : 1 );
+			const kb = ( bytes ) => Math.round( bytes / 1024 );
+			const sum = ( list ) => list.reduce( ( total, value ) => total + value, 0 );
+			const short = ( url ) => url.split( /[?#]/ )[ 0 ].split( '/' ).slice( -2 ).join( '/' ).slice( -70 );
+			const own = ( url ) => new URL( url, win.location.href ).origin === win.location.origin;
+			const out = { w: win.innerWidth, density };
+			if ( doc.getElementById( 'h2bt-freeze' ) ) {
+				out.not_first_load = true;
+			}
+			if ( doc.getElementById( 'wpadminbar' ) ) {
+				out.logged_in = true;
+			}
+
+			// The harness asks for the page itself once more (ready()), and this probe for files it
+			// weighs: neither is the page's.
+			const asked = win.h2btAsked = win.h2btAsked || new Set( [ win.location.href ] );
+			const entries = new Map();
+			const recorded = win.performance.getEntriesByType( 'resource' );
+			// A browser records 250 requests and then stops, without a word.
+			if ( recorded.length >= 250 ) {
+				out.entries_capped = true;
+			}
+			recorded.forEach( ( entry ) => {
+				if ( /^https?:/.test( entry.name ) && ! entries.has( entry.name ) && ! ( entry.initiatorType === 'fetch' && asked.has( entry.name ) ) ) {
+					entries.set( entry.name, entry );
+				}
+			} );
+			const body = async ( url ) => {
+				asked.add( new URL( url, win.location.href ).href );
+				const response = await win.fetch( url );
+				return response.ok ? response.blob() : null;
+			};
+			const typeOf = ( entry ) => {
+				const extension = ( entry.name.split( /[?#]/ )[ 0 ].match( /\.(\w+)$/ ) || [] )[ 1 ];
+				const known = { css: 'style', js: 'script', mjs: 'script', woff2: 'font', woff: 'font', ttf: 'font', otf: 'font', jpg: 'image', jpeg: 'image', png: 'image', gif: 'image', webp: 'image', avif: 'image', svg: 'image' };
+				return known[ ( extension || '' ).toLowerCase() ] || { script: 'script', img: 'image', link: 'style' }[ entry.initiatorType ] || 'other';
+			};
+			// A local server sends text as it is, and a host compresses it.
+			const sent = async ( entry, type ) => {
+				const text = type === 'document' || type === 'style' || type === 'script' || /\.svg([?#]|$)/.test( entry.name );
+				if ( ! text || ! entry.encodedBodySize || entry.encodedBodySize !== entry.decodedBodySize || ! own( entry.name ) ) {
+					return entry.encodedBodySize;
+				}
+				const file = await body( entry.name ).catch( () => null );
+				return file ? ( await new win.Response( file.stream().pipeThrough( new win.CompressionStream( 'gzip' ) ) ).blob() ).size : entry.encodedBodySize;
+			};
+			const files = await Promise.all( [
+				...win.performance.getEntriesByType( 'navigation' ).map( ( entry ) => [ entry, 'document' ] ),
+				...[ ...entries.values() ].map( ( entry ) => [ entry, typeOf( entry ) ] ),
+			].map( async ( [ entry, type ] ) => ( { entry, type, size: await sent( entry, type ) } ) ) );
+
+			out.requests = files.length;
+			out.kb = { total: kb( sum( files.map( ( file ) => file.size ) ) ) };
+			files.forEach( ( { type, size } ) => {
+				out.kb[ type ] = ( out.kb[ type ] || 0 ) + size;
+			} );
+			Object.keys( out.kb ).forEach( ( type ) => {
+				out.kb[ type ] = type === 'total' ? out.kb.total : kb( out.kb[ type ] );
+			} );
+			const named = ( list ) => list.sort( ( one, two ) => two.size - one.size ).map( ( { entry, size } ) => ( { file: short( entry.name ), kb: kb( size ) } ) );
+			out.largest = named( [ ...files ] ).slice( 0, 5 );
+			out.fonts = named( files.filter( ( { type } ) => type === 'font' ) );
+			// Another origin hides a file's size and its status unless it says otherwise.
+			const unread = files.filter( ( { entry } ) => ! own( entry.name ) && ! entry.encodedBodySize ).length;
+			if ( unread ) {
+				out.size_not_readable = unread;
+			}
+			out.failed = files.filter( ( { entry } ) => entry.responseStatus >= 400 || ( own( entry.name ) && entry.responseStatus === 0 && ! entry.decodedBodySize ) )
+				.map( ( { entry } ) => ( { file: short( entry.name ), status: entry.responseStatus } ) );
+
+			// What the browser is told an image's width is (sizes), against the width it is drawn at.
+			const ruler = doc.createElement( 'div' );
+			ruler.style.cssText = 'position:absolute;visibility:hidden;height:0;padding:0;border:0;';
+			doc.body.appendChild( ruler );
+			const lengthOf = ( value ) => {
+				ruler.style.width = value;
+				return parseFloat( win.getComputedStyle( ruler ).width );
+			};
+			const toldWidth = ( sizes ) => {
+				for ( const part of sizes.split( /,(?![^(]*\))/ ) ) {
+					const [ , media, length ] = part.trim().match( /^(.*?)\s*((?:calc|min|max|clamp)\(.*\)|[\d.]+[a-z]*)$/i ) || [];
+					if ( length && ( ! media || win.matchMedia( media ).matches ) ) {
+						return lengthOf( length );
+					}
+				}
+				return win.innerWidth;
+			};
+			const images = [];
+			[ ...doc.images ].forEach( ( img ) => {
+				const url = img.currentSrc || img.src;
+				// auto is the browser's own measure of the box. WordPress writes it on lazy images only.
+				if ( ! img.offsetWidth || ! /^https?:/.test( url ) || /\.svg([?#]|$)/i.test( url ) || /^\s*auto\b/i.test( img.sizes ) ) {
+					return;
+				}
+				const [ wide, high ] = [ 'width', 'height' ].map( ( name ) => Number( img.getAttribute( name ) ) );
+				const ratio = ( wide > 0 && high > 0 && wide / high ) || img.naturalWidth / img.naturalHeight || img.offsetWidth / img.offsetHeight;
+				const filled = img.offsetHeight * ratio;
+				const fit = win.getComputedStyle( img ).objectFit;
+				const drawn = Math.round( fit === 'cover' ? Math.max( img.offsetWidth, filled ) : ( fit === 'contain' ? Math.min( img.offsetWidth, filled ) : img.offsetWidth ) );
+				const choices = [ ...img.srcset.matchAll( /(\S+)\s+(\d+)w/g ) ].map( ( [ , file, wide ] ) => ( { file, wide: Number( wide ) } ) ).sort( ( one, two ) => one.wide - two.wide );
+				const choose = ( wide ) => choices.find( ( choice ) => choice.wide >= wide * density ) || choices[ choices.length - 1 ];
+				const block = img.closest( '[class*="wp-block-"]' );
+				const item = { in: block ? block.className.trim().split( /\s+/ ).slice( 0, 2 ).join( '.' ) : img.parentElement.tagName.toLowerCase(), drawn };
+				if ( choices.length ) {
+					const told = Math.round( toldWidth( img.sizes || '100vw' ) );
+					const gets = choose( told );
+					const enough = choose( drawn );
+					// A phone page's own margins make the two differ a little, which no setting changes.
+					if ( told > drawn * 1.25 && gets.wide > enough.wide ) {
+						images.push( { ...item, told, gets, enough } );
+					}
+				} else if ( img.naturalWidth > drawn * density * 1.5 ) {
+					images.push( { ...item, gets: { file: url, wide: img.naturalWidth } } );
+				}
+			} );
+			ruler.remove();
+			const sizeOf = async ( file ) => {
+				const blob = file && own( file ) ? await body( file ).catch( () => null ) : null;
+				return blob ? blob.size : 0;
+			};
+			const weighed = ( await Promise.all( images.map( async ( { gets, enough, ...item } ) => {
+				const [ now, then ] = await Promise.all( [ sizeOf( gets.file ), sizeOf( enough && enough.file ) ] );
+				return { file: short( gets.file ), ...item, gets: gets.wide, ...( enough ? { enough: enough.wide } : { one_size: true } ), kb: kb( now ), ...( enough ? { saves_kb: kb( now - then ) } : {} ) };
+			} ) ) ).filter( ( item ) => ( item.one_size ? item.kb : item.saves_kb ) >= 20 || ! item.kb );
+			weighed.sort( ( one, two ) => ( two.saves_kb || 0 ) - ( one.saves_kb || 0 ) || two.kb - one.kb );
+			out.oversized = { count: weighed.length, saves_kb: sum( [ ...new Map( weighed.map( ( item ) => [ item.file, item.saves_kb || 0 ] ) ).values() ] ), images: weighed.slice( 0, 20 ) };
+			return out;
+		},
 		texts: ( doc, win, options ) => {
 			const root = options.root ? doc.querySelector( options.root ) : doc.body;
 			if ( ! root ) {
@@ -622,6 +765,9 @@
 		},
 		domFacts( index, root ) {
 			return this.probe( index, 'domFacts', { root } );
+		},
+		weight( index, options ) {
+			return this.probe( index, 'weight', options );
 		},
 		async compareText( options = {} ) {
 			const tolerance = options.tolerance === undefined ? 0.5 : options.tolerance;

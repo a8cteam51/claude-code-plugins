@@ -55,6 +55,7 @@ If a section needs a note for the user, it goes in the **report**, not as a comm
 - **Design images are media-library items;** only an image a template, part or stylesheet itself needs is a theme file (`mapping-guide.md` § Asset routing).
 - **Every theme-file image in a template or part reserves its space:** both dimensions or an `aspectRatio` on the block. The audit lists the ones that do not (`image_review`); each is fixed or explained in the report (an image out of the flow, sized by its block style).
 - **The largest image of each view's first screen is not lazy-loaded.** WordPress lazy-loads every content image after the third, small icons included. Read the `loading` attribute of that image on every view and report it; whether the theme raises `wp_omit_loading_attr_threshold` is a per-project decision, taken in the blueprint and never by one view's builder: the filter is theme-wide, and an image it makes eager loses the `auto` in its `sizes`, so a high-density screen can load a larger file than the lazy image did (seen on 7.2 by `currentSrc`). The rule is about one image a view, not about every image of the first screen.
+- **No image is sent much larger than it is drawn.** Each image block names the smallest size that is wide enough for it (`mapping-guide.md` § Images, *The size a block names*). `h2bt.weight()` lists the ones that do not, on every view at desktop and phone width. Each is fixed or explained in the report.
 
 ## Theme structure
 
