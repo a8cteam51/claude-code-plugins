@@ -180,12 +180,22 @@
 		if ( editor ) {
 			target.searchParams.set( 'action', 'h2bt' );
 		}
+		// An editor address that cannot be used is not loaded at all: post-new.php stores a draft
+		// as soon as it opens. ready() gives the reason.
+		let refused = '';
+		if ( editor && ! target.pathname.endsWith( '/site-editor.php' ) ) {
+			refused = 'h2bt: WordPress lets no other page read post.php. Open a page as site-editor.php?p=/page/<id>&canvas=edit, and a post as site-editor.php?postType=post&postId=<id>&canvas=edit.';
+		} else if ( editor && ! sameOrigin ) {
+			refused = 'h2bt: the editor is logged in on its own origin only. Load ' + target.origin + '/_h2bt/viewport.html, with the design as a full address.';
+		}
 		const frame = document.createElement( 'iframe' );
 		frame.width = width;
 		frame.height = height;
-		frame.src = sameOrigin
-			? target.href
-			: target.origin + '/_h2bt/viewport.html?embed=1&w=' + width + '&h=' + height + '&a=' + encodeURIComponent( target.href ) + '&peers=' + encodeURIComponent( location.origin );
+		if ( ! refused ) {
+			frame.src = sameOrigin
+				? target.href
+				: target.origin + '/_h2bt/viewport.html?embed=1&w=' + width + '&h=' + height + '&a=' + encodeURIComponent( target.href ) + '&peers=' + encodeURIComponent( location.origin );
+		}
 		const pane = document.createElement( 'div' );
 		pane.className = 'pane';
 		pane.appendChild( frame );
@@ -194,7 +204,7 @@
 			pane.style.overflow = 'hidden';
 			setWidth( frame, width );
 		}
-		panes.push( { frame, sameOrigin, origin: target.origin, offset, editor, path: target.pathname } );
+		panes.push( { frame, sameOrigin, origin: target.origin, offset, editor, refused } );
 	};
 
 	if ( strip > 1 ) {
@@ -219,14 +229,21 @@
 	stage.style.transform = 'scale(' + scale + ')';
 	bar.textContent = width + '×' + height + ( strip > 1 ? ' ×' + strip : '' ) + ' @ ' + scale.toFixed( 3 ) + ' — ' + urls.join( '  |  ' );
 
+	const limit = ( Number( params.get( 'wait' ) ) || 30 ) * 1000;
+
 	const canvasOf = ( pane ) => pane.frame.contentDocument.querySelector( 'iframe[name="editor-canvas"]' );
+
+	const needCanvas = ( pane ) => {
+		const canvas = canvasOf( pane );
+		if ( ! canvas ) {
+			throw new Error( 'h2bt: the editor has no canvas' );
+		}
+		return canvas;
+	};
 
 	const evaluate = ( pane, source ) => {
 		const fn = new Function( 'doc', 'win', source );
-		const frame = pane.editor ? canvasOf( pane ) : pane.frame;
-		if ( ! frame ) {
-			throw new Error( 'h2bt: the editor has no canvas' );
-		}
+		const frame = pane.editor ? needCanvas( pane ) : pane.frame;
 		return fn( frame.contentDocument, frame.contentWindow );
 	};
 
@@ -256,7 +273,7 @@
 		doc.documentElement.style.setProperty( '--h2bt-width', value + 'px' );
 		const set = wp.data.select( 'core/block-editor' ).getSettings().__experimentalFeatures?.viewport;
 		const breakpoints = set?.mobile || set?.tablet ? set : { mobile: '480px', tablet: '782px' };
-		const within = ( name ) => !! breakpoints[ name ] && canvasOf( pane ).contentWindow.matchMedia( '(width <= ' + breakpoints[ name ] + ')' ).matches;
+		const within = ( name ) => !! breakpoints[ name ] && needCanvas( pane ).contentWindow.matchMedia( '(width <= ' + breakpoints[ name ] + ')' ).matches;
 		const device = within( 'mobile' ) ? 'Mobile' : ( within( 'tablet' ) ? 'Tablet' : 'Desktop' );
 		if ( wp.data.select( 'core/editor' ).getDeviceType() !== device ) {
 			wp.data.dispatch( 'core/editor' ).setDeviceType( device );
@@ -269,6 +286,7 @@
 		let before = '';
 		let since = Date.now();
 		let busy = true;
+		const started = since;
 		// A block off the screen is not brought up to date until it is scrolled to, so the canvas
 		// is walked from top to bottom until it stays the same for a second with nothing being
 		// fetched. What has not moved for eight seconds and still loads is named by ready().
@@ -276,6 +294,10 @@
 			const canvas = canvasOf( pane );
 			const root = canvas && canvas.contentDocument && canvas.contentDocument.querySelector( '.is-root-container' );
 			if ( ! root || ! root.querySelector( '[data-block]' ) ) {
+				// Before ready() gives up, so that its caller reads this reason and not the general one.
+				if ( Date.now() - started > limit * 2 / 3 ) {
+					throw new Error( 'h2bt: the editor showed no blocks. Check that the address names a page, post or template that exists and has content.' );
+				}
 				await pause( 150 );
 				since = Date.now();
 				continue;
@@ -880,15 +902,11 @@
 		// or a font that never arrives, would otherwise hold its caller for ever.
 		ready() {
 			if ( ! readyPromise ) {
-				const limit = ( Number( params.get( 'wait' ) ) || 30 ) * 1000;
 				readyPromise = Promise.race( [
 					( async () => {
-						const refused = panes.find( ( pane ) => pane.editor && ! pane.sameOrigin );
-						if ( panes.some( ( pane ) => pane.editor && ! pane.path.endsWith( '/site-editor.php' ) ) ) {
-							throw new Error( 'h2bt: WordPress lets no other page read post.php. Open a page as site-editor.php?p=/page/<id>&canvas=edit, and a post as site-editor.php?postType=post&postId=<id>&canvas=edit.' );
-						}
+						const refused = panes.find( ( pane ) => pane.refused );
 						if ( refused ) {
-							throw new Error( 'h2bt: the editor is logged in on its own origin only. Load ' + refused.origin + '/_h2bt/viewport.html, with the design as a full address.' );
+							throw new Error( refused.refused );
 						}
 						await framesLoaded;
 						await Promise.all( panes.filter( ( pane ) => pane.editor ).map( openEditor ) );
