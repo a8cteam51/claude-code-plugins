@@ -31,20 +31,35 @@ The source can also be an existing live site: the skill mirrors its pages into a
 
 On Claude Code 2.1.275 or later, one step: `/plugin install html-to-block-theme --marketplace a8cteam51/claude-code-plugins`.
 
+## Another agency
+
+Start each site repository from our template, [`a8cteam51/a8csp-project-template`](https://github.com/a8cteam51/a8csp-project-template). It is public, and so is [`a8cteam51/a8csp-configs`](https://github.com/a8cteam51/a8csp-configs), which its Composer and npm dependencies and its CI's reusable workflows come from. In a repository generated from it, in any organisation, template mode, the design's `design/` folder and the one-request skills work as they do for us. A repository made from another template is built as a standalone theme, and the one-request skills do not take it.
+
+The template fills in its own names after it is generated, from two custom properties of the repository: `human-title` and `php-globals-short-prefix`. An owner of the organisation defines them once, as strings:
+
+```bash
+gh api -X PUT orgs/<org>/properties/schema/human-title -f value_type=string
+gh api -X PUT orgs/<org>/properties/schema/php-globals-short-prefix -f value_type=string
+```
+
+A personal account has no custom properties: make site repositories in an organisation.
+
+The fill-in is a GitHub Actions run. It pushes with the run's own token and needs no secret or app, but Actions must be on in the organisation and allow the actions it uses: GitHub's own (`actions/*`) and `shivammathur/setup-php`. The template's CI also calls reusable workflows from `a8cteam51/a8csp-configs`.
+
 ## Settings
 
-Two settings let an agency other than ours use its own defaults. Each person sets their own, and a project's `.claude/settings.json` cannot set them for a team. Give them at install with `claude plugin install html-to-block-theme@a8cteam51-claude-code-plugins --config blocks_repo=<owner/name>` (repeat `--config` for each), or change them later with `/plugin configure`. Left unset, each keeps its default, which is how the plugin behaved before it had settings.
+Three settings let an agency other than ours use its own defaults. Each person sets their own, and a project's `.claude/settings.json` cannot set them for a team. Give them at install with `claude plugin install html-to-block-theme@a8cteam51-claude-code-plugins --config blocks_repo=<owner/name>` (repeat `--config` for each), or change them later with `/plugin configure`. Left unset, each keeps its default, which is how the plugin behaved before it had settings.
 
 | Setting | Default | What it decides |
 |---|---|---|
+| `github_org` | `a8cteam51` | Where `fig-to-block-theme` makes a new project repository. Outside `a8cteam51`, or without our `team51` command, it makes it with `gh`: from the template, with the two custom properties set, and waits for the fill-in. |
 | `blocks_repo` | `a8cteam51/special-projects-blocks-monorepo` | Where a build reuses blocks from and builds new ones. `none`: no shared repository, and each new block is a plugin of the site's own, scaffolded with `@wordpress/create-block`. |
 | `forms_plugin` | `jetpack` | The plugin a form uses when the design's documents name none. Only Jetpack has a guide: a form for any other plugin is built as a placeholder that says which form is to come, and the report lists it. |
 
 Another organisation's blocks repository works when it is laid out like ours: one plugin per top-level directory (`<dir>/<dir>.php`) with its blocks under `<dir>/src/**/block.json`, releases tagged `<dir>@<version>` with a `<dir>.zip` asset, and, to build a new block in a clone, a plugin at its root that loads the plugins built there. A new block is then made by that repository's own rules.
 
 What is ours and is not a setting:
-- **Template mode** is for repositories generated from `a8cteam51/a8csp-project-template` only. A repository made from another template is built as a standalone theme.
-- **The two one-request skills** below need such a repository, and so do `fig-to-html` and `sp-site-design-harness` when they place a design in one. Making the repository uses our `team51` command.
+- **The template.** Template mode, and `fig-to-html` and `sp-site-design-harness` when they place a design in a repository, are written for repositories generated from it ([Another agency](#another-agency)).
 - **The standards** in `references/standards.md` are this team's, as are the guides' conventions.
 
 Where this sits among the other plugins, from a design to a built theme: [From a design to a block theme](../../README.md#from-a-design-to-a-block-theme). `scripts/design-pipeline-check.sh`, at the top of this repository, checks everything below at once.
@@ -55,7 +70,7 @@ With `fig-to-html` installed too (and `studio-repo-clone`, when the site is stil
 
 > Take `~/Downloads/Example.fig` all the way to a block theme. Make a new project repository called `example-site` and a Studio site from it.
 
-The `fig-to-block-theme` skill asks everything the stages need at the start, then makes the repository and the site, converts the file, commits the design on a branch, builds the theme and, with Kosh, tests and fixes first the pages and then the built site. It pushes nothing. Making the repository uses the `team51` command; without it, make the repository first and name it.
+The `fig-to-block-theme` skill asks everything the stages need at the start, then makes the repository and the site, converts the file, commits the design on a branch, builds the theme and, with Kosh, tests and fixes first the pages and then the built site. It pushes nothing. In our organisation it makes the repository with the `team51` command; elsewhere, or without it, with `gh` in the organisation the `github_org` setting names ([Another agency](#another-agency)). Without either, make the repository first and name it.
 
 ## From an approved design in one request
 
