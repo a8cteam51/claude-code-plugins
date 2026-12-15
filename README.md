@@ -86,7 +86,7 @@ html-to-block-theme's `design-to-block-theme` skill then packages the design wit
 
 The design, the theme and the site's code all live in the project's repository, which is the site's `wp-content`.
 
-1. Make the repository from [`a8cteam51/a8csp-project-template`](https://github.com/a8cteam51/a8csp-project-template), as its README describes. With the `team51` command: `team51 github:create-repository <name> --type=project`, which needs no site on any host.
+1. Make the repository from [`a8cteam51/a8csp-project-template`](https://github.com/a8cteam51/a8csp-project-template), as its README describes. With the `team51` command: `team51 github:create-repository <name> --type=project`, which needs no site on any host. The template is public: another agency generates its site repositories from it too, in its own organisation ([html-to-block-theme § Another agency](plugins/html-to-block-theme/README.md#another-agency)).
 2. Put it in a Studio site as `wp-content`, with `studio-repo-clone`:
 
    > Set up a new Studio site called `example-site` from the repository `a8cteam51/example-site`.
