@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.31.1] - 2026-12-15
+
+### Changed
+- **`design-to-block-theme` names the handover that follows it as it now is.** Its report described `studio-site-delivery:deliver-site` as moving pages, patterns, menus and media to a new, empty site that already had the theme. From studio-site-delivery 0.2.0 it makes the WordPress.com site and repository for a new project, puts the local history in the repository and moves all the content, or opens a pull request into `develop` for a site that exists.
+
 ## [0.31.0] - 2026-12-15
 
 What a page sends is checked on every view before Kosh's tests (#84). A whole performance audit is not: most of what it measures belongs to the host, and a local site gives wrong answers.

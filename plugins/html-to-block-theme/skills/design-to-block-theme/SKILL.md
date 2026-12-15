@@ -84,7 +84,7 @@ One message, at the end. html-to-block-theme's report leads: it opens with where
 - the branch, the commits on it, and that nothing was pushed;
 - the repository and the site that were made, when either was, and whether the site has Safety Net;
 - where the package was copied from, when it was, and that `research/` and `directions/` are still there;
-- the next step, which this run does not take: `studio-site-delivery:deliver-site` puts the built site's pages, patterns, menus, media and front page settings on a new, empty shared site, on the user's word and after it has shown what it would create. The theme reaches that site through the repository, and has to be there first.
+- the next step, which this run does not take: `studio-site-delivery:deliver-site` hands the build over. For a new project it creates the WordPress.com site and repository, puts the local history in the repository, and moves the site's content there; for a site that exists it opens a pull request into `develop`. It asks before each step that changes something outside the local site.
 
 ## After an interruption
 

@@ -2,7 +2,7 @@
 #
 # pack.sh — read a local WordPress Studio site's content into a pack, for deliver.sh.
 #
-#   pack.sh --site-path <studio site> --out <dir> [--add-post-type <type,type,...>]
+#   pack.sh --site-path <studio site> --out <dir>
 #
 # It reads only. It copies pack.php, lib.php and a job file into a folder of their own inside
 # the site directory (Studio's PHP may see nothing outside it), runs them with
@@ -11,8 +11,8 @@
 # to the database while the content is read.
 #
 # The last line is
-#   PACK_OK pack=<id> page=<n> wp_block=<n> wp_navigation=<n> [<type>=<n>]... media=<n> \
-#           defaults_skipped=<n> status_skipped=<n> unresolved=<n> dir=<dir>
+#   PACK_OK pack=<id> <post-type>=<n>... media=<n> terms=<n> comments=<n> users=<n> \
+#           defaults_skipped=<n> unresolved=<n> dir=<dir>
 # or PACK_FAIL reason=<why>, and the exit code follows it.
 #
 set -euo pipefail
@@ -20,13 +20,13 @@ set -euo pipefail
 usage() {
 	cat <<'EOF'
 Usage:
-  pack.sh --site-path <studio site> --out <dir> [--add-post-type <type,type,...>]
+  pack.sh --site-path <studio site> --out <dir>
 
-Reads the pages, patterns (wp_block) and navigation menus (wp_navigation) of a local Studio
-site, published and draft, with the media they use, the site logo and icon, the front page
-settings and the list of active plugins, into the directory --out. --out must not exist, or
-be empty, and must be outside the site. --add-post-type adds other post types, as in
---add-post-type post.
+Reads a local Studio site as it stands into the directory --out: every post of every post
+type but the Site Editor's and WordPress's own records, in every status but trash, with its
+terms, featured image, meta and comments; the whole media library; every term; every user,
+without a password; the Settings screens' values; and the list of active plugins. --out
+must not exist, or be empty, and must be outside the site.
 
 It writes nothing to the site's database. Then deliver the pack with deliver.sh.
 
@@ -41,24 +41,17 @@ fail() { echo "PACK_FAIL reason=$1${2:+ $2}"; exit 1; }
 
 site_path=""
 out=""
-extra_types=""
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 		--site-path) need_value "$@"; site_path="$2"; shift 2 ;;
 		--out) need_value "$@"; out="$2"; shift 2 ;;
-		--add-post-type) need_value "$@"; extra_types="$2"; shift 2 ;;
 		-h|--help) usage; exit 0 ;;
 		*) echo "Unknown argument: $1" >&2; usage >&2; exit 2 ;;
 	esac
 done
 
 [[ -n "$site_path" && -n "$out" ]] || { usage >&2; exit 2; }
-# The list is written into the job file, and a post type's key holds only these characters.
-if [[ -n "$extra_types" && ! "$extra_types" =~ ^[a-z0-9_-]+(,[a-z0-9_-]+)*$ ]]; then
-	echo "--add-post-type takes post type keys separated by commas: $extra_types" >&2
-	exit 2
-fi
 [[ -d "$site_path" ]] || fail site-path-not-found "$site_path"
 [[ -f "$site_path/wp-load.php" ]] || fail not-a-wordpress-site "$site_path has no wp-load.php"
 command -v studio >/dev/null 2>&1 || fail studio-cli-not-found
@@ -87,8 +80,7 @@ trap cleanup EXIT
 mkdir "$stage"
 cp "$script_dir/lib.php" "$script_dir/pack.php" "$stage/"
 
-types="page,wp_block,wp_navigation${extra_types:+,$extra_types}"
-printf '{"post_types":["%s"]}\n' "$(printf '%s' "$types" | sed 's/,/","/g')" > "$stage/job.json"
+printf '{"format":2}\n' > "$stage/job.json"
 
 output="$(cd "$site_path" && studio wp --skip-plugins --skip-themes eval-file "$stage_name/pack.php" --path="$site_path" 2>&1)" || true
 
@@ -106,9 +98,12 @@ expected_media=0
 for counter in $sentinel; do
 	case "$counter" in
 		media=*) expected_media="${counter#*=}" ;;
-		pack=*|defaults_skipped=*|status_skipped=*|unresolved=*) ;;
+		pack=*|terms=*|comments=*|users=*|defaults_skipped=*|unresolved=*) ;;
 		*=*) expected_posts=$(( expected_posts + ${counter#*=} )) ;;
 	esac
+done
+for file in pack.json settings.json plugins.json terms.json comments.json users.json; do
+	[[ -f "$stage/pack/$file" ]] || { printf '%s\n' "$output"; fail file-missing "$file"; }
 done
 posts_written="$(find "$stage/pack/posts" -maxdepth 1 -type f -name '*.html' | wc -l | tr -d ' ')"
 media_written="$(find "$stage/pack/media" -maxdepth 1 -type f -name '*.json' | wc -l | tr -d ' ')"

@@ -29,7 +29,7 @@ Taking a design to a block theme uses several of these in a row: [From a design 
 | [vip-plugin-updates](#vip-plugin-updates) | Turn a folder of plugin zips into one PR per plugin against a VIP repo that vendors its plugins | Natural language |
 | [fresh-eyes-review](#fresh-eyes-review) | Re-check a change Claude just made for missed bugs and regressions, then fix them | Natural language |
 | [exposed-files](#exposed-files) | Find database dumps, exports, backups and logs anyone can download from a site, rate them, and guide the cleanup | Natural language |
-| [studio-site-delivery](#studio-site-delivery) | Move a local Studio site's pages, patterns, menus and media to a new, empty site once, without `studio push` | Natural language |
+| [studio-site-delivery](#studio-site-delivery) | Hand a local Studio build over to WordPress.com: the site, the repository with the local history, and all the content, or a pull request for a site that exists | Natural language |
 
 ## From a design to a block theme
 
@@ -629,27 +629,27 @@ Find files on Team51 sites that **anyone can download** and that may hold privat
 
 ## studio-site-delivery
 
-Move the content of a local Studio site to a **new, empty** site, once, without `studio push`, which would replace the whole target. It runs after the theme and plugins are on the target by git, and moves what a build made in the database: the pages, synced patterns and navigation menus, the media they use, the site logo and icon, and the front page settings.
+Hand a site built on a local Studio site over to WordPress.com, once, without `studio push`, which would replace the whole target. The local site's `wp-content` is a git repository, usually one made from `a8csp-project-template`.
 
 **What's included:**
 
-- **deliver-site skill** - Natural-language trigger for phrases like "deliver my Studio site's content to the new site", "move the pages and images to the empty staging site" or "do the content migration for this build"
+- **deliver-site skill** - Natural-language trigger for phrases like "hand this Studio build over", "create the site and repository for this build" or "put the build and its content on the new site"
 
 **What it does:**
 
-- Packs the local site without changing it: pages, patterns and menus, published and draft, with the original media files and their alt text
-- Shows a dry run first: every post, file and setting it would create, the plugins the target lacks, and what it skipped
-- Refuses the wrong site (the home address must match), a target with content of its own, a theme without a page template the pages use, and a file type the target does not take
-- Writes only with `--write`, after you say yes to the target it names; changes every attachment id and upload address in the blocks to the target's; reads everything back and prints one `DELIVERY_OK` line
-- Running it again creates only what is missing; it never overwrites or deletes a post it did not make
-- Delivers to another Studio site or to a server over SSH that has a POSIX shell, `tar` and `wp`. The SSH path has not yet been run against a real server
+- Folds Site Editor changes (templates, parts, global styles, fonts) into the theme's files with Create Block Theme, and writes `theme.json` back in the theme's own form
+- For a new project: creates the WordPress.com site and the repository with `team51 wpcom:create-site`, replaces the repository's first commits with the local history (keeping the agent context files the command adds), and checks that the site serves the theme trunk holds
+- Moves everything local to the new site: every post type, the media library, terms, comments, users without passwords, and the Settings screens' values, with ids in the blocks changed to the site's; then compares every page with the local site
+- For a site and repository that exist: pushes the branch and opens a pull request into `develop`, and lists the content for an engineer
+- Shows a dry run and asks before each step that changes something outside the local site; the delivery refuses the wrong site and a site with content of its own, reads everything back, and creates only what is missing when run again
+- Not yet run against WordPress.com: the push, the deploy check and the delivery over SSH were tested on Studio sites and with stand-ins
 
 ```bash
 # Install studio-site-delivery
 /plugin install studio-site-delivery@a8cteam51-claude-code-plugins
 
-# Then, with the theme deployed to the target:
-# > Deliver the content of my Studio site example-site to https://staging.example.com.
+# Then:
+# > Hand my Studio site example-site over.
 ```
 
 ## Contract checks

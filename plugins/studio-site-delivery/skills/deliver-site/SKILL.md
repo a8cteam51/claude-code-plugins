@@ -1,130 +1,204 @@
 ---
 name: deliver-site
-description: Move the content of a local WordPress Studio site to a new, empty site, once, without studio push. Use when the user says "deliver my Studio site's content to the new site", "move the pages and images from Studio to the empty staging site", "copy this local build's content to production before launch", "put the content on the client's new site", "do the content migration for this build", or "studio push would overwrite everything, move just the content". It packs the pages, synced patterns and navigation menus with the media they use, the site logo and icon, and the front page settings, shows a dry run, and writes only when the user says yes. Not for code (the theme goes by git first), not for a site that already has content, and not for keeping two sites in step.
-argument-hint: "<local Studio site> <target>"
+description: Hand a site built on a local WordPress Studio site over to WordPress.com, once, without studio push. Use when the user says "hand this Studio build over", "push this build up to a new site", "create the site and repository for this build", "deliver my Studio site to staging", "put the build and its content on the new site", or "the build is ready, ship it to WordPress.com". It folds Site Editor changes into the theme, and then either creates the WordPress.com site and its repository with the team51 CLI, puts the local history in the repository, and moves everything local (posts, pages, media, terms, comments, users, settings) to the new site; or, for a site and repository that exist, pushes the branch and opens a pull request into develop. Each step that changes something outside the local site asks first. Not for keeping two sites in step, and not for moving content into a site that already has its own.
+argument-hint: "<local Studio site>"
 ---
 
-# Deliver a Studio site's content to a new site
+# Hand a Studio build over to WordPress.com
 
-Two scripts do the work; this skill runs them and reports what they print.
+A site was built on a local Studio site whose `wp-content` is a git repository (usually one made from `a8csp-project-template`). This skill takes it from there to a site on WordPress.com: the code by git, the content by a pack. There are two cases, and the repository says which:
 
-| Script | What it does | Writes? |
+| The local repository | Case | What happens |
 |---|---|---|
-| `bash "${CLAUDE_PLUGIN_ROOT}/scripts/pack.sh" --site-path <site> --out <dir>` | Reads the local site's content into a pack folder. | Only the pack folder. The site is read, never changed. |
-| `bash "${CLAUDE_PLUGIN_ROOT}/scripts/deliver.sh" --pack <dir> --home-url <url> <target>` | Checks the target and prints what it would create. | Nothing. |
-| the same, with `--write` | Creates the posts and media, sets the settings, and reads everything back. | **Yes**, on the target. |
+| Has no remote, or only the template's (`a8cteam51/a8csp-project-template`) | **New** | Create the site and repository, replace the repository's history with the local one, wait for the deploy, move all the content. |
+| Has a remote that is the client's repository | **Existing** | Push the branch and open a pull request into `develop`. The content is listed for an engineer; this skill does not move it. |
 
-Never use `studio push` for this, and never write to the target's database any other way.
+A new site is a production site that serves as staging until the client approves it. The real staging site, a copy of it with `develop` connected, is made after that review, with `team51 wpcom:clone-site <site> --branch develop`. That is not part of this skill.
 
-## What it is for
+Never use `studio push` for any of this, and never write to a site's database any other way than the scripts below.
 
-A local Studio site was built for a client, and the content now has to go to the real site: a new WordPress site whose theme and plugins are already there. This moves that content one time. It moves:
+## The scripts
 
-- The posts of type `page`, `wp_block` (synced patterns) and `wp_navigation` (navigation menus), published and draft. `--add-post-type post` (or any other registered type) adds more types.
-- For each post: title, slug, status, content, excerpt, parent, menu order and page template, and for a published post the moment it was published. A pattern keeps its synced or unsynced setting. A menu keeps its slug.
-- The media those posts use, and the site logo and icon: the original files, with title, caption and alt text, in the same year/month folders.
-- The settings `show_on_front`, `page_on_front`, `page_for_posts`, `site_logo` and `site_icon`.
-- The list of active plugins, as a report only. It installs nothing.
+Each prints one last line that says how it ended. Anything else is a failure: show what it printed and stop.
 
-Every attachment id and upload address in the content is changed to the target's, from the parsed blocks: Image, Cover, Media & Text, Gallery and its images, Video, Audio, File, background images, `wp-image-<id>` classes, pattern and menu references, and links to pages in menus. A sized image's address follows its original file.
+| Script | What it does | Changes |
+|---|---|---|
+| `fold-site-editor.sh --site-path <site>` | Lists the Site Editor changes the database holds. | Nothing. |
+| the same, `--write` | Saves them into the theme's files with Create Block Theme. | The theme's files, and the database. |
+| `pack.sh --site-path <site> --out <dir>` | Reads the whole local site into a pack. | Only the pack folder. |
+| `push-history.sh --repo <dir> --remote <owner/name> --branch <branch>` | Shows what replacing the new repository's trunk would replace. | Nothing. |
+| the same, `--write` | Moves local trunk to the branch and force-pushes it. | **The GitHub repository.** |
+| `check-deploy.py --repo <dir> --theme <slug> --target-ssh <target>` | Compares the theme at trunk with the site's files. | Nothing. |
+| `deliver.sh --pack <dir> --home-url <url> --target-ssh <target>` | Checks the site and prints what it would create. | Nothing. |
+| the same, `--write` | Creates everything and reads it back. | **The site's database and uploads.** |
+| `check-site.py --pack <dir> --source <url> --target <url>` | Compares every page's main content on both sites. | Nothing. |
 
-## What it is not for
+They are in `${CLAUDE_PLUGIN_ROOT}/scripts/`. Run the `.sh` files with `bash` and the `.py` files with `python3`.
 
-- **Code.** The theme and the plugins reach the target by git, or by however the target's host deploys code, **before** this runs. The delivery refuses a target whose theme lacks a page template the pages use.
-- **A site that has content.** It refuses a target that is not empty (below). It never overwrites or deletes a post it did not make.
-- **Doing it again later.** It is not a sync. Content edited on the local site after the delivery does not follow.
-- **Anything else in the database:** blog posts (unless added), comments, users, terms, forms, orders, widgets, featured images, pattern categories, and templates, template parts or global styles saved in the Site Editor. The pack lists the last three when the local site has them: they belong in the theme.
+## 1. Check the starting point
 
-## What "empty" means
+Ask for the local Studio site when the user has not named it (`studio site list`). Then check, and stop on the first that fails:
 
-The target is empty when every post it holds of the pack's types (pages, patterns, menus, and any type added), outside the trash, is one of these:
+- `<site>/wp-content` is a git repository with nothing uncommitted (`git status --porcelain` prints nothing). The build is on its current branch: say which.
+- `gh auth status` succeeds.
+- For a new site, `team51 --version` works. The team51 CLI must be set up and signed in.
+- `git -C <site>/wp-content remote -v` decides the case in the table above. Say which it is and why, and let the user correct it.
 
-- a post this same pack made in an earlier run;
-- a post WordPress made by itself and nobody has edited since (its modified time is its creation time):
-  - the Sample Page: a published page with the slug `sample-page`;
-  - the Privacy Policy draft: the draft page the `wp_page_for_privacy_policy` option names;
-  - Hello World: a published post with the slug `hello-world` (this counts only when `post` is added);
-  - the menu core makes when a site has none: a `wp_navigation` post with the slug `navigation` (or `navigation-2` and so on) whose whole content is one Page List block.
+For an existing site, also ask for the site's address and the branch it deploys from (`develop`, normally).
 
-Any other post of those types, in any status but trash, makes the target not empty, and so does a post made by a different pack. Auto-drafts, revisions and trashed posts are not looked at. The target's own media, its posts of other types, users, terms and settings do not count.
+## 2. Fold Site Editor changes into the theme
 
-## What to ask
+Someone may have changed templates, parts or styles in the Site Editor since the build. Those live in the database, and the code that is delivered is the theme's files.
 
-Ask, one at a time, for what the user has not already said:
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/fold-site-editor.sh" --site-path <site>
+```
 
-1. **The local site.** Its path; `studio site list` shows them.
-2. **The target.** Either another Studio site (its path), or a server reached over SSH (`user@host`, and the WordPress directory there when `wp` needs one).
-3. **The target's home address**, exactly as the target's `wp option get home` prints it. Take it from the user. Do not read it from the target and pass it back: the check is there to catch the wrong site.
-4. Whether any post type besides pages, patterns and menus has to go, when the site has some.
+- `FOLD_NONE`: nothing to fold. Go on.
+- `FOLD_DRY_RUN`: show every `FOLD_ITEM` line. Ask: "Write these Site Editor changes into the theme's files and commit them? Create Block Theme is installed for it and removed again." On a yes, run it with `--write`.
 
-Confirm the theme is deployed to the target before you go on.
+With `--write` it ends `FOLD_OK ... warnings=<n>`, with the files it changed under `FOLD_FILES`. Show the diff (`git -C <site>/wp-content diff`). Deal with each `WARN` before committing:
 
-## Steps
+- `local-address`, `upload-address`: an image or link names this local site. Put the image in the media library and refer to it there, or use a theme asset.
+- `term-ids`: a query names categories or tags by id, which differ on the new site. Fix the query, or let the user decide.
+- `menu-unnamed`: a navigation block names no menu. Give it the menu's `menuSlug`, as the rest of the theme's menus have.
 
-1. **Pack.** Put the pack in the session's scratch folder: outside the site, and never in a repository, since it holds the client's content.
+When the theme was built by html-to-block-theme, run its standards audit, as its `change-built-theme` skill does. Then commit on the build branch: `chore -- fold Site Editor changes into the theme`.
+
+Create Block Theme writes `theme.json` back sorted and with CSS variables; the script restores the theme's own form, so the diff holds only what was changed in the editor.
+
+## 3. Existing site: push the branch, open a pull request
+
+1. Ask: "Push `<branch>` to `<owner/name>`?" On a yes, `git push -u origin <branch>`.
+2. Ask: "Open a pull request from `<branch>` into `develop`?" On a yes, `gh pr create --base develop --head <branch>`, with a body that says what the build is and that the content is not in it.
+3. Pack the site (step 6, the pack command only) and list the content for an engineer: how many of each post type, the pages by path, media, terms, comments and users. Content is moved into an existing site by an engineer, not by this skill.
+4. Report (step 9) and stop.
+
+## 4. New site: create it, and give the repository the local history
+
+1. **The name.** Ask for it. It is the site's name and the repository's: lowercase letters and digits (the CLI drops dashes from a site name). Suggest the slug of the local theme (`themes/<slug>`): the project template names the theme and the features plugin after the repository, and the push replaces the new repository's theme folder with the local one, so with another name the theme keeps its own slug. Say so when the names differ. Check `gh repo view a8cteam51/<name>` fails, so the repository is new.
+
+   When the user made the site and the repository already, ask for both, and go on from step 3.
+2. **Create.** Ask: "Create the WordPress.com site `<name>` and the repository `a8cteam51/<name>`, connected to deploy trunk?" On a yes:
+
+   ```bash
+   team51 wpcom:create-site <name> --repository=<name> -n
+   ```
+
+   It takes several minutes: it makes the repository from the project template, makes the site, waits for it, connects the repository and deploys trunk. Read its output to the end: it ends with the site's address, `https://<name>.wpcomstaging.com`. A failure part way is the CLI's to report; show it and stop.
+3. **Dry run of the push.**
+
+   ```bash
+   bash "${CLAUDE_PLUGIN_ROOT}/scripts/push-history.sh" --repo <site>/wp-content --remote a8cteam51/<name> --branch <build branch>
+   ```
+
+   It refuses a repository with a branch besides trunk, an open pull request, or more than 10 commits: then it is not the one just made, so stop. Dependabot's branches and pull requests are the exception, since it opens them minutes after the repository is made: they are listed as `DEPENDABOT_BRANCH` and `DEPENDABOT_PR`, and are made against the history the push replaces. Name them in the report; do not close them unasked. It lists each `REPLACE` commit and each `REMOTE_ONLY` file, and `CARRY_REPLACES` for a carried file the build also has. The create command adds the agent context files (`.agents/`, `AGENTS.md`, `CLAUDE.md`); keep them with `--carry .agents --carry AGENTS.md --carry CLAUDE.md` when they are listed. Show any other `REMOTE_ONLY` file and ask whether to carry it too.
+4. **Push.** Ask: "Replace the `<n>` commits on `a8cteam51/<name>`'s trunk with the local history (`<m>` commits)? This force-pushes trunk." On a yes, the same command with the `--carry` options and `--write`. It must end `PUSH_OK`. The push starts a deploy of trunk to the site.
+
+## 5. New site: SSH, the deploy and the theme
+
+The rest goes over SSH as the user's own WordPress.com account. Never type a password and never rotate one: if SSH asks for a password, the key is not attached.
+
+1. Ask the user to open the site's hosting settings in WordPress.com, where SFTP and SSH are turned on, to turn on SSH, attach their SSH key, and give you the SSH user and host shown there (`<user>@ssh.wp.com`). That changes the site's settings, so they do it. WordPress.com takes this from its own dashboard but refuses the team51 CLI unless concierge owns the site, so the dashboard is the way. A site create-site makes belongs to the team's account: the user's own WordPress.com account has to be a member of the site first, or the site's hosting settings are not theirs to open.
+2. Check: `ssh -o BatchMode=yes <user>@ssh.wp.com wp option get home` prints the site's address.
+3. Wait for the deploy:
+
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check-deploy.py" --repo <site>/wp-content --ref trunk --theme <theme slug> --target-ssh <user>@ssh.wp.com --wait 15
+   ```
+
+   `DEPLOY_CHECK_OK` means every theme file the deploy sends is on the site as trunk has it. `DEPLOY_CHECK_DIFF` after the wait lists what is missing or different: check the deployment in WordPress.com before going on.
+4. **The theme.** If `ssh <target> wp option get stylesheet` is not the theme's slug, ask, then `ssh <target> wp theme activate <slug>`.
+5. **Plugins.** The local site's active plugins are in the pack (step 6) and in the dry run's `PLUGIN` lines. Ask before installing each one the site lacks: `ssh <target> wp plugin install <slug> --activate`. Safety Net belongs on development copies only. A `jetpack-module-off` line names a Jetpack module the content needs; ask before turning it on.
+
+## 6. New site: move the content
+
+Everything local moves, since the site may have been changed after the build:
+
+- every post of every post type (pages, posts, synced patterns, menus, and any other type), in every status but trash, with its author, dates, terms, featured image, meta, comment and ping settings, password and template;
+- the whole media library, with titles, captions, descriptions and alt text;
+- every category, tag and term of other taxonomies, with parents and term meta;
+- the comments, with their threads, but spam and trash;
+- the users, without passwords, with their roles and profile fields. Studio's own `admin` is not made: its posts and comments become the site's administrator's;
+- the values of the Settings screens (General, Reading, Discussion, Permalinks), the front page and posts page, sticky posts, the default category, the site logo and icon.
+
+It does not move Site Editor templates, parts and styles (step 2 put them in the theme), classic menus, widgets, plugin settings or a plugin's own tables.
+
+1. **Pack**, into the session's scratch folder: outside the site and never in a repository, since it holds the client's content.
 
    ```bash
    bash "${CLAUDE_PLUGIN_ROOT}/scripts/pack.sh" --site-path <site> --out <scratch>/pack
    ```
 
-   The last line is `PACK_OK pack=<id> page=<n> ... media=<n> defaults_skipped=<n> status_skipped=<n> unresolved=<n>`. Read the lines above it: `SKIPPED` (WordPress defaults, and posts that are private, pending or scheduled), `NOT_PACKED` (Site Editor templates, parts and styles in the database) and `UNRESOLVED` (an id or address the pack cannot deliver, such as an image not in the media library, or a link to another local site).
-
-2. **Dry run.** The same command as the delivery, without `--write`:
+   It ends `PACK_OK pack=<id> <type>=<n>... media=<n> terms=<n> comments=<n> users=<n> ...`. Read the `SKIPPED`, `NOT_PACKED` and `UNRESOLVED` lines above it. A `NOT_PACKED wp_template` or `wp_global_styles` line means step 2 was not finished.
+2. **Dry run.** The home address is the one the user gave or create-site printed; never read it from the site to pass it back. Ask which login on the site should own the local administrator's posts, when there is more than one administrator.
 
    ```bash
-   bash "${CLAUDE_PLUGIN_ROOT}/scripts/deliver.sh" --pack <scratch>/pack --home-url <url> --target-studio <target site>
-   bash "${CLAUDE_PLUGIN_ROOT}/scripts/deliver.sh" --pack <scratch>/pack --home-url <url> --target-ssh <user@host> [--remote-wp-path <dir>]
+   bash "${CLAUDE_PLUGIN_ROOT}/scripts/deliver.sh" --pack <scratch>/pack --home-url https://<name>.wpcomstaging.com --target-ssh <user>@ssh.wp.com --target-admin <login> --trash-defaults
    ```
 
-   It changes nothing on the target. It ends `DELIVERY_DRY_RUN pack=<id> posts_create=<n> ... media_import=<n> settings_change=<n> plugins_missing=<n> warnings=<n>`, or `DELIVERY_FAIL reason=<why>`. When it fails, it still prints the whole plan and every problem it found, so fix them all before the next run.
+   It ends `DELIVERY_DRY_RUN ...` or `DELIVERY_FAIL reason=<why>`, having printed the whole plan and every problem either way.
+3. **Show the dry run**: every `PLAN` line (users, terms, posts, media, comments, settings, the sample post and page `--trash-defaults` moves to the trash), every `WARN`, `PLUGIN` and `IGNORED` line. Point out the settings that change the site's identity, such as `blogname`, and the users it creates with their emails. Leave out `--trash-defaults` if the user wants WordPress's sample post and page kept. On WordPress.com they include the site's starter About page, which holds the slug a build's About page needs.
+4. **Ask**: "Deliver this to `https://<name>.wpcomstaging.com`? It creates `<n>` posts, `<m>` files, `<u>` users and `<c>` comments there." Only on a clear yes, the same command with `--write`. It must end `DELIVERY_OK`, after reading everything back.
+5. **Delete the pack** when the user is done with it.
 
-3. **Show the dry run.** Show the user every `PLAN` line (each post, file and setting it would create or change), the `PLUGIN` lines, the `WARN` lines and the `IGNORED` defaults. Do not shorten the plan to its counts.
+## 7. New site: check the pages
 
-4. **Ask before writing.** Name the target: "Deliver this to `<home address>` (`<target>`)? It creates `<n>` posts and `<m>` files there." Run with `--write` only on a clear yes to that question. Ask again if anything about the target changes.
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check-site.py" --pack <scratch>/pack --source http://localhost:<port> --target https://<name>.wpcomstaging.com
+```
 
-5. **Deliver.** The dry run's command with `--write` added. It must end `DELIVERY_OK`:
+Every published post and page, and the front page, is requested on both sites as a visitor, and the text, images and site links of each page's `<main>` are compared. `SITE_CHECK_OK` means they match. For `SITE_CHECK_DIFF`, read each `PAGE differ` line: a missing plugin or Jetpack module, or the site's own additions (a like or share button), are the usual causes. `SITE_CHECK_FAIL reason=gated` means the site shows visitors a log-in or coming-soon page: the delivery's read-back already checked the database; the pages can be checked once it is public.
 
-   ```text
-   DELIVERY_OK pack=<id> posts_created=<n> posts_finished=<n> posts_relinked=<n> posts_kept=<n> media_imported=<n> media_kept=<n> settings_changed=<n> refs_checked=<n> plugins_missing=<n> warnings=<n>
-   ```
+### Loading times
 
-   It reads back every post, file, reference and setting before it prints that line. A `DELIVERY_FAIL` or any other end is a failure: report it as one, with the `FAILED` lines.
+With Kosh installed, run its performance test on the site once the pages match:
 
-6. **Delete the pack** when the user is done with it.
+```
+/kosh:performance https://<name>.wpcomstaging.com staging
+```
 
-## What to report
+This is the first place its timings mean anything: a Studio site sends its pages uncompressed and has no page cache, so nothing measured there says how the site loads. The test only reads pages.
 
-- **What it created:** the posts by type and path, how many files, and the settings, from the plan the user approved and the `DELIVERY_OK` counts.
-- **Plugins the target lacks:** each `PLUGIN missing <slug> ... on_target=not-installed|installed-inactive` line. Content that needs a plugin's blocks shows as unsupported until that plugin is active.
-- **What it skipped:** the pack's `SKIPPED`, `NOT_PACKED` and `UNRESOLVED` lines, the `IGNORED` defaults on the target, and each `WARN`. The warnings to pass on:
-  - `theme-differs`: the target runs another theme than the local site.
-  - `block-not-registered`: the content uses a block the target has no code for.
-  - `reserialized`: WordPress wrote a post's block markup back in its own encoding; it says when that loses an empty `{}` object.
-  - `edited-on-target`: someone changed a delivered post on the target; it is left as it is.
-  - `ref-removed`, `size-missing`, `source-address-left`, `file-changed-on-upload`: an id taken out, an image size the target does not make, a local address left in the content, an SVG the target cleaned as it took it.
+- **Report the findings, and change nothing because of them.** Name what each one belongs to: the theme (an image, a font, a script), a plugin, or the host. The user decides what is fixed, and a fix to the theme goes through the repository.
+- **A site visitors cannot open yet** (`gated` above) stops the test. Say that it has not run, and give the command for when the site is public.
+- **Without Kosh,** say that loading times were not measured.
 
-## What stops it
+Its `functional-design` and `a11y` tests can run against the site too. They are not required.
+
+## 8. Running it again
+
+- The fold, with nothing left in the database, prints `FOLD_NONE`.
+- `push-history.sh` refuses once the repository has moved on.
+- The same pack delivered again creates only what is missing, and rewrites the posts that point at something it made again. A pack made later, of the same local site, is refused as someone else's content: the site is not empty any more.
+
+## 9. Report
+
+- **Code:** the case; for a new site, the site's address, the repository, the commits pushed and what was carried, and the deploy check; for an existing site, the branch and the pull request.
+- **Site Editor:** what was folded, and the commit.
+- **Content:** the `DELIVERY_OK` counts, the users created (they set a password with a password reset), the settings changed, the defaults trashed.
+- **Loading times:** what Kosh's performance test found on the delivered site and where its report is, or why it has not run.
+- **What the site lacks:** each `PLUGIN` line not dealt with.
+- **What was skipped or warned:** the pack's `SKIPPED` and `UNRESOLVED` lines, and each `WARN` and `PAGE differ` line.
+- **Next:** the staging site with `develop`, after the client's review.
+
+## What stops the delivery
 
 Each refusal ends `DELIVERY_FAIL reason=<why>` and changes nothing:
 
 | Reason | What to do |
 |---|---|
-| `home-url-mismatch` | The address does not match the target's home. Check the target with the user; never change the address to make it pass. |
-| `target-not-empty` | The `BLOCKING` lines name the posts. They are the target's: ask the user what to do with them. Do not delete them yourself. |
-| `template-missing` | The `MISSING_TEMPLATE` lines name the templates. Deploy the theme. |
-| `slug-taken` | The `CONFLICT` lines name a post of the target's own that holds a slug a published page needs, usually the default Privacy Policy draft. The user trashes or renames it. |
-| `media-type-not-allowed` | The target does not take a file type, usually SVG. Activate the plugin that allows it, such as Safe SVG, on the target. |
-| `unknown-post-type` | A post type of the pack is not registered on the target. Deploy the code that registers it. |
-| `no-administrator` | The target has no administrator user to make the posts as. |
-| `pack-damaged`, `pack-format` | The pack was changed or is incomplete. Pack again. |
-| `read-back` | Written, but something did not read back as delivered. The `FAILED` lines say what. Report it; do not patch the target by hand. |
+| `home-url-mismatch` | The address does not match the site's home. Check the site with the user; never change the address to make it pass. |
+| `target-not-empty` | The `BLOCKING` lines name posts that are not WordPress's own and not this pack's. Ask the user; never delete them yourself. |
+| `template-missing` | The `MISSING_TEMPLATE` lines name templates the deployed theme lacks. Check the deploy. |
+| `slug-taken` | A `CONFLICT` line names a post of the site's own that holds a slug a page needs. The user trashes or renames it. |
+| `user-login-taken` | A `CONFLICT` line names a user of the site's that holds a login with another email. The user renames one of them. |
+| `media-type-not-allowed` | The site does not take a file type, usually SVG: activate the plugin that allows it, such as Safe SVG. |
+| `unknown-post-type` | A post type or taxonomy of the pack is not registered on the site: deploy or activate the code that registers it. |
+| `no-administrator` | `--target-admin` names no administrator of the site. |
+| `pack-damaged`, `pack-format` | Pack again. |
+| `read-back` | Written, but something did not read back as delivered. The `FAILED` lines say what. Report it; do not patch the site by hand. |
 
-`pack.sh` refuses an `--out` folder that is not empty or that is inside the site, a post whose parent was not packed, and a post type it cannot move (attachments, revisions, menu items, templates).
+## What is not tested
 
-## Running it again
-
-The same pack, delivered again to the same target, creates only what is missing. Posts and files it made are kept. A delivered post or file that was deleted on the target is made again, and the delivered posts that name it or sit under it are written again to point at the new one, unless someone has edited them on the target. A run that stopped part way leaves drafts holding a placeholder; the next run finishes them. A different pack, even of the same local site, counts as someone else's content and is refused.
-
-## The SSH target
-
-The pack and the scripts go over the SSH connection as a tar stream into a new folder under the server's temporary directory, and run with the server's `wp eval-file`; the folder is removed afterwards. The server needs a POSIX login shell, `mkdir`, `rm`, `tar` and `wp`, and nothing else: no rsync, no scp. **This path has not been run against a real server.** It was tested only with local stand-ins for `ssh` and `wp`. Run the dry run first and read its output closely the first time it is used with a host.
+The scripts were run on throwaway Studio sites. These were not run against WordPress.com: `push-history.sh --write`, `check-deploy.py`, and `deliver.sh --target-ssh` (only with local stand-ins for `ssh` and `wp`). Run each dry run first and read its output closely the first time.
