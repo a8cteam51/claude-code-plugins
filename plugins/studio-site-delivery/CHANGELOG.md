@@ -11,6 +11,7 @@
 
 ### Added
 
+- Kosh's performance test on a new site, after its pages are checked, when Kosh is installed (#84). It reports and changes nothing. The local site cannot give these numbers. This step has not been run yet.
 - `--trash-defaults` on `deliver.sh`: moves the target's published sample post and page, with their comments, to the trash.
 - WordPress.com's starter posts count as defaults, as WordPress's sample post and page do: a new WordPress.com site starts with an About page of its own, which held the slug of the build's About page. Unedited and marked by WordPress.com's Headstart importer, they are ignored, and `--trash-defaults` trashes them; a default it trashes no longer holds its slug against the pack.
 - `scripts/fold-site-editor.sh` and `.php`: save the Site Editor's templates, parts, global styles and fonts into the active theme's files with Create Block Theme's save route, installing and removing the plugin when it was not there. `theme.json` is written back in the theme's own form: Create Block Theme sorts every key and writes each `var:preset|` reference as a CSS variable.

@@ -150,7 +150,21 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check-site.py" --pack <scratch>/pack --so
 
 Every published post and page, and the front page, is requested on both sites as a visitor, and the text, images and site links of each page's `<main>` are compared. `SITE_CHECK_OK` means they match. For `SITE_CHECK_DIFF`, read each `PAGE differ` line: a missing plugin or Jetpack module, or the site's own additions (a like or share button), are the usual causes. `SITE_CHECK_FAIL reason=gated` means the site shows visitors a log-in or coming-soon page: the delivery's read-back already checked the database; the pages can be checked once it is public.
 
-With Kosh installed, its `functional-design` and `a11y` tests can run against the site now. They are not required.
+### Loading times
+
+With Kosh installed, run its performance test on the site once the pages match:
+
+```
+/kosh:performance https://<name>.wpcomstaging.com staging
+```
+
+This is the first place its timings mean anything: a Studio site sends its pages uncompressed and has no page cache, so nothing measured there says how the site loads. The test only reads pages.
+
+- **Report the findings, and change nothing because of them.** Name what each one belongs to: the theme (an image, a font, a script), a plugin, or the host. The user decides what is fixed, and a fix to the theme goes through the repository.
+- **A site visitors cannot open yet** (`gated` above) stops the test. Say that it has not run, and give the command for when the site is public.
+- **Without Kosh,** say that loading times were not measured.
+
+Its `functional-design` and `a11y` tests can run against the site too. They are not required.
 
 ## 8. Running it again
 
@@ -163,6 +177,7 @@ With Kosh installed, its `functional-design` and `a11y` tests can run against th
 - **Code:** the case; for a new site, the site's address, the repository, the commits pushed and what was carried, and the deploy check; for an existing site, the branch and the pull request.
 - **Site Editor:** what was folded, and the commit.
 - **Content:** the `DELIVERY_OK` counts, the users created (they set a password with a password reset), the settings changed, the defaults trashed.
+- **Loading times:** what Kosh's performance test found on the delivered site and where its report is, or why it has not run.
 - **What the site lacks:** each `PLUGIN` line not dealt with.
 - **What was skipped or warned:** the pack's `SKIPPED` and `UNRESOLVED` lines, and each `WARN` and `PAGE differ` line.
 - **Next:** the staging site with `develop`, after the client's review.
