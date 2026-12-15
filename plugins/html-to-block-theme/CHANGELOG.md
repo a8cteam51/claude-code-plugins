@@ -1,9 +1,36 @@
 # Changelog
 
-## [0.28.1] - 2026-12-15
+## [0.30.1] - 2026-12-15
 
 ### Changed
 - **`design-to-block-theme` names the handover that follows it as it now is.** Its report described `studio-site-delivery:deliver-site` as moving pages, patterns, menus and media to a new, empty site that already had the theme. From studio-site-delivery 0.2.0 it makes the WordPress.com site and repository for a new project, puts the local history in the repository and moves all the content, or opens a pull request into `develop` for a site that exists.
+
+## [0.30.0] - 2026-12-15
+
+### Added
+- **`browser`, a setting for an app that runs a build with a browser of its own.** It holds the name of a skill that maps the guides' browser tools to the app's and says which steps for Claude in Chrome do not apply (`SKILL.md` § The browser; README § Settings). Left empty, which is what it is in a terminal, the browser is Claude in Chrome as before. The app passes it for its own sessions, and it is not recorded in `run.json`, so a run can be resumed with another browser.
+- **The builder has the setting in its own instructions** (`agents/section-builder.md` § Refine), since it does most of the browser work and a brief could leave it out.
+
+### Changed
+- The check that the browser's tools are there, the trial of wp-admin, the look at each view after Kosh's fixes, and the two steps of `custom-blocks-guide.md` that open a new block name the run's browser and not Chrome.
+
+### Checked
+- `${user_config.<key>}` is filled in a subagent's instructions as it is in a skill's, set with `--settings` and empty by default, on Claude Code 2.1.347 with a plugin loaded by `--plugin-dir`.
+- In Neptune, with this version loaded by `--plugin-dir`: the session and one `section-builder` each loaded the app's skill unprompted and used its browser for the comparison harness. No whole build has run that way.
+
+## [0.29.0] - 2026-12-15
+
+The Figma chain for another agency, from our template (#85). An agency generates its site repositories from `a8cteam51/a8csp-project-template`, which is public, in its own organisation: template mode, the design's `design/` folder and the one-request skills then work as they do for us, with nothing to generalise in them. What was ours alone was making the repository.
+
+### Added
+- **`github_org`, a third setting** (default `a8cteam51`): the organisation `fig-to-block-theme` makes a new project repository in.
+- **`fig-to-block-theme` makes the repository with `gh`** outside `a8cteam51`, or without our `team51` command: from the template, with the `human-title` and `php-globals-short-prefix` custom properties the template's fill-in reads, then a `fill_scaffold` dispatch, and it waits for the run. It asks the title and the PHP prefix with the defaults the name gives, and stops while the user is there when the organisation has not defined the two properties. A resumed run finishes a fill-in that never ran, and follows one still running rather than start a second. No run after five minutes stops it: Actions is off or restricted in the organisation.
+- **README § Another agency:** start from our template, the two properties an organisation owner defines once, that a personal account cannot, and the Actions the fill-in needs. The root README's design-to-theme steps point to it.
+
+### Checked
+- Read only, in `a8cteam51`: the two properties are strings in the organisation's schema, and `GET orgs/<org>/properties/schema/<name>` answers by name. A repository generated on 2026-12-14 holds both values, and its fill-in ran on a `repository_dispatch` and took three minutes. Its publish job pushed with the run's own `github.token` (`contents: write`), the commit that deletes the workflow files included: no secret or app.
+- The template and `a8csp-configs` are public, and the template's CI calls only `a8csp-configs`' reusable workflows on GitHub-hosted runners, with no secrets.
+- The `gh` route has not been run: it makes a real repository. Nor has the chain been run in another organisation.
 
 ## [0.28.0] - 2026-12-14
 
