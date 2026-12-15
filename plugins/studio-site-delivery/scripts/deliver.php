@@ -1385,6 +1385,7 @@ function read_back( array $posts, array $media, array $map_post, array $map_medi
 	$uploads = wp_get_upload_dir();
 	$ours    = array_flip( $map_media );
 	$files   = array();
+	$sizes   = array();
 	foreach ( $media as $sid => $item ) {
 		$id                 = $map_media[ $sid ];
 		$attached           = (string) get_post_meta( $id, '_wp_attached_file', true );
@@ -1394,6 +1395,7 @@ function read_back( array $posts, array $media, array $map_post, array $map_medi
 		$meta               = wp_get_attachment_metadata( $id );
 		foreach ( ( is_array( $meta ) && ! empty( $meta['sizes'] ) ) ? $meta['sizes'] : array() as $size ) {
 			$files[ $folder . $size['file'] ] = $id;
+			$sizes[ $folder . $size['file'] ] = true;
 		}
 		if ( ! empty( $meta['original_image'] ) ) {
 			$files[ $folder . $meta['original_image'] ] = $id;
@@ -1602,7 +1604,12 @@ function read_back( array $posts, array $media, array $map_post, array $map_medi
 			if ( ! isset( $files[ $relative ] ) && ! isset( $files[ rawurldecode( $relative ) ] ) ) {
 				$failures[] = $where . ': ' . $url . ' is not a file of an attachment the pack delivered';
 			} elseif ( ! file_exists( trailingslashit( $uploads['basedir'] ) . rawurldecode( $relative ) ) ) {
-				$failures[] = $where . ': ' . $url . ' has no file';
+				// WordPress.com's Atomic hosting makes an image's sizes when they are requested and
+				// keeps no file of them: a size its metadata lists is there for visitors all the same.
+				$made_on_request = defined( 'IS_ATOMIC' ) && IS_ATOMIC && ( isset( $sizes[ $relative ] ) || isset( $sizes[ rawurldecode( $relative ) ] ) );
+				if ( ! $made_on_request ) {
+					$failures[] = $where . ': ' . $url . ' has no file';
+				}
 			}
 		}
 		foreach ( $source_bases as $base ) {

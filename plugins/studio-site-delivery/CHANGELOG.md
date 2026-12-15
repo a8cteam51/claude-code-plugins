@@ -34,10 +34,11 @@ On throwaway Studio sites (WordPress 7.2, PHP 8.5), with a block-theme build sit
 - `deliver.sh`'s dry run over SSH against a site made by `team51 wpcom:create-site`, with the user's own key: it planned 28 posts, 20 files, 8 terms, 1 user, 5 comments and 12 settings, and the trashing of the site's starter About page and Hello World! post.
 - `push-history.sh`'s dry run against a repository and site made by `team51 wpcom:create-site`: six commits to replace, the agent context files carried, and Dependabot's two branches and two pull requests, opened minutes after the repository was made, listed instead of refused.
 - `push-history.sh --write` on that repository: trunk replaced by the build, 21 commits with the agent context files carried. The site deployed it within ten minutes, every static file of the theme and features plugin matched trunk over HTTPS, and the repository's Quality and Tests workflows passed on it. The theme was then activated over SSH.
+- `deliver.sh --target-ssh --write` to that site: everything was written, and the read-back failed on three resized image addresses in the pages, which WordPress.com's Atomic hosting makes on request and keeps no file of. Each served at its size. The read-back now accepts, on Atomic only, a size the attachment's metadata lists; run again, the delivery created nothing and ended `DELIVERY_OK` with 60 references checked.
 
 ### Not verified
 
-- Against WordPress.com: `team51 wpcom:create-site` run from the skill, `check-deploy.py` over SSH, `deliver.sh --target-ssh --write`, plugin installs over SSH, and `check-site.py` on a WordPress.com site.
+- Against WordPress.com: `team51 wpcom:create-site` run from the skill, `check-deploy.py` over SSH, plugin installs over SSH, and `check-site.py` on a public WordPress.com site (the delivered site showed visitors its coming-soon page, which the check reported as gated).
 - SSH access as the user's own account on a site concierge owns: whether the dashboard lets a site administrator attach a key there. A site create-site made was not open to the user's own WordPress.com account at all.
 - Query loop exclusions and parents, Latest Posts, post meta with serialized values, scheduled posts, password-protected posts, term meta, comment meta and plugin post types; the build site had none of them.
 - Fonts activated in the Site Editor through the fold.
