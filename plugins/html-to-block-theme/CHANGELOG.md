@@ -1,9 +1,28 @@
 # Changelog
 
-## [0.30.1] - 2026-12-15
+## [0.31.1] - 2026-12-15
 
 ### Changed
 - **`design-to-block-theme` names the handover that follows it as it now is.** Its report described `studio-site-delivery:deliver-site` as moving pages, patterns, menus and media to a new, empty site that already had the theme. From studio-site-delivery 0.2.0 it makes the WordPress.com site and repository for a new project, puts the local history in the repository and moves all the content, or opens a pull request into `develop` for a site that exists.
+
+## [0.31.0] - 2026-12-15
+
+What a page sends is checked on every view before Kosh's tests (#84). A whole performance audit is not: most of what it measures belongs to the host, and a local site gives wrong answers.
+
+### Added
+- **`h2bt.weight()` in the comparison harness** (`viewport.html`): what a page sends on a first load, by type and with text as gzip would send it, its largest files and fonts, its failed requests, and the images sent larger than they are drawn, with what the right size would save. It gives no loading time.
+- **The size a block names** (`mapping-guide.md` § Images). WordPress tells a browser that an image is as wide as the file its block names, so `full` in a narrow column loads the original. Each block names the smallest size that is wide enough. It is an attribute: no CSS and no filter.
+- **What a page sends** (`visual-refinement.md`): how to read the answer, and what to fix.
+
+### Changed
+- **Phase 4, step 1 runs it on every view** at desktop and phone width, and fixes oversized images, failed requests and fonts the design does not load. The report has a line for it. `standards.md` and `change-built-theme` hold the image rule.
+- **Phase 5 says where Kosh's performance test belongs:** on the site's host, after it is delivered.
+
+### Checked
+- On the homepages of two finished builds, WordPress 7.2, in headless Chrome and with nothing written to either: on one, three images at full size in half-width and column slots, which the right sizes make 884 KB lighter on a page of 1,464 KB. On the other, nothing. It has not been called through Claude in Chrome.
+- On a throwaway site: naming the sizes took a page from 1,594 KB to 764 KB at 1440px, and Studio's validator accepted the markup. The files `weight()` says a browser takes are the ones Chrome took at pixel densities of 1 and 2.
+- Why loading times are left out: a layout shift of 0.44 on a throttled connection fell to 0.004 when the same page was sent through gzip, which Studio does not do.
+- No whole build has run with it.
 
 ## [0.30.0] - 2026-12-15
 
