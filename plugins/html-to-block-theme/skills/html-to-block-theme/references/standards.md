@@ -75,7 +75,7 @@ assets/              # fonts/, and only the images a template, part or styleshee
 
 Page content and design images are not in this tree: they live in the site's database and media library, and reach another environment by a content migration.
 
-A theme never contains a block (`block.json`). Blocks come from the A8C Special Projects blocks monorepo, installed as plugins, per `custom-blocks-guide.md`; the standards audit fails a theme that ships one (`theme_blocks`).
+A theme never contains a block (`block.json`). Blocks come from the blocks monorepo (`settings.blocks_repo`, by default the A8C Special Projects one), installed as plugins, or with no blocks repository from a plugin of the site's own, per `custom-blocks-guide.md`; the standards audit fails a theme that ships one (`theme_blocks`).
 
 `style.css` must carry the theme header: Theme Name, Version, Text Domain, `Requires at least`, `Tested up to` and `Requires PHP`, with whatever else the project wants. `Tested up to` is the WordPress version the build ran on, as major.minor. The audit lists a field that is missing (`header_review`). `templates/index.html` must exist for the theme to be valid.
 

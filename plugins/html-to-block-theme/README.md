@@ -14,8 +14,8 @@ The source can also be an existing live site: the skill mirrors its pages into a
 - **`theme.json` is the source of truth.** Design tokens (colours, typography, spacing, layout widths) are unified across the whole design set into `theme.json`. A value written in pixels is a whole number of pixels, breakpoints included.
 - **Minimal custom CSS.** Styling is expressed first through block supports, then through block style variations registered in `functions.php` with `register_block_style()`. Any block CSS is split into one file per block type under `assets/css/blocks/` and loaded on demand with `wp_enqueue_block_style()` — never a monolithic stylesheet. Hand-written CSS is a last resort and every rule is reported.
 - **Custom blocks kept to a minimum, from the blocks monorepo.** Behaviour beyond core supports tries core features first: patterns, Block Bindings, the Interactivity API on existing blocks, variations and filters.
-  - **Reuse:** failing those, the skill reuses a block from the [A8C Special Projects blocks monorepo](https://github.com/a8cteam51/special-projects-blocks-monorepo). It installs the block's release ZIP and styles it from the theme.
-  - **New block:** only when nothing fits does it build a new, project-agnostic `a8csp/` block in a local monorepo clone, then check it in the newest Twenty-* theme and draft its New block proposal. Pushing, the pull request and the proposal wait for your approval.
+  - **Reuse:** failing those, the skill reuses a block from the blocks monorepo, by default the [A8C Special Projects blocks monorepo](https://github.com/a8cteam51/special-projects-blocks-monorepo) ([Settings](#settings)). It installs the block's release ZIP and styles it from the theme.
+  - **New block:** only when nothing fits does it build a new, project-agnostic `a8csp/` block in a local monorepo clone, then check it in the newest Twenty-* theme and draft its New block proposal. Pushing, the pull request and the proposal wait for your approval. With no blocks repository set, a new block goes in a plugin of the site's own instead.
   - **Never in a theme:** it never creates a block in a theme.
 - **Content stays editable.** Parts and templates are plain block markup, page content is written to the pages, and design images go to the media library. Every template lays post content out at content width, so a block can be aligned wide or full in the editor and a page's full-bleed sections are `alignfull` blocks. Nothing a visitor reads is held in a PHP pattern unless the project needs translatable template text. The consequence: page content and media are not in the theme, and reach another environment by a content migration.
 - **Markup a person can read.** Every group block carries a name (`metadata.name`: "Hero", "Feature card"), so the tree can be followed in the markup and in the editor's List View. The standards audit fails on a group without one. A setting the editor has a control for is the block's attribute, never a helper class, and each view is opened in the editor before it is handed back.
@@ -30,6 +30,22 @@ The source can also be an existing live site: the skill mirrors its pages into a
 ```
 
 On Claude Code 2.1.275 or later, one step: `/plugin install html-to-block-theme --marketplace a8cteam51/claude-code-plugins`.
+
+## Settings
+
+Two settings let an agency other than ours use its own defaults. Each person sets their own, and a project's `.claude/settings.json` cannot set them for a team. Give them at install with `claude plugin install html-to-block-theme@a8cteam51-claude-code-plugins --config blocks_repo=<owner/name>` (repeat `--config` for each), or change them later with `/plugin configure`. Left unset, each keeps its default, which is how the plugin behaved before it had settings.
+
+| Setting | Default | What it decides |
+|---|---|---|
+| `blocks_repo` | `a8cteam51/special-projects-blocks-monorepo` | Where a build reuses blocks from and builds new ones. `none`: no shared repository, and each new block is a plugin of the site's own, scaffolded with `@wordpress/create-block`. |
+| `forms_plugin` | `jetpack` | The plugin a form uses when the design's documents name none. Only Jetpack has a guide: a form for any other plugin is built as a placeholder that says which form is to come, and the report lists it. |
+
+Another organisation's blocks repository works when it is laid out like ours: one plugin per top-level directory (`<dir>/<dir>.php`) with its blocks under `<dir>/src/**/block.json`, releases tagged `<dir>@<version>` with a `<dir>.zip` asset, and, to build a new block in a clone, a plugin at its root that loads the plugins built there. A new block is then made by that repository's own rules.
+
+What is ours and is not a setting:
+- **Template mode** is for repositories generated from `a8cteam51/a8csp-project-template` only. A repository made from another template is built as a standalone theme.
+- **The two one-request skills** below need such a repository, and so do `fig-to-html` and `sp-site-design-harness` when they place a design in one. Making the repository uses our `team51` command.
+- **The standards** in `references/standards.md` are this team's, as are the guides' conventions.
 
 Where this sits among the other plugins, from a design to a built theme: [From a design to a block theme](../../README.md#from-a-design-to-a-block-theme). `scripts/design-pipeline-check.sh`, at the top of this repository, checks everything below at once.
 
@@ -102,7 +118,7 @@ The skill then:
 
 ## Template mode
 
-`scripts/detect-project-template.sh` recognises a project-template clone by its `mu-plugins/mu-loader.php` and its `a8csp/configs` dependency. It then reads the identifiers the template makes permanent: the theme slug and text domain, the PHP prefix from `.phpcs.xml`, the features mu-plugin, and the PHP, WordPress and Node floors.
+`scripts/detect-project-template.sh` recognises a project-template clone by its `mu-plugins/mu-loader.php` and its `a8csp/configs` dependency. Template mode is written for that one template: a repository made from another is built as a standalone theme. It then reads the identifiers the template makes permanent: the theme slug and text domain, the PHP prefix from `.phpcs.xml`, the features mu-plugin, and the PHP, WordPress and Node floors.
 
 The build then follows `references/project-template-guide.md`.
 

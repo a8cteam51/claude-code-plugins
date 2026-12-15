@@ -3,12 +3,12 @@
 Custom behaviour is rung 3 of the escalation ladder: behaviour or markup that core blocks and their supports cannot produce. Keep new blocks to a minimum. Every block is maintenance someone carries forever, so work through these steps in order and stop at the first one that works:
 
 1. **Core, with no new block.** Patterns, Block Bindings, the Interactivity API on existing blocks, block variations, and filters that extend core blocks.
-2. **Reuse a block from the [A8C Special Projects blocks monorepo](https://github.com/a8cteam51/special-projects-blocks-monorepo).** Install its release, style it from the theme, and adapt its behaviour from the project.
-3. **Build a new block in the monorepo.** It is project-agnostic, uses the `a8csp` namespace, and ships wireframe styling; the project styles it.
+2. **Reuse a block from the blocks monorepo:** the repository in `settings.blocks_repo` in `run.json`, by default the [A8C Special Projects blocks monorepo](https://github.com/a8cteam51/special-projects-blocks-monorepo). Install its release, style it from the theme, and adapt its behaviour from the project.
+3. **Build a new block in the monorepo.** It is project-agnostic, uses the `a8csp` namespace, and ships wireframe styling; the project styles it. Another organisation's repository has rules of its own (§ Building a new block in the monorepo).
 
-Never create a block inside a theme, in any mode. A block may stay in the project only as an **approved exclusion** (§ Approved exclusions), and only when the user says an engineering lead has approved it.
+Never create a block inside a theme, in any mode. A block may stay in the project only as an **approved exclusion** (§ Approved exclusions), and only when the user says an engineering lead has approved it, or when there is no blocks repository (§ With no blocks repository).
 
-Record every behaviour in the blueprint: the step it resolved at, why each earlier step failed, and its source (a core route, `<plugin>@<version>` from the monorepo, a new monorepo block, or an approved exclusion). The report repeats this.
+Record every behaviour in the blueprint: the step it resolved at, why each earlier step failed, and its source (a core route, `<plugin>@<version>` from the monorepo, a new monorepo block, a plugin of the site's own, or an approved exclusion). The report repeats this.
 
 ## Step 1: rule out core
 
@@ -65,10 +65,10 @@ Testing traps:
 
 ## Step 2: check the monorepo
 
-List the catalog before planning any block:
+List the catalog before planning any block, from the repository in `settings.blocks_repo`. When that is `none`, there is no catalog: go to § With no blocks repository.
 
 ```bash
-bash "<plugin-root>/scripts/monorepo-blocks.sh" catalog
+bash "<plugin-root>/scripts/monorepo-blocks.sh" catalog --repo <blocks_repo>
 ```
 
 It refreshes a cached clone and prints one tab-separated line per plugin:
@@ -90,7 +90,7 @@ The last line is the `H2BT_MONOREPO_CATALOG` sentinel.
 1. **Install it from its release**, the way production does:
 
    ```bash
-   bash "<plugin-root>/scripts/monorepo-blocks.sh" install --site-path <site-path> <plugin-dir> [<plugin-dir>...]
+   bash "<plugin-root>/scripts/monorepo-blocks.sh" install --repo <blocks_repo> --site-path <site-path> <plugin-dir> [<plugin-dir>...]
    ```
 
    It installs and activates each plugin's latest release ZIP and prints `H2BT_MONOREPO_INSTALL plugin=<dir> version=<version>` once the site reports that version installed. It refuses a plugin that is also built in a monorepo clone on the same site, because the block would register twice. Validate markup that uses the block only after it is installed.
@@ -103,14 +103,16 @@ The last line is the `H2BT_MONOREPO_CATALOG` sentinel.
 
 Only after steps 1 and 2 have failed. The run builds the block locally; pushing it, opening its pull request and filing its proposal all wait for the user's approval, and an engineering lead signs off there.
 
+The steps below are the A8C Special Projects monorepo's. In another organisation's repository, clone it as step 1 does, then follow that repository's own README for the scaffold, the namespace, the checks and the review, in place of steps 2 to 4 and 6 to 9. Step 5, styling it from the theme, holds for every repository, and so does the user's approval before anything is pushed.
+
 1. **Clone the monorepo into the site** and branch:
 
    ```bash
-   bash "<plugin-root>/scripts/monorepo-blocks.sh" clone --site-path <site-path>
-   git -C <site-path>/wp-content/plugins/special-projects-blocks-monorepo switch -c add/<slug> origin/trunk
+   bash "<plugin-root>/scripts/monorepo-blocks.sh" clone --repo <blocks_repo> --site-path <site-path>
+   git -C <clone-dir> switch -c add/<slug> origin/HEAD
    ```
 
-   The clone lives in `wp-content/plugins/special-projects-blocks-monorepo`, and its autoloader loads every plugin there that has a `build/` directory. Never build a plugin in the clone that is also installed from a release ZIP.
+   The clone lives in `wp-content/plugins/<the repository's name>`, the `dir` the `H2BT_MONOREPO_CLONE` line prints, and its autoloader loads every plugin there that has a `build/` directory. `origin/HEAD` is the repository's default branch. Never build a plugin in the clone that is also installed from a release ZIP.
 2. **Scaffold** from the clone's root:
 
    ```bash
@@ -164,7 +166,7 @@ Only after steps 1 and 2 have failed. The run builds the block locally; pushing 
      - acceptance criteria;
      - the design reference and screenshot;
      - the project context.
-9. **Deploy only after release.** The project can't ship pages that use the block until its pull request merges and the release exists, so the report and README list it as a pending site dependency. After the release, switch the Studio site to the release ZIP: remove the block's `build/` from the clone, then run `monorepo-blocks.sh install`.
+9. **Deploy only after release.** The project can't ship pages that use the block until its pull request merges and the release exists, so the report and README list it as a pending site dependency. After the release, switch the Studio site to the release ZIP: remove the block's `build/` from the clone, then run `monorepo-blocks.sh install --repo <blocks_repo>`.
 
 ### Interactivity (the front-end behaviour)
 
@@ -198,9 +200,25 @@ store( 'a8csp/<slug>', {
 
 For trivial behaviour with no shared state, a plain `view.js` (`viewScript`) is fine. Never enqueue the design's original JavaScript wholesale: reproduce the behaviour.
 
+## With no blocks repository
+
+When `settings.blocks_repo` is `none`, there is nothing to reuse and no shared repository to build in: step 2 is skipped, and a new block is built in a plugin of the site's own. It is a plugin and not part of the theme because page content stores the block, and a theme swap must not unregister it.
+
+- **Standalone:** one plugin per block, in the site's `wp-content/plugins/`. Scaffold it from that directory with `@wordpress/create-block`, run the way the user normally runs npm (some alias it through a security wrapper):
+
+  ```bash
+  npx @wordpress/create-block@latest <slug> --target-dir <theme-slug>-<slug> --namespace <theme-slug> \
+    --title "<Title>" --textdomain <theme-slug>-<slug> --short-description "<what the block does>" [--variant dynamic]
+  ```
+
+  It writes `<theme-slug>-<slug>/<slug>.php`, the block's sources in `src/<slug>/`, installs `@wordpress/scripts` and builds into `build/`. `--variant dynamic` makes a server-rendered block (`render.php`). Without `--textdomain` the text domain is the bare slug. Seen with create-block 5.3.0. Then set the plugin header's `Author`, activate the plugin (`studio wp plugin activate <theme-slug>-<slug> --path=<site-path>`), and run `npm run build` in its directory after every edit.
+- **Template mode:** the site's own plugin is the features mu-plugin. Scaffold the block there as § Approved exclusions does. With no shared repository to send the block to, the user's statement of approval is not needed for it. The scaffold heads the block's lines in `.github/blocks-allowlist` with `# Approved exclusion: <namespace>/<slug>`: change that line to `# No blocks repository: <namespace>/<slug>`, since no one approved it.
+
+Write it to step 3's rules in § Building a new block in the monorepo, all but the first: the block is this project's. Style it from the theme (step 5), and check it in the editor and on the front end on the build site. The Twenty-* check, the screenshot, the proposal and the release are the monorepo's, and do not apply. The plugin ships with the theme: the report names it as a site dependency, and it goes wherever the theme goes, without `node_modules`.
+
 ## Approved exclusions (template mode only)
 
-The monorepo allows a block to stay in a project repository when it is so bespoke that no other project could reuse it, but only with an engineering lead's approval. Take this path **only when the user states that approval**. Otherwise the block goes to the monorepo. Standalone runs have no exclusion path.
+The monorepo allows a block to stay in a project repository when it is so bespoke that no other project could reuse it, but only with an engineering lead's approval. Take this path **only when the user states that approval**, or when `settings.blocks_repo` is `none` (§ With no blocks repository). Otherwise the block goes to the monorepo. Standalone runs have no exclusion path.
 
 ```bash
 bash "<plugin-root>/scripts/scaffold-custom-block.sh" --exclusion-approved \

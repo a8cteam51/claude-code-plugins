@@ -82,7 +82,7 @@ files:
       "Links, headings and lists": platform
       "core/navigation notes": platform
       "Query loops, archives and pagination": platform
-      "Forms (Jetpack)": reference
+      "Forms": decision
       "WooCommerce": reference
       "File classification: template vs part vs page": decision
       "Where content lives (a blueprint decision, with a default)": decision
