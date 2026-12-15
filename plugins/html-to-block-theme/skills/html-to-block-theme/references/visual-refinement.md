@@ -162,7 +162,7 @@ Each of these can require a markup change, so they belong before the last valida
 
 ## What a page sends
 
-`h2bt.weight( 'b' )` reads what does not depend on the host: how much the page sends, and whether it has to. Load the harness fresh for each of two widths, desktop and phone (`&w=`), and call it straight after `ready()`. `not_first_load` in the answer means that `prepare()` or a resize came first and lazy images were counted: load the page again. `logged_in` means the toolbar's own files were counted: use a window that is not logged in. A hidden tab loads no lazy image, so a lazy image on the first screen is then missing from `kb`.
+`h2bt.weight( 'b' )` reads what does not depend on the host: how much the page sends, and whether it has to. Load the harness fresh for each of two widths, desktop and phone (`&w=`), and call it straight after `ready()`. `not_first_load` in the answer means that `prepare()` or a resize came first and lazy images were counted: load the page again. `logged_in` means the toolbar's own files were counted: use a window that is not logged in. A hidden tab loads no lazy image, so a lazy image on the first screen is then missing from `kb`. `entries_capped` means the page made 250 requests or more and the browser stopped recording: the numbers are the least it sends, and the report says so.
 
 | In the answer | What to do |
 |---|---|

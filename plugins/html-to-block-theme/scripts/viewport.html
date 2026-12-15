@@ -95,8 +95,10 @@
  *                                  question, before prepare(), resize() or sweep(): prepare()
  *                                  loads the lazy images, and after a resize the page holds
  *                                  what both widths asked for. Either one is reported as
- *                                  not_first_load. density is the screen's pixel density to
- *                                  choose images for: 2 under 768px wide and 1 from there.
+ *                                  not_first_load, and a page of 250 requests or more, past
+ *                                  which a browser records none, as entries_capped. density is
+ *                                  the screen's pixel density to choose images for: 2 under
+ *                                  768px wide and 1 from there.
  *   h2bt.sweep( widths, task[, height] )
  *                                  resizes to each width in turn. A string task is a function
  *                                  body run in every pane; only the widths where the panes
@@ -463,7 +465,12 @@
 			// weighs: neither is the page's.
 			const asked = win.h2btAsked = win.h2btAsked || new Set( [ win.location.href ] );
 			const entries = new Map();
-			win.performance.getEntriesByType( 'resource' ).forEach( ( entry ) => {
+			const recorded = win.performance.getEntriesByType( 'resource' );
+			// A browser records 250 requests and then stops, without a word.
+			if ( recorded.length >= 250 ) {
+				out.entries_capped = true;
+			}
+			recorded.forEach( ( entry ) => {
 				if ( /^https?:/.test( entry.name ) && ! entries.has( entry.name ) && ! ( entry.initiatorType === 'fetch' && asked.has( entry.name ) ) ) {
 					entries.set( entry.name, entry );
 				}
@@ -535,7 +542,8 @@
 				if ( ! img.offsetWidth || ! /^https?:/.test( url ) || /\.svg([?#]|$)/i.test( url ) || /^\s*auto\b/i.test( img.sizes ) ) {
 					return;
 				}
-				const ratio = Number( img.getAttribute( 'width' ) ) / Number( img.getAttribute( 'height' ) ) || img.naturalWidth / img.naturalHeight || img.offsetWidth / img.offsetHeight;
+				const [ wide, high ] = [ 'width', 'height' ].map( ( name ) => Number( img.getAttribute( name ) ) );
+				const ratio = ( wide > 0 && high > 0 && wide / high ) || img.naturalWidth / img.naturalHeight || img.offsetWidth / img.offsetHeight;
 				const filled = img.offsetHeight * ratio;
 				const fit = win.getComputedStyle( img ).objectFit;
 				const drawn = Math.round( fit === 'cover' ? Math.max( img.offsetWidth, filled ) : ( fit === 'contain' ? Math.min( img.offsetWidth, filled ) : img.offsetWidth ) );
