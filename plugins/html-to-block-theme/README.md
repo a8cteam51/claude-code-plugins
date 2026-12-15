@@ -44,6 +44,8 @@ gh api -X PUT orgs/<org>/properties/schema/php-globals-short-prefix -f value_typ
 
 A personal account has no custom properties: make site repositories in an organisation.
 
+The fill-in is a GitHub Actions run. It pushes with the run's own token and needs no secret or app, but Actions must be on in the organisation and allow the actions it uses: GitHub's own (`actions/*`) and `shivammathur/setup-php`. The template's CI also calls reusable workflows from `a8cteam51/a8csp-configs`.
+
 ## Settings
 
 Three settings let an agency other than ours use its own defaults. Each person sets their own, and a project's `.claude/settings.json` cannot set them for a team. Give them at install with `claude plugin install html-to-block-theme@a8cteam51-claude-code-plugins --config blocks_repo=<owner/name>` (repeat `--config` for each), or change them later with `/plugin configure`. Left unset, each keeps its default, which is how the plugin behaved before it had settings.

@@ -6,11 +6,11 @@ The Figma chain for another agency, from our template (#85). An agency generates
 
 ### Added
 - **`github_org`, a third setting** (default `a8cteam51`): the organisation `fig-to-block-theme` makes a new project repository in.
-- **`fig-to-block-theme` makes the repository with `gh`** outside `a8cteam51`, or without our `team51` command: from the template, with the `human-title` and `php-globals-short-prefix` custom properties the template's fill-in reads, then a `fill_scaffold` dispatch, and it waits for the run. It asks the title and the PHP prefix with the defaults the name gives, and stops while the user is there when the organisation has not defined the two properties. A resumed run finishes a fill-in that never ran.
-- **README § Another agency:** start from our template, the two properties an organisation owner defines once, and that a personal account cannot. The root README's design-to-theme steps point to it.
+- **`fig-to-block-theme` makes the repository with `gh`** outside `a8cteam51`, or without our `team51` command: from the template, with the `human-title` and `php-globals-short-prefix` custom properties the template's fill-in reads, then a `fill_scaffold` dispatch, and it waits for the run. It asks the title and the PHP prefix with the defaults the name gives, and stops while the user is there when the organisation has not defined the two properties. A resumed run finishes a fill-in that never ran, and follows one still running rather than start a second. No run after five minutes stops it: Actions is off or restricted in the organisation.
+- **README § Another agency:** start from our template, the two properties an organisation owner defines once, that a personal account cannot, and the Actions the fill-in needs. The root README's design-to-theme steps point to it.
 
 ### Checked
-- Read only, in `a8cteam51`: the two properties are strings in the organisation's schema, and `GET orgs/<org>/properties/schema/<name>` answers by name. A repository generated on 2026-12-14 holds both values, and its fill-in ran on a `repository_dispatch` and took three minutes.
+- Read only, in `a8cteam51`: the two properties are strings in the organisation's schema, and `GET orgs/<org>/properties/schema/<name>` answers by name. A repository generated on 2026-12-14 holds both values, and its fill-in ran on a `repository_dispatch` and took three minutes. Its publish job pushed with the run's own `github.token` (`contents: write`), the commit that deletes the workflow files included: no secret or app.
 - The template and `a8csp-configs` are public, and the template's CI calls only `a8csp-configs`' reusable workflows on GitHub-hosted runners, with no secrets.
 - The `gh` route has not been run: it makes a real repository. Nor has the chain been run in another organisation.
 
