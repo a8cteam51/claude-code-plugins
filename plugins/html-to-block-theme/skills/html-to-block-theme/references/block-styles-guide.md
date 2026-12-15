@@ -146,6 +146,18 @@ Rules for `core/post-content` are block CSS like any other, though every view sh
 - **A rule for several blocks at once, or for none, is post content's:** a caption under any media block, inline `code`. It goes in `core-post-content.css` as a descendant rule, as a section style's do (§ Section styles).
 - **The editor still gets every one of them.** The editor's canvas loads the stylesheet of every block type, and in the post editor its root container carries the `wp-block-post-content` class, so the same selectors match there. The post title sits outside that container and is reached by `core/post-title`'s stylesheet.
 - **A rule for the editor's own wrappers is not for the front end:** the root container's padding, the wrapper of the post title. In template mode it goes in a partial that only `style-editor.scss` loads (`project-template-guide.md` § Where each piece goes). In a standalone theme `style.css` is the editor's stylesheet too, and the rule stays there.
+- **The column a template's `main` sets is given to the content's own canvas as well.** A page opens in the editor without its template, so a width, a padding or an offset column on `main` is not there, and the content stands in the middle of the canvas: blocks with a width of their own then start at another edge than the text. The foundation writes one rule for the editor's wrappers, from the same mixin or custom properties as `main`, so that the two stay equal:
+
+  ```scss
+  .editor-visual-editor__post-title-wrapper.editor-visual-editor__post-title-wrapper,
+  .is-root-container.wp-block-post-content.wp-block-post-content {
+  	box-sizing: border-box;
+  	@include frame.frame;       // the mixins main has: its width
+  	@include frame.text-column; // and its padding
+  }
+  ```
+
+  The doubled class outranks the padding core gives the container (`has-global-padding`). A wide block that leaves the column on the front end needs its rule here too. A theme whose `main` only holds the content, with no width or padding of its own, needs none of this. Checked on WordPress 7.2 on a theme with its text column left of a margin column: 50 of 50 lines and pictures of the home page stood in the wrong place in the editor, by 112px or 32px, and none after one such rule, at 1440px and at 390px.
 
 Checked on WordPress 7.2, in a template-mode theme whose root partials held about 190 lines of such rules: moved into ten block stylesheets in two steps with their selectors unchanged, the built rules were the same set, and no element's box or computed style differed on 13 views at 15 widths (14 for the second step), or in the post editor's canvas at one width (three posts, then two). A posts index, which prints no post content, loaded none of the moved files, and the canvas loaded all of them, those of blocks the post did not hold included. Not checked in the Site Editor.
 

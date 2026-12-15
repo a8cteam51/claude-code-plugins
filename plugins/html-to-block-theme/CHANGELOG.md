@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.32.0] - 2026-12-15
+
+Each view is compared with its design in the block editor too. Until now it was opened there once and only had to look unbroken, and "the canvas need not match the front end" was the reason builders gave for leaving text and pictures out of place.
+
+### Added
+- **The comparison harness shows the editor's canvas** (`viewport.html`) beside the design, at an exact width and without the editor's own bars, for a page, a post in its template, or a template. It waits until the editor has finished with every block, those off the screen included, and chooses the editor's Tablet or Mobile preview for the width. It says what to do when the browser is not logged in, or the address is one WordPress lets no other page read.
+- **`h2bt.compareLayout()`**: where the same words and pictures stand in the two pages. It pairs them by content, so a missing header or an added title shifts nothing, and gives what moved, the spaces that differ, the type that differs and what only one page has. One cause is one entry.
+- **The editor's own canvas gets the column of the template's `main`** (`block-styles-guide.md`, and Phase 2 in `SKILL.md`). A page opens without its template, so what `main` sets is missing.
+- **A manual grid's children name their row in every state** (`mapping-guide.md`). Otherwise the first save in the editor puts them on one row on phones, on the front end too.
+
+### Changed
+- **The standard for the editor:** what stands in the wrong place, at the wrong distance or in the wrong type is fixed there as on the front end (`visual-refinement.md` § The editor canvas). The editor's own parts, such as placeholders and sample values, are not drift. `section-builder`, Phase 4, the report and `change-built-theme` follow it.
+
+### Checked
+- On copies of two finished builds, WordPress 7.2, in headless Chrome, at 1440px and 390px: 15 pages and templates, the first build's eight measured twice with the same answers. On the first, every page measured had its text or pictures out of place; one editor rule took the home page from 50 of 50 out of place to none. Two views were also opened through Claude in Chrome, with the same findings.
+- The grid fault was first found by this comparison, in a build that had passed its editor check, and then seen in the plain editor's Mobile preview. Saving the page broke it on the front end at phone width, and no longer did once the rows were named.
+- On three front-end pages that already matched their designs `compareLayout()` finds nothing, and the harness's earlier calls answer as before.
+- No whole build has run with it, and it was not tried in a hidden tab.
+
 ## [0.31.1] - 2026-12-15
 
 ### Changed

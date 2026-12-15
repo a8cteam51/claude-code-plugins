@@ -33,6 +33,11 @@
  * are 0…n-1 and b's are n…2n-1. Wherever a pane index is taken, 'a' and 'b' name the first pane
  * of each address, with or without strip.
  *
+ * An address of the Site Editor (wp-admin/site-editor.php?...&canvas=edit) shows the editor's
+ * canvas alone, at the pane's exact width: every call then reads the canvas. It opens pages and
+ * posts too. Its login belongs to the site's origin, so this page has to come from there
+ * (<site-url>/_h2bt/viewport.html), in a browser that is logged in.
+ *
  * A pane whose page is on another origin is loaded through that origin's own copy of this file
  * (/_h2bt/viewport.html?embed=1), which relays requests to the page it frames. The relay runs
  * code it is sent, so everything here is limited to loopback addresses: this page does nothing
@@ -75,6 +80,14 @@
  *                                  Groups only one pane has are differences too: the first
  *                                  five are listed with only: "a" or "b", and unpaired
  *                                  gives their count.
+ *   h2bt.compareLayout( options )  where the same words and pictures stand in a and b: pairs them
+ *                                  by what they say, not by order, and resolves with what moved
+ *                                  sideways (moved), the spaces above that differ (gaps), the
+ *                                  type that differs (types), and what only one page has. Made
+ *                                  for the block editor, which leaves out the page's header and
+ *                                  footer and wraps text in boxes of its own. Options: a, b or
+ *                                  root (selectors), tolerance (px, default 8), types (false to
+ *                                  skip).
  *   h2bt.domFacts( index[, root] ) what one pane's DOM says without judgement, as four lists:
  *                                  duplicate_ids (ids that occur more than once), unnamed (form
  *                                  controls with no label, aria-label or aria-labelledby, and
@@ -147,23 +160,51 @@
 
 	document.body.classList.toggle( 'embed', embed );
 
+	// The editor builds its canvas again when it changes to its phone layout, so its own page
+	// stays wide: the canvas alone takes the width asked for, and the pane shows only the canvas.
+	const setWidth = ( frame, value ) => {
+		frame.width = Math.max( value, 1280 );
+		frame.parentElement.style.width = value + 'px';
+	};
+
 	const panes = [];
 	const addPane = ( row, url, offset ) => {
 		// A relative address is a path on this server, whether or not it starts with a slash:
 		// this page sits in /_h2bt/, and about.html must not come out as /_h2bt/about.html.
 		const target = new URL( url, location.origin + '/' );
 		const sameOrigin = target.origin === location.origin;
+		const editor = /\/wp-admin\/(post|post-new|site-editor)\.php$/.test( target.pathname );
+		// WordPress isolates an editor page (Document-Isolation-Policy), and then no other page
+		// can read it, one of the same origin included. It leaves that out for an editor opened
+		// with an action of its own, because page builders frame the editor too.
+		if ( editor ) {
+			target.searchParams.set( 'action', 'h2bt' );
+		}
+		// An editor address that cannot be used is not loaded at all: post-new.php stores a draft
+		// as soon as it opens. ready() gives the reason.
+		let refused = '';
+		if ( editor && ! target.pathname.endsWith( '/site-editor.php' ) ) {
+			refused = 'h2bt: WordPress lets no other page read post.php. Open a page as site-editor.php?p=/page/<id>&canvas=edit, and a post as site-editor.php?postType=post&postId=<id>&canvas=edit.';
+		} else if ( editor && ! sameOrigin ) {
+			refused = 'h2bt: the editor is logged in on its own origin only. Load ' + target.origin + '/_h2bt/viewport.html, with the design as a full address.';
+		}
 		const frame = document.createElement( 'iframe' );
 		frame.width = width;
 		frame.height = height;
-		frame.src = sameOrigin
-			? target.href
-			: target.origin + '/_h2bt/viewport.html?embed=1&w=' + width + '&h=' + height + '&a=' + encodeURIComponent( target.href ) + '&peers=' + encodeURIComponent( location.origin );
+		if ( ! refused ) {
+			frame.src = sameOrigin
+				? target.href
+				: target.origin + '/_h2bt/viewport.html?embed=1&w=' + width + '&h=' + height + '&a=' + encodeURIComponent( target.href ) + '&peers=' + encodeURIComponent( location.origin );
+		}
 		const pane = document.createElement( 'div' );
 		pane.className = 'pane';
 		pane.appendChild( frame );
 		row.appendChild( pane );
-		panes.push( { frame, sameOrigin, origin: target.origin, offset } );
+		if ( editor ) {
+			pane.style.overflow = 'hidden';
+			setWidth( frame, width );
+		}
+		panes.push( { frame, sameOrigin, origin: target.origin, offset, editor, refused } );
 	};
 
 	if ( strip > 1 ) {
@@ -188,10 +229,108 @@
 	stage.style.transform = 'scale(' + scale + ')';
 	bar.textContent = width + '×' + height + ( strip > 1 ? ' ×' + strip : '' ) + ' @ ' + scale.toFixed( 3 ) + ' — ' + urls.join( '  |  ' );
 
+	const limit = ( Number( params.get( 'wait' ) ) || 30 ) * 1000;
+
+	const canvasOf = ( pane ) => pane.frame.contentDocument.querySelector( 'iframe[name="editor-canvas"]' );
+
+	const needCanvas = ( pane ) => {
+		const canvas = canvasOf( pane );
+		if ( ! canvas ) {
+			throw new Error( 'h2bt: the editor has no canvas' );
+		}
+		return canvas;
+	};
+
 	const evaluate = ( pane, source ) => {
 		const fn = new Function( 'doc', 'win', source );
-		return fn( pane.frame.contentDocument, pane.frame.contentWindow );
+		const frame = pane.editor ? needCanvas( pane ) : pane.frame;
+		return fn( frame.contentDocument, frame.contentWindow );
 	};
+
+	// The editor loads, then its canvas, then the blocks, and some blocks ask the server for what
+	// they show. The canvas then takes the whole pane, so that its width is the pane's and a
+	// screenshot shows the canvas and not the editor's own bars.
+	const openEditor = async ( pane ) => {
+		const doc = pane.frame.contentDocument;
+		const win = pane.frame.contentWindow;
+		if ( /\/wp-login\.php$/.test( win.location.pathname ) ) {
+			throw new Error( 'h2bt: this browser is not logged in to the site. On a Studio site, open ' + pane.origin + '/studio-auto-login?redirect_to=/wp-admin/ in this tab, then load this address again.' );
+		}
+		// An editor with changes asks before it is left, and nobody can answer. Nothing is saved.
+		win.addEventListener( 'beforeunload', ( event ) => event.stopImmediatePropagation(), true );
+		const style = doc.createElement( 'style' );
+		style.textContent = 'body * { visibility: hidden !important; } iframe[name="editor-canvas"] { visibility: visible !important; position: fixed !important; top: 0 !important; left: 0 !important; width: var( --h2bt-width ) !important; height: 100vh !important; max-width: none !important; transition: none !important; }';
+		doc.head.appendChild( style );
+		doc.documentElement.style.setProperty( '--h2bt-width', width + 'px' );
+		await settle( pane );
+		await setCanvasWidth( pane, width );
+	};
+
+	// The canvas alone takes the width. The editor prints a block's styles for tablet and mobile
+	// by the device chosen in its preview menu, not by the canvas's width, so that is set as well.
+	const setCanvasWidth = async ( pane, value ) => {
+		const { document: doc, wp } = pane.frame.contentWindow;
+		doc.documentElement.style.setProperty( '--h2bt-width', value + 'px' );
+		const set = wp.data.select( 'core/block-editor' ).getSettings().__experimentalFeatures?.viewport;
+		const breakpoints = set?.mobile || set?.tablet ? set : { mobile: '480px', tablet: '782px' };
+		const within = ( name ) => !! breakpoints[ name ] && needCanvas( pane ).contentWindow.matchMedia( '(width <= ' + breakpoints[ name ] + ')' ).matches;
+		const device = within( 'mobile' ) ? 'Mobile' : ( within( 'tablet' ) ? 'Tablet' : 'Desktop' );
+		if ( wp.data.select( 'core/editor' ).getDeviceType() !== device ) {
+			wp.data.dispatch( 'core/editor' ).setDeviceType( device );
+			await settle( pane );
+		}
+	};
+
+	const settle = async ( pane ) => {
+		const { wp } = pane.frame.contentWindow;
+		let before = '';
+		let since = Date.now();
+		let busy = true;
+		const started = since;
+		// A block off the screen is not brought up to date until it is scrolled to, so the canvas
+		// is walked from top to bottom until it stays the same for a second with nothing being
+		// fetched. What has not moved for eight seconds and still loads is named by ready().
+		while ( Date.now() - since < ( busy ? 8000 : 1000 ) ) {
+			const canvas = canvasOf( pane );
+			const root = canvas && canvas.contentDocument && canvas.contentDocument.querySelector( '.is-root-container' );
+			if ( ! root || ! root.querySelector( '[data-block]' ) ) {
+				// Before ready() gives up, so that its caller reads this reason and not the general one.
+				if ( Date.now() - started > limit * 2 / 3 ) {
+					throw new Error( 'h2bt: the editor showed no blocks. Check that the address names a page, post or template that exists and has content.' );
+				}
+				await pause( 150 );
+				since = Date.now();
+				continue;
+			}
+			const view = canvas.contentWindow;
+			for ( let y = 0; y < view.document.documentElement.scrollHeight; y += view.innerHeight * 0.75 ) {
+				view.scrollTo( { top: y, behavior: 'instant' } );
+				await pause( 150 );
+			}
+			const spinning = [ ...root.querySelectorAll( '.components-spinner' ) ].map( ( spinner ) => spinner.closest( '[data-block]' ) ).filter( Boolean );
+			const now = [ root.querySelectorAll( '[data-block]' ).length, root.textContent.length, view.document.documentElement.scrollHeight, spinning.length ].join();
+			if ( now !== before ) {
+				since = Date.now();
+			}
+			before = now;
+			busy = spinning.length > 0 || wp.data.select( 'core' ).hasResolvingSelectors();
+			pane.loading = spinning.map( ( block ) => block.dataset.type );
+		}
+	};
+
+	// The editor brings blocks off the screen up to date only while the page is idle, which it
+	// never is under a message channel that posts without a break. A worker's timer leaves the
+	// page idle, and a hidden tab does not slow it down.
+	let timer = null;
+	const pause = ( ms ) => new Promise( ( done ) => {
+		timer = timer || new Worker( URL.createObjectURL( new Blob( [ 'onmessage = ( { data, ports } ) => setTimeout( () => ports[ 0 ].postMessage( 0 ), data );' ] ) ) );
+		const channel = new MessageChannel();
+		channel.port1.onmessage = () => {
+			channel.port1.close();
+			done();
+		};
+		timer.postMessage( ms, [ channel.port2 ] );
+	} );
 
 	let sequence = 0;
 	const pending = new Map();
@@ -618,7 +757,7 @@
 				let text = null;
 				let emoji = false;
 				if ( node.nodeType === 3 ) {
-					if ( ! node.nodeValue.trim() || node.parentElement.closest( 'script, style, noscript, template' ) ) {
+					if ( ! node.nodeValue.trim() || node.parentElement.closest( 'script, style, noscript, template, .components-drop-zone' ) ) {
 						continue;
 					}
 					probe.selectNodeContents( node );
@@ -630,6 +769,14 @@
 					// WordPress swaps an emoji for an image where the browser cannot draw it.
 					text = node.alt;
 					emoji = true;
+				} else if ( options.layout && node.tagName === 'IMG' ) {
+					const box = node.getBoundingClientRect();
+					const file = ( node.currentSrc || node.src ).split( /[?#]/ )[ 0 ].split( '/' ).pop().replace( /\.\w+$/, '' ).replace( /-(\d+x\d+|scaled)$/, '' );
+					if ( box.width >= 16 && box.height >= 16 && win.getComputedStyle( node ).visibility !== 'hidden' ) {
+						groups.push( { picture: { text: 'picture ' + file, il: box.left, ir: box.right, it: box.top + scrollY, ib: box.bottom + scrollY } } );
+						current = null;
+					}
+					continue;
 				} else {
 					continue;
 				}
@@ -643,6 +790,9 @@
 				current.emoji = current.emoji || emoji || /\p{Extended_Pictographic}/u.test( text );
 			}
 			return groups.map( ( group ) => {
+				if ( group.picture ) {
+					return group.picture;
+				}
 				const box = group.block.getBoundingClientRect();
 				const types = [ ...new Set( group.nodes.map( ( member ) => {
 					const style = win.getComputedStyle( member.nodeType === 3 ? member.parentElement : member );
@@ -667,6 +817,12 @@
 					if ( rects.length ) {
 						item.x = round( rects[ rects.length - 1 ].right );
 						item.y = round( rects[ 0 ].top + scrollY );
+						if ( options.layout ) {
+							item.il = Math.min( ...rects.map( ( rect ) => rect.left ) );
+							item.ir = Math.max( ...rects.map( ( rect ) => rect.right ) );
+							item.it = Math.min( ...rects.map( ( rect ) => rect.top ) ) + scrollY;
+							item.ib = Math.max( ...rects.map( ( rect ) => rect.bottom ) ) + scrollY;
+						}
 					}
 				}
 				if ( group.block.tagName === 'LI' ) {
@@ -719,10 +875,15 @@
 		resize( newWidth, newHeight ) {
 			const value = Number( newWidth );
 			const tall = Number( newHeight ) || 0;
-			return Promise.all( panes.map( ( pane, index ) => {
-				pane.frame.width = value;
+			return Promise.all( panes.map( async ( pane, index ) => {
 				if ( tall ) {
 					pane.frame.height = tall;
+				}
+				if ( pane.editor ) {
+					setWidth( pane.frame, value );
+					await setCanvasWidth( pane, value );
+				} else {
+					pane.frame.width = value;
 				}
 				// A relayed pane frames its page in a second iframe, which has to follow.
 				const inner = pane.sameOrigin ? '' : 'win.frameElement.width = ' + value + '; ' + ( tall ? 'win.frameElement.height = ' + tall + '; ' : '' );
@@ -741,11 +902,24 @@
 		// or a font that never arrives, would otherwise hold its caller for ever.
 		ready() {
 			if ( ! readyPromise ) {
-				const limit = ( Number( params.get( 'wait' ) ) || 30 ) * 1000;
 				readyPromise = Promise.race( [
 					( async () => {
+						const refused = panes.find( ( pane ) => pane.refused );
+						if ( refused ) {
+							throw new Error( refused.refused );
+						}
 						await framesLoaded;
+						await Promise.all( panes.filter( ( pane ) => pane.editor ).map( openEditor ) );
 						const sizes = await Promise.all( panes.map( ( _, index ) => this.run( index, WAIT ) ) );
+						// The canvas has no address of its own: its page's status is the one that counts.
+						panes.forEach( ( pane, index ) => {
+							if ( pane.editor ) {
+								sizes[ index ].status = pane.frame.contentWindow.performance.getEntriesByType( 'navigation' )[ 0 ].responseStatus;
+								if ( pane.loading.length ) {
+									sizes[ index ].still_loading = pane.loading;
+								}
+							}
+						} );
 						await this.scroll( Number( params.get( 'y' ) ) || 0 );
 						return sizes;
 					} )(),
@@ -816,6 +990,76 @@
 				out.unpaired = { only, count: longer.length - paired };
 			}
 			return out;
+		},
+		async compareLayout( options = {} ) {
+			const tolerance = options.tolerance === undefined ? 8 : options.tolerance;
+			const [ a, b ] = await Promise.all( [ 'a', 'b' ].map( ( index ) => this.probe( index, 'texts', { root: options[ index ] || options.root, layout: true } ) ) );
+			if ( ! a || ! b ) {
+				return { error: 'region not found', found: [ !! a, !! b ] };
+			}
+			// The longest run of the same words in the same order: what one page leaves out, a
+			// header or a title, does not shift the pairs after it.
+			const keys = [ a, b ].map( ( list ) => list.map( ( item ) => plain( item.text ).toLowerCase() ) );
+			const best = Array.from( { length: a.length + 1 }, () => new Uint16Array( b.length + 1 ) );
+			for ( let i = a.length - 1; i >= 0; i-- ) {
+				for ( let j = b.length - 1; j >= 0; j-- ) {
+					best[ i ][ j ] = keys[ 0 ][ i ] === keys[ 1 ][ j ] ? best[ i + 1 ][ j + 1 ] + 1 : Math.max( best[ i + 1 ][ j ], best[ i ][ j + 1 ] );
+				}
+			}
+			const pairs = [];
+			const only = { a: [], b: [] };
+			for ( let i = 0, j = 0; i < a.length || j < b.length; ) {
+				if ( i < a.length && j < b.length && keys[ 0 ][ i ] === keys[ 1 ][ j ] ) {
+					pairs.push( [ a[ i++ ], b[ j++ ] ] );
+				} else if ( j >= b.length || ( i < a.length && best[ i + 1 ][ j ] >= best[ i ][ j + 1 ] ) ) {
+					only.a.push( a[ i++ ] );
+				} else {
+					only.b.push( b[ j++ ] );
+				}
+			}
+			const name = ( item ) => item.text.slice( 0, 32 );
+			// One cause moves many lines by the same distance: they are one finding.
+			const moved = new Map();
+			const types = new Map();
+			const gaps = new Map();
+			const note = ( map, key, found, item ) => {
+				const entry = map.get( key ) || { ...found, count: 0, first: [] };
+				entry.count++;
+				if ( entry.first.length < 3 ) {
+					entry.first.push( item );
+				}
+				map.set( key, entry );
+			};
+			const placed = pairs.filter( ( pair ) => pair.every( ( item ) => typeof item.il === 'number' ) );
+			placed.forEach( ( [ one, two ], index ) => {
+				const left = Math.round( two.il - one.il );
+				const right = Math.round( two.ir - one.ir );
+				// Where a line ends depends on how its words wrap, so it is read only when the
+				// line starts in its place: text set to the right, or a wider column.
+				if ( Math.abs( left ) > tolerance ) {
+					note( moved, 'left ' + left, { left }, name( two ) );
+				} else if ( Math.abs( right ) > tolerance ) {
+					note( moved, 'right', { right: 'differs' }, name( two ) + ' (' + right + ')' );
+				}
+				if ( index ) {
+					const [ above, below ] = placed[ index - 1 ];
+					const was = Math.round( one.it - above.ib );
+					const is = Math.round( two.it - below.ib );
+					if ( Math.abs( is - was ) > tolerance ) {
+						note( gaps, is - was, { more: is - was }, { above: name( below ), below: name( two ), a: was, b: is } );
+					}
+				}
+			} );
+			if ( options.types !== false ) {
+				pairs.forEach( ( [ one, two ] ) => {
+					if ( one.type !== two.type ) {
+						note( types, one.type + '|' + two.type, { a: one.type, b: two.type }, name( two ) );
+					}
+				} );
+			}
+			const ranked = ( map ) => [ ...map.values() ].sort( ( one, two ) => two.count - one.count );
+			const listed = ( list ) => ( { count: list.length, first: list.slice( 0, 8 ).map( name ) } );
+			return { pairs: pairs.length, moved: ranked( moved ), gaps: ranked( gaps ), ...( options.types === false ? {} : { types: ranked( types ) } ), only_a: listed( only.a ), only_b: listed( only.b ) };
 		},
 		async sweep( widths, task, sweepHeight ) {
 			const out = {};
