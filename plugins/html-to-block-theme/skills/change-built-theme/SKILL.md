@@ -76,6 +76,7 @@ Page content, media and menus live in the database and reach other environments 
 5. **Look at it in a browser** at desktop width, one pixel either side of each breakpoint, the narrowest width and 1900px (`run.json` `widths`, where there is one):
    - no sideways overflow;
    - the largest image of the first screen is not `loading="lazy"`;
+   - each image block the change touched names the smallest size that is wide enough for it (`mapping-guide.md` § Images, *The size a block names*);
    - every hover and focus state the change touched, with no box changing size;
    - keyboard focus through the page, open menus and drawers included;
    - what the DOM of each changed view says without judgement: no id twice, no control, button or link without an accessible name, no link to `#` or to nothing (`visual-refinement.md` § Checks to run before the final validation);
