@@ -857,7 +857,9 @@ def main():
         except (OSError, ValueError):
             previous = {}
 
-    known = {entry['page']: entry for entry in (pages or previous.get('pages', []))}
+    # Every page the mirror holds: those of earlier runs, and this run's in place of their older records.
+    known = {entry['page']: entry for entry in previous.get('pages', []) if os.path.exists(mirror.fs_path('/' + entry['page']))}
+    known.update((entry['page'], entry) for entry in pages)
     for spec in args.rendered:
         try:
             entry = mirror.take_rendered(spec, known)
@@ -872,13 +874,14 @@ def main():
         if url is None:
             mirror.skipped.append({'url': path, 'why': 'not a path the mirror can map back to an address: a name made from a query string (__<hash>) is fetched by its page'})
             continue
-        # The address is read as a script's tag and as its body: both name what they load.
-        remove, why = mirror.decide(' src="%s"' % url, url)
+        ext = os.path.splitext(urllib.parse.urlsplit(url).path)[1].lower().lstrip('.')
+        kind = 'css' if ext == 'css' else 'script' if ext in ('js', 'mjs') else 'asset'
+        # A picture may be called cookie-banner.png: only a script, or an address with no file
+        # type, can be a tracker. It is read as a script's tag and as its body: both name what they load.
+        remove, why = mirror.decide(' src="%s"' % url, url) if kind == 'script' or not ext else (False, '')
         if remove:
             mirror.skipped.append({'url': path, 'why': '%s. Remove the script that asks for it with a rule, or keep it with one' % why})
             continue
-        ext = urllib.parse.urlsplit(url).path.rpartition('.')[2].lower()
-        kind = 'css' if ext == 'css' else 'script' if ext in ('js', 'mjs') else 'asset'
         ref = mirror.fetch(url, kind)
         if ref:
             added.append(dict(mirror.fetched[urllib.parse.urldefrag(url)[0]]))
@@ -911,11 +914,12 @@ def main():
         print('  SKIPPED  %s  (%s)' % (skip['url'], skip['why']))
 
     if args.page:
+        captured = {entry['page'] for entry in pages}
         manifest = {
             'source': args.base_url,
-            'pages': pages,
-            'decisions': mirror.decisions,
-            'fetched': sorted(mirror.fetched.values(), key=lambda entry: entry['ref']),
+            'pages': list(known.values()),
+            'decisions': [entry for entry in previous.get('decisions', []) if entry['page'] in known and entry['page'] not in captured] + mirror.decisions,
+            'fetched': sorted({**{entry['ref']: entry for entry in previous.get('fetched', [])}, **{entry['ref']: entry for entry in mirror.fetched.values()}}.values(), key=lambda entry: entry['ref']),
             'failed': mirror.failed,
             'skipped': mirror.skipped,
             'added': previous.get('added', []),
@@ -925,6 +929,9 @@ def main():
         manifest = dict(previous) if previous else {'source': args.base_url, 'pages': [], 'decisions': [], 'fetched': [], 'failed': [], 'skipped': []}
         manifest['failed'] = manifest.get('failed', []) + mirror.failed
         manifest['skipped'] = manifest.get('skipped', []) + mirror.skipped
+        # What a stylesheet or a rendered copy brought with it is recorded as well.
+        refs = {entry['ref'] for entry in added}
+        added += [entry for entry in mirror.fetched.values() if entry['status'] != 'kept' and entry['ref'] not in refs]
     held = {entry.get('ref') for entry in manifest.get('added', [])}
     manifest['added'] = manifest.get('added', []) + [entry for entry in added if entry.get('ref') not in held]
     with open(manifest_path, 'w', encoding='utf-8') as handle:

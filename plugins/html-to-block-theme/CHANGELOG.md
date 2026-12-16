@@ -12,6 +12,7 @@ A live site whose pages are drawn by scripts can be planned from what a visitor 
 ### Fixed
 - **A tracker on the site's own address is no longer kept without a word.** Every script file that was fetched is read for the names an inline script is removed for, and printed as `REVIEW` when it has one. It is never removed for that: the same file can draw the page.
 - **The list of missing files no longer brings a consent script back.** The guide said to fetch everything on it. It now says to read it for trackers first and to remove the script that asks for them, and `--assets-from` skips the names it knows.
+- **Capturing some pages again keeps the manifest's records of the others.** They were dropped, although their files stayed in the mirror.
 - **`group-designs.py` passes over wrappers in `body` that hold one wrapper and nothing else,** on a page with no `main`. A page drawn inside four of them counted as two sections.
 
 ### Checked
