@@ -117,6 +117,14 @@
  *                                  body run in every pane; only the widths where the panes
  *                                  disagree are kept. A function task is called once per width
  *                                  and its result is kept.
+ *   h2bt.saveRendered( index, name )
+ *                                  stores one pane's page as the browser has drawn it, through
+ *                                  sink( name ), for a page whose own HTML holds only what a
+ *                                  script draws from (mirror-site.py --rendered). It waits until
+ *                                  the page has been still for a second. Call it after ready()
+ *                                  and before prepare() and resize(), which change the page. It
+ *                                  resolves with the number of words, and of shadow_roots and
+ *                                  canvases, which hold what the copy cannot.
  *   h2bt.sink( name, data )        posts data to the loopback sink, which writes <name>.json;
  *                                  use it for any result longer than a few hundred characters.
  *                                  The sink is on the server of the design files: this origin
@@ -367,6 +375,33 @@
 
 	// Probes are real functions, sent to a pane as source: no nested string escaping to get wrong.
 	const probes = {
+		rendered: ( doc, win ) => {
+			if ( doc.getElementById( 'h2bt-freeze' ) ) {
+				throw new Error( 'h2bt: prepare() or resize() has changed this page. Load a fresh address, then ready(), then saveRendered().' );
+			}
+			const copy = doc.documentElement.cloneNode( true );
+			const text = ( sheet ) => [ ...sheet.cssRules ].map( ( rule ) => rule.cssText ).join( '\n' );
+			// A script can write rules into a style element that stays empty in the markup.
+			const styles = copy.querySelectorAll( 'style' );
+			doc.querySelectorAll( 'style' ).forEach( ( style, index ) => {
+				if ( ! style.textContent.trim() && style.sheet && style.sheet.cssRules.length ) {
+					styles[ index ].textContent = text( style.sheet );
+				}
+			} );
+			doc.adoptedStyleSheets.forEach( ( sheet ) => {
+				const style = doc.createElement( 'style' );
+				style.textContent = text( sheet );
+				copy.querySelector( 'head' ).appendChild( style );
+			} );
+			const all = [ ...doc.querySelectorAll( '*' ) ];
+			return {
+				words: ( doc.body.innerText.match( /\S+/g ) || [] ).length,
+				shadow_roots: all.filter( ( element ) => element.shadowRoot ).length,
+				canvases: doc.querySelectorAll( 'canvas' ).length,
+				// An address a script made from this server's own is a path in the design directory.
+				html: '<!DOCTYPE html>\n' + copy.outerHTML.split( win.location.origin + '/' ).join( '/' ),
+			};
+		},
 		prepare: ( doc, win, options ) => {
 			// A hidden tab throttles timers, after five minutes to once a minute; a message
 			// channel is not throttled, so every wait here is made of messages.
@@ -1076,6 +1111,19 @@
 				}
 			}
 			return out;
+		},
+		async saveRendered( index, name ) {
+			let before = '';
+			const end = Date.now() + 15000;
+			for ( let since = Date.now(); Date.now() - since < 1000 && Date.now() < end; await pause( 150 ) ) {
+				const now = await this.run( index, 'return [ doc.getElementsByTagName( "*" ).length, doc.body.textContent.length, doc.documentElement.scrollHeight ].join();' );
+				if ( now !== before ) {
+					before = now;
+					since = Date.now();
+				}
+			}
+			const { html, ...counts } = await this.probe( index, 'rendered' );
+			return { ...counts, stored: await this.sink( name, html ) };
 		},
 		// The sink belongs to the server that serves the design files. When this page is loaded
 		// from the WordPress origin, that is the other pane's origin, not this one: try each

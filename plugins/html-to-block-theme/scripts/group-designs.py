@@ -42,6 +42,10 @@ aids and script-free copies there. --exclude skips a folder more, named by its p
 design directory (src, or design/parts): a design whose pages are assembled by a build
 script keeps its fragments in one, and a fragment is not a view.
 
+A mirrored page that its scripts draw is read as the browser drew it, from its script-free copy,
+once that was saved (mirror-site.py --rendered); rendered in its entry says so. Its own HTML would
+show a template, or nothing.
+
 Last line: H2BT_GROUPS files=<n> stylesheets=<n> inline_styles=<n> templates=<n> analyse=<n> states=<n> out=<path|->
 analyse is the number of files that are a representative or differ: the analyses the set
 needs. A state file is not counted.
@@ -68,6 +72,9 @@ STRUCTURAL = {
     'ul', 'ol', 'dl', 'table', 'figure', 'form', 'blockquote', 'details', 'pre', 'hr', 'img', 'picture',
     'video', 'audio', 'iframe', 'svg', 'canvas', 'button', 'input', 'select', 'textarea',
 }
+NOT_DRAWN = {'script', 'style', 'link', 'meta', 'noscript', 'template'}
+# How many wrappers around a page's sections are passed over, at most.
+WRAPPERS = 6
 # How many of a file's added components the groups name; the count is always whole.
 ADDS_SHOWN = 20
 
@@ -114,10 +121,11 @@ class Reader(html.parser.HTMLParser):
             if tag in LANDMARKS and depth <= 6:
                 self.landmarks.append('%s.%s' % (tag, '.'.join(stable(classes, 2))))
             # The sections of a page: the first two levels inside main, or inside body when
-            # the page has no main element.
-            for container, found, open_ in ((self.main_depth, self.main_sections, self.main_open), (self.body_depth, self.body_sections, True)):
-                if container is not None and open_ and 0 < depth - container <= 2:
-                    found.append('%d:%s.%s' % (depth - container, tag, '.'.join(stable(classes, 3))))
+            # the page has no main element. A script often draws a page inside several wrappers,
+            # so body's are kept deeper, and sections_of_body() passes over those.
+            for container, found, open_, levels in ((self.main_depth, self.main_sections, self.main_open, 2), (self.body_depth, self.body_sections, True, WRAPPERS + 2)):
+                if container is not None and open_ and 0 < depth - container <= levels:
+                    found.append((depth - container, tag, '.'.join(stable(classes, 3))))
             named = sorted(stable(classes))
             component = '%s.%s' % (tag, '.'.join(named)) if named else tag if tag in STRUCTURAL else None
             if component:
@@ -135,6 +143,16 @@ class Reader(html.parser.HTMLParser):
         if opens_content:
             self.content_depth = depth
         self.stack.append(tag)
+
+    def sections(self):
+        """The elements of the first two levels, below any wrappers in body that hold one wrapper and nothing else."""
+        top, found = 0, self.main_sections
+        if self.main_depth is None:
+            found = self.body_sections
+            levels = collections.Counter(level for level, tag, _ in found if tag not in NOT_DRAWN)
+            while top < WRAPPERS and levels[top + 1] == 1 and levels[top + 2] == 1 and levels[top + 3]:
+                top += 1
+        return ['%d:%s.%s' % (level - top, tag, classes) for level, tag, classes in found if top < level <= top + 2]
 
     def handle_endtag(self, tag):
         if tag == 'style':
@@ -244,10 +262,16 @@ def main():
     inline_styles = collections.OrderedDict()
     for path in paths:
         relative = os.path.relpath(path, root).replace(os.sep, '/')
-        reader = Reader()
+        rendered = os.path.isfile(os.path.join(root, '_h2bt-rendered', relative))
+        reader, own = Reader(), Reader()
         try:
             with open(path, encoding='utf-8', errors='replace') as handle:
-                reader.feed(handle.read())
+                own.feed(handle.read())
+            if rendered:
+                with open(os.path.join(root, '_h2bt-noscript', relative), encoding='utf-8', errors='replace') as handle:
+                    reader.feed(handle.read())
+            else:
+                reader = own
         except OSError as error:
             sys.exit('Cannot read %s: %s' % (relative, error))
 
@@ -272,7 +296,7 @@ def main():
             inline_styles.setdefault(inline_key, {'bytes': len(inline), 'files': []})['files'].append(relative)
 
         body = stable(reader.body_classes)
-        sections = reader.main_sections if reader.main_depth is not None else reader.body_sections
+        sections = reader.sections()
         components = reader.main_components if reader.main_depth is not None else reader.body_components
         name = report_name(relative, taken)
         taken.add(name)
@@ -281,7 +305,8 @@ def main():
             'name': name,
             'css_set': css_set,
             'inline_css': inline_key,
-            'scripts': len(reader.scripts),
+            'scripts': len(own.scripts),
+            **({'rendered': True} if rendered else {}),
             'body_classes': body,
             'template': 't-' + digest('\n'.join([' '.join(sorted(body)), '|'.join(reader.landmarks)])),
             'sections': digest('|'.join(sections)),

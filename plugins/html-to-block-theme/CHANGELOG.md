@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.33.0] - 2026-12-16
+
+A live site whose pages are drawn by scripts can be planned from what a visitor sees. Until now the script-free copy and the reading aid were made from the page's own HTML, which on such a site is a template or an empty element, and nothing said so.
+
+### Added
+- **`mirror-site.py` names a page that its scripts draw** (`DRAWN`, and `drawn=<n>` in the last line): one with next to no text without its scripts, or with placeholders that a script fills in.
+- **`h2bt.saveRendered()` in the comparison harness, and `mirror-site.py --rendered <file>=<saved page>`.** The page as the browser drew it is saved, and the script-free copy and the reading aid are made from it, also when the page is captured again. `group-designs.py` reads it and marks the file `rendered`, and the analyzer is told which copy to read.
+- **The social image is fetched** (`og:image`, `twitter:image`). Its tag keeps the live address, and its line says when it was not fetched.
+
+### Fixed
+- **A tracker on the site's own address is no longer kept without a word.** Every script file that was fetched is read for the names an inline script is removed for, and printed as `REVIEW` when it has one. It is never removed for that: the same file can draw the page.
+- **The list of missing files no longer brings a consent script back.** The guide said to fetch everything on it. It now says to read it for trackers first and to remove the script that asks for them, and `--assets-from` skips the names it knows.
+- **`group-designs.py` passes over wrappers in `body` that hold one wrapper and nothing else,** on a page with no `main`. A page drawn inside four of them counted as two sections.
+
+### Checked
+- On the home page of one live site whose template holds 62 placeholders: the saved copy holds none, its 1,614 words and 13 elements on the first two levels are the page's own, and with the tracker's script removed by a rule the missing list no longer names its consent script. In headless Chrome, not through Claude in Chrome.
+- On a small test site: an empty page drawn late with styles that only a script wrote, a template that a script fills in, a code sample with braces (not flagged), a missing social image, `--refetch`, and the arguments that `--rendered` refuses.
+- On the designs and templates found on one computer, 60 directories: the grouping changed in three, none of them a design handoff.
+- No whole build has run from a page saved this way.
+
 ## [0.32.0] - 2026-12-15
 
 Each view is compared with its design in the block editor too. Until now it was opened there once and only had to look unbroken, and "the canvas need not match the front end" was the reason builders gave for leaving text and pictures out of place.

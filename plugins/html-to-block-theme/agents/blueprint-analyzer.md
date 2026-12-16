@@ -36,7 +36,7 @@ The design's tokens are read once, from its stylesheets, so that every view's an
 
 ### What to do
 
-1. Read the stylesheets, the most used first, and each distinct `<style>` block (`inline_styles`) in the first file that holds it. A design that links no stylesheet keeps all of its CSS, and so its tokens, in those blocks. CSS custom properties (`:root { --… }`) are the cleanest token source: they are the token set. Where a design has none, the tokens are the values its rules repeat.
+1. Read the stylesheets, the most used first, and each distinct `<style>` block (`inline_styles`) in the first file that holds it. For a file that `groups.json` marks `rendered`, read the block in the mirror's `_h2bt-noscript/` copy of that file: its scripts wrote it, and the file itself may lack it. A design that links no stylesheet keeps all of its CSS, and so its tokens, in those blocks. CSS custom properties (`:root { --… }`) are the cleanest token source: they are the token set. Where a design has none, the tokens are the values its rules repeat.
 2. Report each token by its **value** and where it comes from: the custom property that holds it, or the selectors that use it. Do not invent slugs: the orchestrator names the presets, once, for the whole theme. Count the uses of a repeated value, so that a one-off is not taken for a token.
 3. List **every width at which a media query changes something**, whether the rule is written `max-width` or `min-width`, how many rules sit under it and what they change. Two of these become the theme's viewport breakpoints; each of the others costs a block style.
 4. List the font faces as declared (family, weight or weight range, style, file), and say when one family is declared more than once: which file draws a weight then has to be measured.
@@ -92,7 +92,7 @@ Then **return only this digest**:
 - The WordPress version of the target site, which is 7.2 or later: which core blocks exist, and what their `block.json` declares, depends on it.
 - The path of `tokens.json`, the design's tokens. Read it: you do not derive them again.
 - The **report path** (`<site-path>/.h2bt/analysis/<name>.json`).
-- When the design set is a mirror of a live site, the prompt says so, and may name a body-only reading aid and a script-free copy of the page. The full capture stays the primary evidence; the script-free copy shows the default state.
+- When the design set is a mirror of a live site, the prompt says so, and may name a body-only reading aid and a script-free copy of the page. The full capture stays the primary evidence; the script-free copy shows the default state. **When the prompt says that the page's scripts draw it, that is the other way round:** the file holds a template or an empty element, and the script-free copy holds the page as the browser drew it. Take sections, text and classes from that copy, and read the file only for what its scripts do. An inline style there can be the start of an animation (`opacity: 0`, a `clip-path`): report it as one, under `open_questions` when it is not clear.
 
 ### What to do
 
