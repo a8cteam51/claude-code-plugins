@@ -415,3 +415,30 @@ Considered anchoring the score to a fixed scale of real reference sites.
 Not done: a separate change. `design-site-templates` gets the split score
 but not the judge, because its critic already reads up to 18 captures and a
 before-and-after pass would double that.
+
+## 2026-12-16 — A project's quality standard is a level of craft, not a model
+
+The split score turned out steady but not sensitive: every critic imagines
+its own top-studio version of the page and lands at 5 or 6 against it. A
+fixed yardstick is the likeliest fix, so the user can now name one to three
+existing sites as a project's quality standard, and the critic measures
+against those in place of the version it imagines.
+
+The risk is that the page drifts toward the standard. Four rules address
+it: the critic compares how fully each site carries out its own idea, on
+six dimensions of craft, and not which choices it made; findings say what
+the page lacks for its own direction and never what to adopt; a revision
+is made from the finding, without opening the standard; and both the critic
+and the comparison judge are asked whether anything in the page looks taken
+from the standard, which is then undone as a regression. Two or three sites
+with different compositions are preferred to one, since what they share is
+craft and there is no single layout to copy.
+
+Considered keeping the standard from whoever revises, so that only the
+critic sees it. Not possible as the harness works: the session that builds
+the page has already read any references during DISCOVER. Rule three is the
+nearest thing.
+
+Not tested. No project in the Pompeii test had a standard, so whether it
+makes the design score move with a revision, and whether the resemblance
+check catches drift, is unknown until a project supplies one.

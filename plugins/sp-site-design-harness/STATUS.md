@@ -29,8 +29,10 @@ a revision and the version after, decides whether the revision helped. Tested
 on one page (Pompeii Ventures, Strata): the judge picked the revision 6 times
 of 6 and saw no difference between identical copies; the design score moved
 only from 5.33 to 6.0 across two rounds of revision, so it is not a measure
-of progress. `design-site-templates` does not run the judge yet. See
-DECISIONS.md 2026-12-16.
+of progress. `design-site-templates` does not run the judge yet. A project
+can also name one to three sites as its quality standard, for the critic and
+the judge to measure craft against without copying; **that part has not been
+run on any project.** See DECISIONS.md 2026-12-16 (two entries).
 
 Supporting skills are in place: `/find-font`, `/scan-font-sources`,
 `/publish-design-options` (the last publishes through the separately-installed

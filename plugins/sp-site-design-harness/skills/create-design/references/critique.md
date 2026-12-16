@@ -11,7 +11,8 @@ Give the critic only:
 - What the product is
 - The intended aesthetic / design direction
 - Relevant user goals
-- Any supplied visual references
+- Any supplied visual references, and the project's quality standard if the
+  user named one (see "A quality standard for the project")
 - Material supplied (see below)
 
 Withhold:
@@ -158,6 +159,89 @@ and craft reference — explicitly not a composition to copy.**
 With several references, ask the critic to rank the implementation against them
 on: polish, coherence, typography, composition, detail, restraint. Ranking
 against real work produces sharper findings than open-ended aesthetic judgment.
+
+### A quality standard for the project
+
+The user may name one to three existing sites as the standard of craft for
+a project: what a top-tier studio's work looks like, for this page to be
+held to. Without one, each critic imagines its own top-studio version (step
+2) and no two imagine the same one. With one, every critic of the project
+measures against the same real work.
+
+A standard is a level of craft. It is not a direction, and the page is not
+meant to look like it. Four rules keep it from becoming a template:
+
+1. **The critic compares execution, not choices.** It says where the page
+   stands against the standard on polish, coherence, typography,
+   composition, detail and restraint: how fully each site carries out its
+   own idea. That the standard made a different choice is not a finding.
+2. **Findings are written in the page's own terms.** Each says what this
+   page lacks for its own direction. None says to adopt something the
+   standard does.
+3. **Revise from the finding, not from the standard.** When you act on a
+   critique, do not open the standard to see how it solved the problem.
+   Solve it inside the page's own direction.
+4. **Resemblance is a regression.** The critic and the comparison judge are
+   each asked whether the page looks taken from the standard. Anything they
+   name is put right like any other regression.
+
+Prefer two or three sites whose compositions differ from each other. What
+they share is then their level of craft, and there is no single layout to
+drift toward. With one site the pull toward it is strongest, and rule 4 is
+what catches it.
+
+Capture each site the way the page is captured, at the same widths, and
+name the files `reference-1-…`, `reference-2-…`. Say in the brief which
+files are the page and which are the standard.
+
+Add this to the critic prompt, after step 6 and before the sort:
+
+> You are also shown screenshots of [N] reference sites. They are the
+> standard of craft this page is held to. They are different products with
+> their own design directions. Nothing in their layout, type, palette or
+> imagery is a model for this page, and a page that looked like one of them
+> would have failed.
+>
+> - Use them in place of the imagined studio in steps 2 and 3. For each of
+>   polish, coherence, typography, composition, detail and restraint, say
+>   whether this page is below, level with or above the references, and
+>   point to what you see in each that shows it.
+> - Compare how fully each site carries out its own idea. Do not count it
+>   against this page that a reference made a different choice.
+> - Write every finding as what this page lacks for its own direction.
+>   "The references hold one spacing rhythm from top to bottom; this page
+>   breaks it at the track record and again at the terms" is a finding.
+>   "Use a split hero like reference 1" is not: never tell the page to
+>   adopt something a reference does.
+> - Where a reference is stronger because of what it was given (its
+>   photography, its facts, its named people), that is a material finding,
+>   not a design finding.
+> - Name anything in this page's layout, type, palette or image treatment
+>   that looks taken from a reference. List each as a design finding.
+>
+> For the design score, the references show what top-tier craft is. A 10
+> is a page that would sit level with them in craft, in its own direction,
+> using only the material supplied.
+
+Add this to the judge prompt as a fourth question, give the judge the same
+reference screenshots, and say which files they are:
+
+> 4. You are also shown [N] reference sites. They set a level of craft and
+>    are not a model: neither version is meant to look like them. Does
+>    either version look taken from a reference, in layout, type, palette
+>    or image treatment, where the other does not? Name what and where. If
+>    neither does, say "no". Do not let closeness to a reference count in a
+>    version's favour in questions 1 to 3.
+
+If the judge says the revision looks taken from the standard where the
+earlier version did not, treat what it names as a regression: rework it in
+the page's own direction, whichever version won.
+
+This has not been run. It follows from the Pompeii test, where critics with
+nothing but an imagined ideal gave 5 or 6 to every version, but no critic
+or judge has yet been given a quality standard. Read the first project's
+results with that in mind, and check the page against the standard yourself
+for resemblance.
 
 ## Comparison judge
 

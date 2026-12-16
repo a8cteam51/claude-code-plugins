@@ -298,6 +298,11 @@ only the first. A second subagent, the comparison judge, is shown the version
 before a revision and the version after, without being told which is newer,
 and says whether the revision made the page better.
 
+If the user named sites as the project's quality standard, the critic and
+the judge are shown them as a level of craft to measure against, never as a
+composition to copy, and both report anything in the page that looks taken
+from them. Revise from the critic's findings, not from the standard.
+
 Default budget: **1 critique after the major composition exists → 1 substantial
 revision → 1 comparison of the revision with the version before it → 1 final
 critique.** Keep the screenshots the critic was given until the revision has
