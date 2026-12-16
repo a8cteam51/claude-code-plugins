@@ -601,11 +601,11 @@ Turn the HTML of a **Tumblr theme** into a WordPress block theme. One file in, o
 
 **What it does:**
 
-- Renders the Tumblr theme with sample posts of every type (text, photo, photoset, quote, link, chat, audio, video), since a theme file alone shows nothing, and downloads its fonts, pictures and scripts
+- Renders the Tumblr theme with sample posts of every type (text, photo, photoset, quote, link, chat, audio, video), since a theme file alone shows nothing, downloads its fonts, pictures and scripts, and writes the colours, sizes and post box it measures into the new theme
 - Starts from a small starter theme with no build step, with ready layouts for what Tumblr themes use most (cards, sidebars, grids, tiles, masonry), and maps post types to post formats, theme options to `theme.json` presets, and the rest of the theme language to core blocks, as Automattic's [Tumblr Theme Garden](https://github.com/Automattic/tumblr-theme-garden) reads it
 - Ports what the theme's scripts do: to core where core has it, to a recommended plugin (Jetpack first) for likes, sharing, forms and load more, else to small scripts behind block styles. Trackers are left out
 - Follows the core rules of [html-to-block-theme](#html-to-block-theme): no Custom HTML blocks, CSS only as a last resort, one stylesheet per block type
-- Compares every view with the original at two widths, validates each template in the block editor, fixes once, and lists what was dropped (reblogs, likes, asks and other features WordPress has no counterpart for)
+- Compares every view with the original at two widths, names what is missing, validates each template in the block editor with and without the recommended plugins, fixes once, and lists what was dropped (reblogs, likes, asks and other features WordPress has no counterpart for)
 
 For a design that is plain HTML, or a theme that must match to the pixel, use html-to-block-theme.
 

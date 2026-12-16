@@ -24,7 +24,11 @@ Read the theme's own scripts (`<dir>/original/scripts/`, listed in `facts.json` 
    <tool> add --out <dir> clock --block core/paragraph --label "Clock"
    ```
 
-   This registers the block style, loads `assets/js/clock.js` on pages that use it, and leaves the file for you to write. Its CSS goes in the block's stylesheet.
+   This registers the block style, loads `assets/js/clock.js` on pages that use it, and puts an empty rule in the block's stylesheet. You write both. With `--style` there is no script: that is how to register any block style with CSS.
+
+A button that runs a script is `core/button` as a real button: `<!-- wp:button {"tagName":"button","className":"is-style-drag"} --><div class="wp-block-button is-style-drag"><button type="button" class="wp-block-button__link wp-element-button">Allow dragging</button></div><!-- /wp:button -->`. The class is on the wrapper.
+
+One file can hold several scripts, and a copy of a library or two before them. A script in `failed` is gone: say so, and do not guess what it did.
 
 Name in the summary what was ported, with what, and what was not.
 
@@ -37,7 +41,7 @@ Name in the summary what was ported, with what, and what was not.
 - What a pointer can do, a keyboard can too. Keys that jump between posts leave alone a key pressed in a field or with a modifier.
 - Words that a person reads come from PHP through the filter `script_module_data_<slug>-<name>`, so that they can be translated. The script reads them as JSON from the element `#wp-script-module-data-<slug>-<name>`.
 - No `innerHTML`, no `eval`, no request to another site ✓.
-- Try it in a browser, at both widths: press what can be pressed. `check` sees still pages only. If you have no browser to drive, say in the summary that it was not tried.
+- Try it with `try`, at both widths. `check` sees still pages only. Full screen cannot be tried without a window: say so.
 
 **Left out:** what `facts.json` calls a service, such as trackers and share buttons from another company. They need somebody's account, or send visitors' data away. `plugins.md` has what to recommend instead.
 
@@ -56,10 +60,16 @@ The `/ ""` keeps screen readers from reading the glyph. Declare the font in `the
 
 ## Pictures
 
-`facts.json` lists the downloaded pictures under `images`, by their old address. Look at each: one may be a picture of an error. Copy those the theme uses to `assets/images/` in the theme.
+`facts.json` lists the downloaded pictures under `images`, by their old address. Look at each: one may be a picture of an error. Name those the theme uses as `assets/images/<name>`, and `check` copies them into the theme.
 
 - In CSS: `url(../../images/name.png)`. Never in `styles/blocks/`, where WordPress does not resolve the address ✓.
-- A sprite is one picture of many: show a part of it with `background-position`, at the size the original's CSS gives.
+- A sprite is one picture of many. At a fixed size, show a part of it with `background-position`, as the original's CSS does. For a piece that must stretch or stand alone, cut it out:
+
+  ```bash
+  <tool> crop <dir>/images/sprite.png --out <dir> --box 0,36,536,22 --to title-bar.png
+  ```
+
+- **A window or frame drawn with pictures** has a fixed width in the original, and must shrink on a phone. One picture of the whole frame is `border-image` on the post: `border: 22px solid; border-image: url(../../images/frame.png) 22 fill / 22px stretch`, where the numbers are the width of its edges. A title bar with buttons at its ends is three backgrounds on one box, each from its own piece: the left end, the right end, and the middle with `repeat-x` behind them.
 - In a template or part, which are plain HTML and cannot name a theme file: a pattern holds the block, and the template names the pattern, `<!-- wp:pattern {"slug":"<slug>/slides"} /-->`. `patterns/slides.php`:
 
   ```php

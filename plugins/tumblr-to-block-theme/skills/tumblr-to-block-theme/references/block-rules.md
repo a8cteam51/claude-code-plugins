@@ -82,6 +82,8 @@ Settle every visual detail on the lowest rung that does it:
 - The Previous and Next links of a list take no border or padding; those of a single post (`core/post-navigation-link`) do. `layouts.md` has the CSS for the first.
 - A template part cannot be sticky, and a sticky group inside one only sticks within it.
 - With `"inherit":true` a query ignores its other settings. Leave them out.
+- In a constrained or flow group the first child loses its top margin and the last its bottom margin. Use the group's padding.
+- `"borderColor"` beside `"border":{"top":…}` draws all four sides. Put the colour inside the side: `"border":{"top":{"width":"1px","style":"solid","color":"#ccc"}}`.
 - `core/column` adds its padding to its width, and so does a paragraph in a constrained group. Pad a group around it.
 - A font size preset in a block's attributes beats any stylesheet. Where a post format has another size, leave the preset out and set both sizes in the block's CSS.
 - A gallery is cropped to equal tiles and drops to two columns on phones, unless its CSS says otherwise.

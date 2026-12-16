@@ -165,7 +165,54 @@ A date or a type icon in the margin: a row in the post, which stacks on phones. 
 
 ## Menus and panels that open
 
-A drop-down, a pop-up or a tab that shows text or links is `core/details`, which opens in place. A long menu behind a button is Navigation with `"overlayMenu":"always"`.
+A drop-down, a pop-up or a tab that shows text or links is `core/details`, which opens in place. A long menu behind a button is Navigation with `"overlayMenu":"always"`. A menu of links alone, which opens on hover, is Navigation with `core/navigation-submenu` in it.
+
+**A row of drop-downs**, such as a menu bar, is a flex group of Details blocks. Give them the same `"name"`, and one closes another. What is in each goes in **one** group, which hangs below. Register `menu` for `core/details` (`add menu --block core/details --style`), and in `core-details.css`:
+
+```css
+.wp-block-details.is-style-menu {
+	position: relative;
+}
+
+.wp-block-details.is-style-menu > summary {
+	list-style: none;
+}
+
+.wp-block-details.is-style-menu > .wp-block-group {
+	position: absolute;
+	z-index: 2;
+	top: 100%;
+	left: 0;
+	width: max-content;
+	margin-block: 0;
+}
+```
+
+Details does not close on Escape or on a press beside it. Where the original's menus do, that is a small script.
+
+**Links that show one type of post** are WordPress's own lists by post format: `/?post_format=image`, with `gallery`, `quote`, `link`, `chat`, `audio` and `video`. Text posts have no such list, and neither have asks. The list covers the whole blog, where the original's script hid posts on one page.
+
+## Fixed parts beside the posts
+
+A menu bar, an icon column or a box that stays where it is while the posts scroll. Each is a group with a block style (`add desktop-icons --block core/group --style`), and its place is CSS:
+
+```css
+.wp-block-group.is-style-desktop-icons {
+	margin-block: 0;
+}
+
+@media (width > 1000px) {
+	.wp-block-group.is-style-desktop-icons {
+		position: fixed;
+		top: 60px;
+		right: 36px;
+	}
+}
+```
+
+- The group that holds them says `"blockGap":"0"`: the gap moves fixed children too.
+- Below the width where they would cover the posts, they stand in the page, above the posts. An original without a phone layout has no such width: take that of the posts and the parts together.
+- A bar at the top that is fixed needs the same space above `main`, and `scroll-margin-top` on the posts if keys jump to them.
 
 ## CSS most themes need
 

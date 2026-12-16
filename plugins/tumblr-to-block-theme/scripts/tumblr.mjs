@@ -5,30 +5,40 @@
  *   tumblr.mjs prepare <theme.html> --name "<Theme name>" --out <dir> [--background #fff] [--title-color #222] [--accent #0c7db7] [--css '<rules>']
  *   tumblr.mjs sidebar --out <dir> left|right [--width 300px] [--gap 40px] [--band] [--edge] [--static] [--only single]
  *   tumblr.mjs add     --out <dir> masonry|keys
- *   tumblr.mjs add     --out <dir> <new-name> --block core/group [--label "Snow"]
+ *   tumblr.mjs add     --out <dir> <new-name> --block core/group [--label "Snow"] [--style]
+ *   tumblr.mjs crop    <picture> --out <dir> --box <left>,<top>,<width>,<height> --to <name>.png
  *   tumblr.mjs serve   --out <dir> [--port 9480] [--plugins jetpack,blocks/modal]
  *   tumblr.mjs block   [--port 9480] '<!-- wp:name {…} /-->'
  *   tumblr.mjs measure --out <dir> [--view index] [--theme [--port 9480]] <selector>…
  *   tumblr.mjs check   --out <dir> [--port 9480] [--only index,single,…]
+ *   tumblr.mjs try     --out <dir> [--port 9480] [--view single] [--width 390] click:<selector> key:Escape drag:<selector>:80,40 …
  *
  * prepare renders the Tumblr theme with the sample posts into <out>/original/, writes what the
  * theme holds to <out>/facts.json, and copies the starter theme to <out>/<slug>/ with the fonts.
  * The render runs the theme's own scripts; --static leaves them out. --css adds rules to the render alone.
+ * It also takes pictures of the original, writes what it measures there into the new theme's theme.json and
+ * styles/blocks/post.json, and lists the theme's own tags with their blocks in <out>/tags.md.
  * sidebar rewrites the starter's templates to a sidebar beside the posts: the header part goes in it, or
  * with --band stays on top, across the page, and a new sidebar part goes in it. With --edge the sidebar stands
  * at the edge of the window, not beside a centred column. With --static it scrolls away with the page. --only
  * names the templates that get it.
  * add copies a behaviour into the theme, as a script and a block style of its block. A new name with --block gets an
- * empty script, wired in the same way.
- * serve runs the theme in WordPress Playground with the same sample posts. --plugins adds plugins: a slug is one of
- * WordPress.org, blocks/<slug> one of the Special Projects blocks, owner/repo the latest release of a GitHub plugin.
+ * empty script and an empty rule, wired in the same way. With --style it gets the rule alone.
+ * crop cuts one piece out of a picture, such as an icon out of a sprite, into the theme's assets/images/.
+ * serve runs the theme in WordPress Playground with the same sample posts, and the plugins that prepare found a use
+ * for, switched off. --plugins adds others: a slug is one of WordPress.org, blocks/<slug> one of the Special Projects
+ * blocks, owner/repo the latest release of a GitHub plugin.
  * block prints a block as the editor of the running site saves it, for a block whose HTML is hard to write by hand.
  * measure prints the boxes and type of the original's elements or, with --theme, of the block theme's.
- * check compares the two in Chrome and validates every template, part and pattern in the block editor.
+ * check compares the two in Chrome and validates every template, part and pattern in the block editor, then switches
+ * the plugins on, looks once more, and switches them off. It copies pictures that the theme names from <out>/images/.
+ * try does what a visitor does, step by step: click, key, drag (drag:<selector>@<left>,<top>:<x>,<y> takes hold of it
+ * at that spot), scroll, wait, read, count and shot. It ends with a picture of the screen.
  *
  * How a tag or a block resolves follows Automattic/tumblr-theme-garden.
  */
 import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -56,7 +66,7 @@ const POSTS_PER_PAGE = 8;
 
 const { values: flags, positionals } = parseArgs( {
 	allowPositionals: true,
-	options: { name: { type: 'string' }, out: { type: 'string' }, port: { type: 'string', default: '9480' }, only: { type: 'string' }, view: { type: 'string', default: 'index' },
+	options: { name: { type: 'string' }, box: { type: 'string' }, to: { type: 'string' }, style: { type: 'boolean' }, out: { type: 'string' }, port: { type: 'string', default: '9480' }, only: { type: 'string' }, view: { type: 'string', default: 'index' },
 		background: { type: 'string', default: '#ffffff' }, 'title-color': { type: 'string', default: '#222222' }, accent: { type: 'string', default: '#0c7db7' }, css: { type: 'string', default: '' }, theme: { type: 'boolean' }, width: { type: 'string', default: '300px' }, gap: { type: 'string', default: '40px' }, band: { type: 'boolean' }, edge: { type: 'boolean' }, static: { type: 'boolean' }, plugins: { type: 'string', default: '' }, block: { type: 'string' }, label: { type: 'string' }, help: { type: 'boolean' } },
 } );
 const [ command, ...inputs ] = positionals;
@@ -200,7 +210,7 @@ function postData( post, index ) {
 		audio: '<audio controls style="width:100%" src="../sample/audio.mp3"></audio>', rawaudiourl: '../sample/audio.mp3', externalaudiourl: '', albumarturl: '', trackname: 'Sample track', artist: 'Jane Doe', album: 'Sample album',
 		video: `<video controls style="width:100%" src="../sample/video.mp4" poster="${ media( 'photo-1.jpg' ) }"></video>`,
 		author: 'John Doe', postauthorname: 'John Doe', postauthortitle: sample.title, postblogname: sample.title, postauthorurl: 'index.html',
-		postnotes: `<ol class="notes">${ sample.comments.map( ( comment ) => `<li class="note"><a href="#" class="avatar_frame"><img src="${ media( 'avatar.png' ) }" class="avatar" alt=""></a><span class="action"><b>${ comment.author }</b> says: ${ comment.text }</span><div class="clear"></div></li>` ).join( '' ) }</ol>`,
+		postnotes: `<ol class="notes">${ sample.comments.map( ( comment ) => `<li class="note"><a href="#" class="avatar_frame"><img src="${ media( 'avatar.png' ) }" class="avatar" width="16" height="16" alt=""></a><span class="action"><b>${ comment.author }</b> says: ${ comment.text }</span><div class="clear"></div></li>` ).join( '' ) }</ol>`,
 	};
 }
 
@@ -464,6 +474,8 @@ async function prepare() {
 	const slug = flags.name.toLowerCase().replace( /[^a-z0-9]+/g, '-' ).replace( /^-|-$/g, '' );
 	const theme = join( out, slug );
 	const written = existsSync( theme );
+	// Until somebody edits it, the draft follows a new set of colours or rules.
+	const drafted = written && existsSync( join( out, 'draft.json' ) ) && readFileSync( join( out, 'draft.json' ), 'utf8' ) === readFileSync( join( theme, 'theme.json' ), 'utf8' );
 	const raw = readFileSync( input, 'utf8' );
 	if ( ! /\{block:Posts\b/i.test( raw ) ) {
 		fail( `${ input } has no {block:Posts}: it is not a Tumblr theme's HTML` );
@@ -488,7 +500,7 @@ async function prepare() {
 		}
 		try {
 			if ( /fonts\.googleapis\.com/.test( href ) ) {
-				await localFonts( href.replace( /^http:/, 'https:' ), join( written ? join( out, 'fonts' ) : theme, 'assets/fonts' ), fonts );
+				await localFonts( href.replace( /^http:/, 'https:' ), join( written && ! drafted ? join( out, 'fonts' ) : theme, 'assets/fonts' ), fonts );
 				continue;
 			}
 			const css = await fetchText( href );
@@ -505,7 +517,7 @@ async function prepare() {
 		const url = unescape( href ).replace( /^(https?:)?\/\//, 'https://' );
 		if ( ! imported.has( url ) ) {
 			imported.add( url );
-			await localFonts( url, join( written ? join( out, 'fonts' ) : theme, 'assets/fonts' ), fonts ).catch( ( error ) => failed.push( `${ url } (${ error.message })` ) );
+			await localFonts( url, join( written && ! drafted ? join( out, 'fonts' ) : theme, 'assets/fonts' ), fonts ).catch( ( error ) => failed.push( `${ url } (${ error.message })` ) );
 		}
 	}
 	// Scripts are kept beside the render, to read and to run in it. They never go into the theme.
@@ -533,6 +545,7 @@ async function prepare() {
 			entry.replacedBy = src ? REPLACED_BY.find( ( [ name ] ) => name.test( basename( src ) ) )?.[ 1 ] : undefined;
 		} catch ( error ) {
 			entry.kind = `not found (${ error.message })`;
+			failed.push( `${ src } (${ error.message }): what it did is unknown, so it is left out` );
 		}
 	}
 	for ( const [ view, html ] of Object.entries( pages ) ) {
@@ -541,6 +554,8 @@ async function prepare() {
 			return flags.static ? '' : locals.get( src || body ) ?? '';
 		} ).replace( /<iframe\b[^>]*src=["'](?:["']|[^"']*tumblr\.com)[^>]*>(?:\s*<\/iframe>)?/gi, '' );
 		replaced.forEach( ( to, from ) => ( page = page.replaceAll( from, to ) ) );
+		// What a script puts there from Tumblr itself is no part of the design.
+		page += '\n<style>iframe[src*="tumblr.com"]{display:none!important}</style>\n';
 		page += flags.css && `\n<style>${ flags.css }</style>\n`;
 		writeFileSync( join( out, 'original', `${ view }.html` ), page );
 		if ( [ 'index', 'single' ].includes( view ) ) {
@@ -560,7 +575,7 @@ async function prepare() {
 
 	const everything = Object.values( pages ).join( '\n' );
 	const css = [ everything, ...stylesheets.map( ( { file } ) => readFileSync( join( out, file ), 'utf8' ) ) ].join( '\n' );
-	const fontSources = await otherFonts( css, join( written ? join( out, 'fonts' ) : theme, 'assets/fonts' ), fonts, failed );
+	const fontSources = await otherFonts( css, join( written && ! drafted ? join( out, 'fonts' ) : theme, 'assets/fonts' ), fonts, failed );
 	const images = {};
 	for ( const url of new Set( css.replace( /@font-face\s*\{[^}]*\}/g, '' ).replace( script, '' ).match( /(?:https?:)?\/\/[^\s"'()<>?,]+\.(?:png|jpe?g|gif|svg|webp)\b/gi ) ?? [] ) ) {
 		if ( SERVICES.test( url ) ) {
@@ -579,19 +594,205 @@ async function prepare() {
 			} );
 		}
 	}
+	const code = scripts.filter( ( { file } ) => file ).map( ( { file } ) => readFileSync( join( out, file ), 'utf8' ) ).join( '\n' );
 	const facts = {
 		name: flags.name, slug, theme,
-		licence: [ ...new Set( raw.split( '\n' ).map( ( line ) => line.replace( /<!--|-->|<[^>]*>|\{[^}]*\}|&\w+;/g, ' ' ).replace( /\s+/g, ' ' ).trim() ).filter( ( line ) => /licen[sc]e|copyright|creative commons|all rights|terms:|author:|theme by|credit|permission|redistribut|free to use|do not (remove|delete|copy|modify|edit)/i.test( line ) && line.length > 12 && line.length < 300 ) ) ].slice( 0, 10 ),
+		licence: [ ...new Set( raw.replace( /\b(by|from):?\s*((?:<[^>]*>|\s)+)(?=[^\s<{])/gi, ( all, word, tags ) => ( tags.length < 200 ? `${ word } ` : all ) ).split( '\n' ).map( ( line ) => line.replace( /<!--|-->|<[^>]*>|\{[^}]*\}|&\w+;/g, ' ' ).replace( /\s+/g, ' ' ).trim() ).filter( ( line ) => /licen[sc]e|copyright|creative commons|all rights|terms:|author:|themes? (by|from)|\bfrom (https?:\/\/)?[\w-]+(\.[\w-]+)+|(designed|made|created) by|art by|credit|permission|redistribut|free to use|do not (remove|delete|copy|modify|edit)/i.test( line ) && line.length > 7 && line.length < 300 ) ) ].slice( 0, 10 ),
 		options: [ ...options.values() ].map( ( { name, value, choices } ) => ( { name, default: value, ...( choices.length > 1 && { choices } ) } ) ),
 		blogAppearance: Object.fromEntries( [ [ 'BackgroundColor', BLOG.backgroundcolor ], [ 'TitleColor', BLOG.titlecolor ], [ 'AccentColor', BLOG.accentcolor ], [ 'TitleFont', BLOG.titlefont ], [ 'BodyFont', BLOG.bodyfont ] ].filter( ( [ tag ] ) => new RegExp( `\\{(RGB)?${ tag }\\}`, 'i' ).test( raw ) ) ),
 		...( flags.css && { addedCss: flags.css } ),
 		postTypes: [ ...seen.formats ], dropped: [ ...seen.dropped ].sort(), unknown: [ ...seen.unknown ].sort(), repairs: [ ...notes ],
 		fontFace: fonts,
 		fontSources, images, stylesheets, failed, scripts,
+		dates: readDates( raw ), plugins: likelyPlugins( raw, code, options ),
 	};
+	const tags = join( out, 'tags.md' );
+	writeFileSync( tags, tagRows( raw ) );
 	writeFileSync( join( out, 'facts.json' ), JSON.stringify( facts, null, 2 ) );
+	// The pictures of the original, for check to compare with, and the values of its first post.
+	const jobs = Object.keys( pages ).flatMap( ( view ) => [ 1200, 390, 320 ].map( ( width ) => ( chrome ) => capture( chrome, out, view, width ) ) );
+	const [ drawn, ...sides ] = await together( [ ( chrome ) => readDesign( chrome, out ), ...jobs ] );
 	console.log( JSON.stringify( facts, null, 2 ) );
+	sides.flatMap( ( { hidden } ) => hidden ).forEach( ( line ) => console.log( line ) );
+	console.log( `\n== The design, measured on the original${ written && ! drafted ? '' : ' and written into the theme' }: look at the pictures, and correct what is wrong` );
+	draft( drawn, facts, ! written || drafted ).forEach( ( line ) => console.log( `   ${ line }` ) );
+	console.log( `\n   pictures of the original: ${ join( out, 'original/captures' ) }/{index,single,page,…}-{1200,390}.png\n   the theme's tags and their blocks: ${ tags }` );
 	console.log( `TUMBLR_PREPARED theme=${ theme }${ written ? ' (kept as it was)' : '' } original=${ join( out, 'original' ) } facts=${ join( out, 'facts.json' ) }` );
+}
+
+const DATES = {
+	dayofmonth: 'j', dayofmonthwithzero: 'd', dayofmonthsuffix: 'S', dayofweek: 'l', shortdayofweek: 'D', dayofweeknumber: 'N', dayofyear: 'z', weekofyear: 'W', month: 'F', shortmonth: 'M', monthnumber: 'n', monthnumberwithzero: 'm',
+	year: 'Y', shortyear: 'y', ampm: 'a', capitalampm: 'A', '12hour': 'g', '12hourwithzero': 'h', '24hour': 'G', '24hourwithzero': 'H', minutes: 'i', seconds: 's', beats: 'B', timestamp: 'U',
+};
+
+/** Each run of date tags in the theme, as the format attribute of core/post-date. */
+function readDates( raw ) {
+	const tag = `\\{(?:${ Object.keys( DATES ).join( '|' ) })\\}`;
+	const runs = raw.match( new RegExp( `${ tag }(?:[^<>{}]{0,12}${ tag })*`, 'gi' ) ) ?? [];
+	return Object.fromEntries( [ ...new Set( runs ) ].map( ( run ) => [ run, run.replace( /\{(\w+)\}|([a-z\\])/gi, ( _, name, letter ) => ( name ? DATES[ name.toLowerCase() ] : `\\${ letter }` ) ).replace( /&nbsp;|\s+/g, ' ' ) ] ) );
+}
+
+/** The rows of tumblr-map.md for the tags this theme uses, with what is said around its tables. */
+function tagRows( raw ) {
+	const used = new Set( [ ...raw.matchAll( /\{\/?((?:block:)?[a-z0-9]+)[^{}\n]*\}/gi ) ].flatMap( ( [ , name ] ) => [ name, name.replace( /^(RGB|JSPlaintext|JS|Plaintext|URLEncoded)(?=[A-Z])/, '' ), name.replace( /^block:/i, '' ) ] ).map( ( name ) => name.toLowerCase() ) );
+	const uses = ( row ) => {
+		const cell = row.split( '|' )[ 1 ];
+		const names = [ ...cell.matchAll( /\{([^{}]+)\}/g ) ].map( ( [ , name ] ) => name.toLowerCase() );
+		const paths = [ ...cell.matchAll( /`(\/\w+)`/g ) ].map( ( [ , path ] ) => path );
+		return ! names.length && ! paths.length || names.some( ( name ) => ( name.endsWith( '…' ) ? [ ...used ].some( ( item ) => item.startsWith( name.slice( 0, -1 ) ) ) : used.has( name ) ) ) || paths.some( ( path ) => new RegExp( `["'/]${ path.slice( 1 ) }\\b` ).test( raw ) );
+	};
+	const map = readFileSync( join( ROOT, 'skills/tumblr-to-block-theme/references/tumblr-map.md' ), 'utf8' );
+	return map.split( '\n' ).filter( ( line, index, lines ) => ! line.startsWith( '|' ) || /^\|[-| ]+\|$/.test( line ) || /^\|[-| ]+\|$/.test( lines[ index + 1 ] ?? '' ) || uses( line ) ).join( '\n' );
+}
+
+/** The plugins that plugins.md recommends for what this theme does, for serve to have ready. */
+function likelyPlugins( raw, code, options ) {
+	const off = [ ...options.values() ].some( ( { name, value } ) => /infinite|endless|load ?more/i.test( name ) && /^(0|)$/.test( value ) );
+	return [
+		[ 'query-loop-load-more', ! off && /infinite-?_?scroll|load-?_?more/i.test( raw + code ) ],
+		[ 'jetpack', /\{(Like|Reblog)Button|\{ReblogURL|\{block:RelatedPosts|addthis|sharethis|facebook\.com\/shar|twitter\.com\/(share|intent)|pinterest\.com\/pin\/create|flexslider|bxslider|nivo/i.test( raw ) ],
+		[ 'blocks/scroll-to-top', /(scroll|back|go)-?_?to-?_?top/i.test( raw ) ],
+		[ 'blocks/marquee', /<marquee/i.test( raw ) ],
+		[ 'a8cteam51/a8csp-holiday-snow', /snow-?(storm|fall|flake)/i.test( raw + code ) ],
+	].filter( ( [ , wanted ] ) => wanted ).map( ( [ name ] ) => name );
+}
+
+/**
+ * What can be measured without knowing the theme's class names: the first sample post is found by its words. A post's box
+ * is the outermost thing around it, and around no other post, that has a background, a border or a shadow.
+ */
+const DESIGN = `( () => {
+	const holding = ( words, root = document.body ) => {
+		const walker = document.createTreeWalker( root, NodeFilter.SHOW_TEXT );
+		while ( walker.nextNode() ) {
+			const element = walker.currentNode.parentElement;
+			if ( walker.currentNode.textContent.trim().startsWith( words ) && element.getClientRects().length && ! /^(SCRIPT|STYLE|TITLE)$/.test( element.tagName ) ) return element;
+		}
+	};
+	const clear = ( color ) => /^rgba\\(.*, 0\\)$/.test( color );
+	const type = ( element ) => {
+		if ( ! element ) return null;
+		const style = getComputedStyle( element );
+		return { size: parseFloat( style.fontSize ), line: parseFloat( style.lineHeight ) || 0, weight: style.fontWeight, family: style.fontFamily, color: style.color, transform: style.textTransform, spacing: style.letterSpacing, decoration: style.textDecorationLine };
+	};
+	const page = [ document.body, document.documentElement ].map( ( element ) => getComputedStyle( element ) );
+	const background = page.map( ( style ) => style.backgroundColor ).find( ( color ) => ! clear( color ) ) ?? 'rgb(255, 255, 255)';
+	const text = holding( 'The opening paragraph' );
+	if ( ! text ) return { background };
+	const next = holding( 'The caption of the photo' );
+	const parents = [];
+	for ( let element = text; element && element !== document.body && ! ( next && element.contains( next ) ); element = element.parentElement ) parents.push( element );
+	const boxes = next ? parents.filter( ( element ) => {
+		const style = getComputedStyle( element );
+		return element.getBoundingClientRect().height > 60 && ( ( ! clear( style.backgroundColor ) && style.backgroundColor !== background ) || [ 'Top', 'Right', 'Bottom', 'Left' ].some( ( side ) => parseFloat( style[ 'border' + side + 'Width' ] ) && style[ 'border' + side + 'Style' ] !== 'none' && ! clear( style[ 'border' + side + 'Color' ] ) ) || style.boxShadow !== 'none' || style.backgroundImage !== 'none' );
+	} ) : [];
+	const box = boxes.at( -1 );
+	const at = ( element ) => element.getBoundingClientRect();
+	const following = next && ( () => { let element = next; while ( element.parentElement && ! element.parentElement.contains( text ) ) element = element.parentElement; return element; } )();
+	const post = box ?? parents.at( -1 );
+	const look = box && getComputedStyle( box );
+	const heading = holding( 'A heading in the post' );
+	return {
+		background, picture: page.some( ( style ) => style.backgroundImage !== 'none' ),
+		body: type( text ), width: Math.round( at( text ).width ), link: type( text.querySelector( 'a' ) ), title: type( holding( 'A sample text post' ) ), heading: type( heading ), site: type( holding( 'Sample Blog' ) ), small: type( holding( 'garden', post ) ?? holding( '#garden', post ) ),
+		grid: following && Math.round( at( following.parentElement ).width ),
+		gap: following && Math.round( at( following ).top - at( post ).bottom ), below: following && at( following ).left < at( post ).right && at( following ).top > at( post ).top + 20,
+		box: box && { width: Math.round( at( box ).width ), left: Math.round( at( text ).left - at( box ).left ), background: look.backgroundColor, picture: look.backgroundImage !== 'none', radius: look.borderRadius, shadow: look.boxShadow, padding: [ look.paddingTop, look.paddingBottom ], border: Object.fromEntries( [ 'Top', 'Right', 'Bottom', 'Left' ].map( ( side ) => [ side.toLowerCase(), parseFloat( look[ 'border' + side + 'Width' ] ) && look[ 'border' + side + 'Style' ] !== 'none' ? [ look[ 'border' + side + 'Width' ], look[ 'border' + side + 'Style' ], look[ 'border' + side + 'Color' ] ] : null ] ) ) },
+	};
+} )()`;
+
+async function readDesign( chrome, out ) {
+	const read = async ( view ) => {
+		await chrome.width( 1200 );
+		await chrome.go( pathToFileURL( join( out, 'original', `${ view }.html` ) ).href );
+		return chrome.run( DESIGN );
+	};
+	const index = await read( 'index' );
+	// A grid of tiles shows no text on its front page. How a post is set is then on its own page.
+	return index.body ? index : { ...await read( 'single' ), box: null, gap: null, tiles: true };
+}
+
+/** Puts the measured values into the starter's theme.json and post style, and returns a line on each. */
+function draft( design, facts, write ) {
+	if ( ! design.body ) {
+		return [ 'nothing could be measured: the sample text is not on the index or the single view' ];
+	}
+	const { body, link, title, site, small, box } = design;
+	const lines = [];
+	const hex = ( color ) => {
+		const [ red, green, blue, alpha = 1 ] = color.match( /[\d.]+/g ).map( Number );
+		return '#' + [ red, green, blue, ...( alpha < 1 ? [ Math.round( alpha * 255 ) ] : [] ) ].map( ( part ) => Math.round( part ).toString( 16 ).padStart( 2, '0' ) ).join( '' );
+	};
+	const path = join( facts.theme, 'theme.json' ), stylePath = join( facts.theme, 'styles/blocks/post.json' );
+	const json = JSON.parse( readFileSync( join( ROOT, 'starter-theme/theme.json' ), 'utf8' ) );
+	const style = JSON.parse( readFileSync( join( ROOT, 'starter-theme/styles/blocks/post.json' ), 'utf8' ) );
+	const palette = { base: hex( design.background ), contrast: hex( body.color ), accent: hex( link?.color ?? body.color ) };
+	json.settings.color.palette.forEach( ( item ) => ( item.color = palette[ item.slug ] ) );
+	lines.push( `colours: page ${ palette.base }${ design.picture ? ', with a background picture, which is not set' : '' }, text ${ palette.contrast }, links ${ palette.accent }${ link && ! link.decoration.includes( 'underline' ) ? ', not underlined' : '' }` );
+	if ( link && ! link.decoration.includes( 'underline' ) ) {
+		json.styles.elements.link.typography = { textDecoration: 'none' };
+	}
+
+	const sizes = { small: small?.size, medium: body.size, large: title?.size, 'x-large': site?.size };
+	json.settings.typography.fontSizes.forEach( ( item ) => ( item.size = sizes[ item.slug ] ? `${ Math.round( sizes[ item.slug ] ) }px` : item.size ) );
+	json.styles.typography.lineHeight = body.line ? String( Math.round( body.line / body.size * 100 ) / 100 ) : 'normal';
+	lines.push( `sizes: text ${ Math.round( body.size ) }px/${ json.styles.typography.lineHeight } (medium), post title ${ title ? `${ Math.round( title.size ) }px` : 'not found' } (large), blog title ${ site ? `${ Math.round( site.size ) }px` : 'not found' } (x-large), tags ${ small ? `${ Math.round( small.size ) }px` : 'not found' } (small)` );
+
+	const families = [ [ 'body', 'Body', body.family ], ...( title && title.family !== body.family ? [ [ 'heading', 'Headings', title.family ] ] : [] ), ...( site && ! [ body.family, title?.family ].includes( site.family ) ? [ [ 'blog-title', 'Blog title', site.family ] ] : [] ) ];
+	json.settings.typography.fontFamilies = families.map( ( [ slug, name, fontFamily ] ) => {
+		const own = fontFamily.split( ',' ).map( ( item ) => item.trim().replace( /^["']|["']$/g, '' ) ).find( ( item ) => facts.fontFace[ item ] ?? facts.fontFace[ `Font ${ item }` ] );
+		const faces = own && ( facts.fontFace[ own ] ?? facts.fontFace[ `Font ${ own }` ] );
+		lines.push( `font, ${ name.toLowerCase() }: ${ fontFamily }${ faces ? `, ${ faces.length } file${ faces.length > 1 ? 's' : '' }` : '' }` );
+		return { slug, name, fontFamily: faces && ! facts.fontFace[ own ] ? fontFamily.replace( own, `Font ${ own }` ) : fontFamily, ...( faces && { fontFace: faces } ) };
+	} );
+	const heading = json.styles.elements.heading.typography;
+	if ( title ) {
+		Object.assign( heading, { fontWeight: title.weight, ...( title.line && { lineHeight: String( Math.round( title.line / title.size * 100 ) / 100 ) } ), ...( families.some( ( [ slug ] ) => slug === 'heading' ) && { fontFamily: 'var:preset|font-family|heading' } ) } );
+		lines.push( `post title: weight ${ title.weight }, ${ hex( title.color ) }${ title.transform === 'none' ? '' : `, ${ title.transform }` }. The headings have its weight${ design.heading && Math.abs( design.heading.size - title.size ) > 1 ? `; one inside a post is ${ Math.round( design.heading.size ) }px` : '' }` );
+	}
+	if ( site ) {
+		Object.assign( json.styles.blocks[ 'core/site-title' ].typography, { fontWeight: site.weight, ...( families.some( ( [ slug ] ) => slug === 'blog-title' ) && { fontFamily: 'var:preset|font-family|blog-title' } ) } );
+		lines.push( `blog title: weight ${ site.weight }, ${ hex( site.color ) }` );
+	}
+
+	const grid = design.gap !== null && design.grid && ! design.below;
+	const width = grid ? design.grid : box ? box.width : design.width;
+	json.settings.layout = { contentSize: `${ width }px`, wideSize: `${ width }px` };
+	lines.push( `width of ${ grid ? 'the grid' : 'a post' }: ${ width }px. wideSize is the same: set it to the width of the header or of posts and sidebar together` );
+	if ( box ) {
+		const border = Object.entries( box.border ).filter( ( [ , side ] ) => side );
+		const same = border.length === 4 && new Set( border.map( ( [ , side ] ) => side.join() ) ).size === 1;
+		const clear = /, 0\)$/.test( box.background );
+		const part = ( [ width, how, color ] ) => ( { width: `${ Math.max( 1, Math.round( parseFloat( width ) ) ) }px`, style: how, color: hex( color ) } );
+		json.settings.custom.post.gutter = `${ box.left }px`;
+		if ( ! clear ) {
+			json.settings.color.palette.push( { slug: 'surface', name: 'Post background', color: hex( box.background ) } );
+		}
+		style.styles = {
+			...( ! clear && { color: { background: 'var:preset|color|surface' } } ),
+			...( ( border.length || parseFloat( box.radius ) ) && { border: { ...( same ? part( border[ 0 ][ 1 ] ) : Object.fromEntries( border.map( ( [ side, value ] ) => [ side, part( value ) ] ) ) ), ...( parseFloat( box.radius ) && { radius: box.radius } ) } } ),
+			...( box.shadow !== 'none' && { shadow: box.shadow } ),
+			spacing: { padding: { top: `${ Math.round( parseFloat( box.padding[ 0 ] ) ) }px`, bottom: `${ Math.round( parseFloat( box.padding[ 1 ] ) ) }px` } },
+		};
+		lines.push( `post box: ${ clear ? 'no background' : hex( box.background ) }, ${ border.length ? border.map( ( [ side, value ] ) => `${ side } ${ part( value ).width } ${ value[ 1 ] } ${ hex( value[ 2 ] ) }` ).join( ', ' ) : 'no border' }, radius ${ box.radius }, shadow ${ box.shadow }, text ${ box.left }px in (the gutter)${ box.picture ? '. A PICTURE IS ITS BACKGROUND, which is not set' : '' }` );
+	} else {
+		lines.push( design.tiles ? 'the index shows no post text: a grid of tiles, or titles alone. See layouts.md' : 'post box: none, the post stands on the page' );
+	}
+	if ( design.gap > 0 && design.gap < 300 && design.below ) {
+		lines.push( `between posts: ${ design.gap }px` );
+		const posts = join( facts.theme, 'parts/posts.html' );
+		if ( write ) {
+			writeFileSync( posts, readFileSync( posts, 'utf8' ).replace( /(<!-- wp:post-template \{"style":\{"spacing":\{"blockGap":)"[^"]*"/, `$1"${ design.gap }px"` ) );
+		}
+	} else if ( design.gap !== null && ! design.below ) {
+		lines.push( 'the posts stand beside each other: a grid, see layouts.md' );
+	}
+	if ( write ) {
+		writeFileSync( path, JSON.stringify( json, null, '\t' ) + '\n' );
+		writeFileSync( join( facts.theme, '../draft.json' ), JSON.stringify( json, null, '\t' ) + '\n' );
+		writeFileSync( stylePath, JSON.stringify( style, null, '\t' ) + '\n' );
+	}
+	return lines;
 }
 
 /* ---------------------------------------------------------------- serve */
@@ -687,6 +888,9 @@ const BEHAVIOURS = {
 };
 
 function add() {
+	if ( flags.style && ! flags.block ) {
+		fail( '--style needs --block core/<name>: the block that gets the style' );
+	}
 	const { theme, slug } = readFacts();
 	const prefix = slug.replace( /-/g, '_' ).replace( /^(\d)/, 'theme_$1' );
 	const path = join( theme, 'functions.php' );
@@ -700,12 +904,18 @@ function add() {
 		const list = php.match( /\$stylesheets = array\(\n([\s\S]*?)\t\);/ )?.[ 1 ] ?? fail( `${ path } has no $stylesheets list any more: add ${ name } by hand from ${ join( ROOT, 'behaviours' ) }` );
 		const file = `${ behaviour.block.replace( '/', '-' ) }.css`;
 		const sheet = join( theme, 'assets/css/blocks', file );
-		mkdirSync( join( theme, 'assets/js' ), { recursive: true } );
-		writeFileSync( join( theme, `assets/js/${ name }.js` ), own ? `/**\n * Says what it does, and what the page does without it.\n */\nfor ( const block of document.querySelectorAll( '.is-style-${ name }' ) ) {\n}\n` : readFileSync( join( ROOT, `behaviours/${ name }.js` ), 'utf8' ) );
+		if ( own && php.includes( `'name'  => '${ name }'` ) ) {
+			fail( `the theme has ${ name } already` );
+		}
+		if ( ! flags.style ) {
+			mkdirSync( join( theme, 'assets/js' ), { recursive: true } );
+		}
+		flags.style || writeFileSync( join( theme, `assets/js/${ name }.js` ), own ? `/**\n * Says what it does, and what the page does without it.\n */\nfor ( const block of document.querySelectorAll( '.is-style-${ name }' ) ) {\n}\n` : readFileSync( join( ROOT, `behaviours/${ name }.js` ), 'utf8' ) );
 		const style = join( ROOT, `behaviours/${ name }.css` );
-		const styled = ! own && existsSync( style );
+		const styled = own || existsSync( style );
+		const selector = `.wp-block-${ behaviour.block.replace( /^core\//, '' ).replace( '/', '-' ) }.is-style-${ name }`;
 		if ( styled ) {
-			writeFileSync( sheet, [ existsSync( sheet ) && readFileSync( sheet, 'utf8' ).trim(), readFileSync( style, 'utf8' ).trim() ].filter( Boolean ).join( '\n\n' ) + '\n' );
+			writeFileSync( sheet, [ existsSync( sheet ) && readFileSync( sheet, 'utf8' ).trim(), own ? `${ selector } {\n}` : readFileSync( style, 'utf8' ).trim() ].filter( Boolean ).join( '\n\n' ) + '\n' );
 		}
 		if ( styled && ! list.includes( `'${ behaviour.block }'` ) ) {
 			const rows = [ ...list.matchAll( /'([\w\/-]+)'\s*=>\s*'([\w.-]+)'/g ) ].map( ( [ , block, css ] ) => [ block, css ] ).concat( [ [ behaviour.block, file ] ] ).sort( ( [ one ], [ two ] ) => ( one < two ? -1 : 1 ) );
@@ -716,11 +926,15 @@ function add() {
 			php = `${ php.trimEnd() }
 
 /**
- * Registers the block styles that come with a script.
+ * Registers the block styles whose look is in a stylesheet or a script.
  */
 function ${ prefix }_behaviours() {
 }
 add_action( 'init', '${ prefix }_behaviours' );
+`;
+		}
+		if ( ! flags.style && ! php.includes( `${ prefix }_behaviour_scripts` ) ) {
+			php = `${ php.trimEnd() }
 
 /**
  * Loads the script of a block style, on the pages that use the style.
@@ -748,8 +962,8 @@ add_filter( 'render_block', '${ prefix }_behaviour_scripts', 10, 2 );
 		}
 		const styles = Object.entries( behaviour.styles );
 		php = php.replace( `function ${ prefix }_behaviours() {\n`, ( start ) => start + styles.map( ( [ style, label ] ) => `\tregister_block_style(\n\t\t'${ behaviour.block }',\n\t\tarray(\n\t\t\t'name'  => '${ style }',\n\t\t\t'label' => __( '${ label }', '${ slug }' ),\n\t\t)\n\t);\n` ).join( '' ) )
-			.replace( '\t$scripts = array(\n', ( start ) => start + styles.map( ( [ style ] ) => `\t\t'${ style }' => '${ name }',\n` ).join( '' ) );
-		console.log( `TUMBLR_ADDED ${ name }: give ${ behaviour.block } the class ${ styles.map( ( [ style ] ) => `is-style-${ style }` ).join( ' or ' ) }` );
+			.replace( '\t$scripts = array(\n', ( start ) => start + ( flags.style ? [] : styles ).map( ( [ style ] ) => `\t\t'${ style }' => '${ name }',\n` ).join( '' ) );
+		console.log( `TUMBLR_ADDED ${ name }: give ${ behaviour.block } the class ${ styles.map( ( [ style ] ) => `is-style-${ style }` ).join( ' or ' ) }, in its attributes and its HTML${ own ? `. The style is registered. Write its CSS in assets/css/blocks/${ file }, where ${ selector } is waiting${ flags.style ? '' : `, and its script in assets/js/${ name }.js, which does nothing yet` }${ behaviour.block === 'core/button' ? '. On a button the class is on the wrapper: the link or button itself is .wp-block-button__link inside it' : '' }` : '' }` );
 	}
 	// One column of arrows in each list, as WordPress's coding standard has it.
 	php = php.replace( /(\$scripts = array\(\n)([\s\S]*?)(\t\);)/, ( _, start, rows, end ) => {
@@ -788,8 +1002,9 @@ async function serve() {
 	const blueprint = join( out, 'blueprint.json' );
 	// The site gets a logo only where the theme shows the blog's avatar.
 	const logo = [ 'index', 'single' ].some( ( view ) => /avatar\.png/.test( readFileSync( join( out, 'original', `${ view }.html` ), 'utf8' ).replace( /<head[\s\S]*?<\/head>|<ol class="notes">[\s\S]*?<\/ol>/gi, '' ) ) ) ? 1 : 0;
-	const names = flags.plugins.split( ',' ).filter( Boolean );
-	const plugins = ( await Promise.all( names.map( pluginSource ) ) ).map( ( pluginData ) => ( { step: 'installPlugin', pluginData, options: { activate: true } } ) );
+	// Installed and switched off: check switches them on for a second look, and off again.
+	const names = [ ...new Set( [ ...facts.plugins ?? [], ...flags.plugins.split( ',' ).filter( Boolean ) ] ) ];
+	const plugins = ( await Promise.all( names.map( pluginSource ) ) ).map( ( pluginData ) => ( { step: 'installPlugin', pluginData, options: { activate: false } } ) );
 	// In development mode WordPress sees a pattern that is added while the site runs. Jetpack is offline: what needs a
 	// WordPress.com connection is not there.
 	plugins.unshift( { step: 'defineWpConfigConsts', consts: { WP_DEVELOPMENT_MODE: 'theme', ...( names.includes( 'jetpack' ) && { JETPACK_DEV_DEBUG: true } ) } } );
@@ -910,7 +1125,7 @@ async function measure() {
 			await chrome.go( flags.theme ? `http://127.0.0.1:${ flags.port }${ VIEWS[ flags.view ] }` : pathToFileURL( join( resolve( flags.out ), 'original', `${ flags.view }.html` ) ).href );
 			console.log( `\n== ${ flags.view } of the ${ flags.theme ? 'block theme' : 'original' } at ${ width }: left,top width x height` );
 			if ( ! flags.theme ) {
-				await reportHidden( chrome );
+				( await readHidden( chrome ) ).forEach( ( line ) => console.log( line ) );
 			}
 			console.log( await chrome.run( `${ JSON.stringify( inputs ) }.flatMap( ( selector ) => [ ...document.querySelectorAll( selector ) ].filter( ( element ) => element.getClientRects().length ).slice( 0, 3 ).map( ( element, index, { length } ) => {
 				const box = element.getBoundingClientRect(), style = getComputedStyle( element );
@@ -939,7 +1154,12 @@ const MEASURE = `( () => {
 		const style = getComputedStyle( element );
 		found[ text ] = { x: Math.round( box.left ), y: Math.round( box.top + box.height / 2 + scrollY ), size: style.fontSize, weight: style.fontWeight, style: style.fontStyle, color: style.color, family: style.fontFamily.split( ',' )[ 0 ].replace( /['"]/g, '' ), transform: style.textTransform };
 	}
-	return { found, all: all.join( ' ' ).toLowerCase().replace( /[^\\p{L}\\p{N}]+/gu, '' ), overflow: document.documentElement.scrollWidth - innerWidth, height: document.documentElement.scrollHeight };
+	// What stands in a closed menu, the pictures in view, and every word there is.
+	const shows = ( element ) => element.checkVisibility( { opacityProperty: true, visibilityProperty: true } );
+	const shut = [ ...document.querySelectorAll( 'a, button, summary, li, label' ) ].filter( ( element ) => ! shows( element ) && ! element.querySelector( 'a, button, li, label' ) ).map( ( element ) => element.textContent.trim().replace( /\\s+/g, ' ' ) ).filter( ( text ) => text.length > 1 && text.length < 41 );
+	const pictures = [ ...document.querySelectorAll( '*' ) ].filter( ( element ) => shows( element ) && element.getBoundingClientRect().width > 1 ).flatMap( ( element ) => [ element.currentSrc ?? '', ...[ '', '::before', '::after' ].flatMap( ( part ) => { const style = getComputedStyle( element, part ); return [ ...( style.backgroundImage + style.borderImageSource ).matchAll( /url\\("([^"]+)"/g ) ].map( ( [ , address ] ) => address ); } ) ] ).filter( ( address ) => address.includes( '/images/' ) ).map( ( address ) => address.split( '/' ).pop() );
+	const words = [ ...document.body.querySelectorAll( 'script, style, noscript' ) ].reduce( ( text, element ) => text.replace( element.textContent, ' ' ), document.body.textContent ).toLowerCase().replace( /[^\\p{L}\\p{N}]+/gu, '' );
+	return { found, shut: [ ...new Set( shut ) ], pictures: [ ...new Set( pictures ) ], words, all: all.join( ' ' ).toLowerCase().replace( /\\s+/g, ' ' ).replace( /(\\d+) notes?\\b/g, ( _, count ) => count + ( count === '1' ? ' comment' : ' comments' ) ).replace( /[^\\p{L}\\p{N}]+/gu, '' ), overflow: document.documentElement.scrollWidth - innerWidth, height: document.documentElement.scrollHeight };
 } )()`;
 
 /** Sample text of the original that no visitor could see without the theme's scripts, by what hides it. */
@@ -961,14 +1181,52 @@ const HIDDEN = `( () => {
 	return causes;
 } )()`;
 
-async function reportHidden( chrome ) {
-	if ( chrome.errors.size ) {
-		console.log( `   script errors in the original: ${ [ ...chrome.errors ].join( '; ' ) }` );
-	}
+async function readHidden( chrome ) {
 	const causes = Object.entries( await chrome.run( HIDDEN ) );
-	if ( causes.length ) {
-		console.log( `   HIDDEN in the original, waiting for a script or a pointer: ${ causes.map( ( [ cause, count ] ) => `${ cause } x${ count }` ).join( ', ' ) }. If a script shows it on load, run prepare again with --css to do the same.` );
+	return [
+		...( chrome.errors.size ? [ `   script errors in the original: ${ [ ...chrome.errors ].join( '; ' ) }` ] : [] ),
+		...( causes.length ? [ `   HIDDEN in the original, waiting for a script or a pointer: ${ causes.map( ( [ cause, count ] ) => `${ cause } x${ count }` ).join( ', ' ) }. If a script shows it on load, run prepare again with --css to do the same.` ] : [] ),
+	];
+}
+
+/**
+ * The original at one width: what is on it, and its picture. It does not change from one check to the next, so it is
+ * opened once.
+ */
+async function capture( chrome, out, view, width ) {
+	const page = join( out, 'original', `${ view }.html` ), file = join( out, 'original/captures', `${ view }-${ width }` );
+	const key = createHash( 'sha1' ).update( readFileSync( page ) ).update( MEASURE + HIDDEN ).digest( 'hex' );
+	const kept = existsSync( `${ file }.json` ) && JSON.parse( readFileSync( `${ file }.json`, 'utf8' ) );
+	if ( kept?.key === key ) {
+		return kept;
 	}
+	mkdirSync( dirname( file ), { recursive: true } );
+	await chrome.width( width );
+	await chrome.go( pathToFileURL( page ).href );
+	const side = { key, ...await chrome.run( MEASURE ), hidden: width === 1200 && [ 'index', 'single' ].includes( view ) ? await readHidden( chrome ) : [] };
+	if ( width > 320 ) {
+		await chrome.shoot( `${ file }.png`, width );
+	}
+	writeFileSync( `${ file }.json`, JSON.stringify( side ) );
+	return side;
+}
+
+/** Runs the jobs in several browsers at once, and returns what each one gave. */
+async function together( jobs ) {
+	const browsers = await Promise.all( Array.from( { length: Math.min( 5, jobs.length ) }, openChrome ) );
+	const done = [];
+	let next = 0;
+	try {
+		await Promise.all( browsers.map( async ( chrome ) => {
+			while ( next < jobs.length ) {
+				const job = next++;
+				done[ job ] = await jobs[ job ]( chrome );
+			}
+		} ) );
+	} finally {
+		await Promise.all( browsers.map( ( chrome ) => chrome.close() ) );
+	}
+	return done;
 }
 
 function differences( original, theme ) {
@@ -1014,6 +1272,33 @@ function differences( original, theme ) {
 	return lines;
 }
 
+/** What the original has and the theme has nowhere: pictures in view, and the items of closed menus. */
+function missing( original, theme, facts, out ) {
+	const bytes = ( file ) => readFileSync( file ).toString( 'base64' );
+	const folder = join( facts.theme, 'assets/images' );
+	const held = existsSync( folder ) ? readdirSync( folder, { recursive: true, withFileTypes: true } ).filter( ( file ) => file.isFile() ).map( ( file ) => bytes( join( file.parentPath, file.name ) ) ) : [];
+	const cut = existsSync( join( out, 'cropped.txt' ) ) ? readFileSync( join( out, 'cropped.txt' ), 'utf8' ).split( '\n' ) : [];
+	const pictures = original.pictures.filter( ( name ) => existsSync( join( out, 'images', name ) ) && ! cut.includes( name ) && ! held.includes( bytes( join( out, 'images', name ) ) ) );
+	const items = original.shut.filter( ( text ) => ! theme.words.includes( text.toLowerCase().replace( /[^\p{L}\p{N}]+/gu, '' ) ) );
+	return [
+		...( pictures.length ? [ `   pictures of the original that the theme does not have: ${ pictures.map( ( name ) => join( out, 'images', name ) ).join( ', ' ) }` ] : [] ),
+		...( items.length ? [ `   hidden in the original until something is pressed, and nowhere in the theme: ${ items.slice( 0, 30 ).map( ( text ) => `"${ text }"` ).join( ', ' ) }` ] : [] ),
+	];
+}
+
+/** Copies the pictures that the theme names, and does not have yet, from those that prepare downloaded. */
+function takePictures( theme, out ) {
+	const files = readdirSync( theme, { recursive: true } ).filter( ( name ) => /\.(php|css|html|json)$/.test( name ) );
+	for ( const [ , name ] of files.map( ( file ) => readFileSync( join( theme, file ), 'utf8' ) ).join( '\n' ).matchAll( /assets\/images\/([\w.-]+)|(?<=images\/)([\w.-]+\.(?:png|jpe?g|gif|svg|webp))/g ) ) {
+		const from = name && join( out, 'images', name ), to = name && join( theme, 'assets/images', name );
+		if ( name && existsSync( from ) && ! existsSync( to ) ) {
+			mkdirSync( dirname( to ), { recursive: true } );
+			cpSync( from, to );
+			console.log( `copied images/${ name } into the theme, which names it` );
+		}
+	}
+}
+
 /** The rules of block-rules.md that can be read from the files. */
 function lint( theme ) {
 	const problems = [];
@@ -1027,6 +1312,13 @@ function lint( theme ) {
 		}
 		if ( /\.js$/.test( file ) && /\bjQuery\b|\$\(|innerHTML|\beval\(|https?:\/\/(?!www\.w3\.org)/.test( read( file ) ) ) {
 			problems.push( `${ file } has jQuery, innerHTML, eval or another site's address: write it in plain JavaScript on the DOM` );
+		}
+	}
+	for ( const file of files.filter( ( name ) => name.endsWith( '.css' ) ) ) {
+		for ( const [ , address ] of read( file ).matchAll( /url\(\s*["']?(?!data:|https?:|#)([^"')?#]+)/g ) ) {
+			if ( ! existsSync( join( theme, dirname( file ), address ) ) ) {
+				problems.push( `${ file } names ${ address }, which is not there` );
+			}
 		}
 	}
 	for ( const file of files.filter( ( name ) => /^styles\/blocks\/.*\.json$/.test( name ) && read( name ).includes( 'file:' ) ) ) {
@@ -1116,10 +1408,29 @@ async function openEditor( chrome, site ) {
 	}
 }
 
-async function block() {
-	const chrome = await openChrome();
-	let problem;
+/** Switches the plugins of the sample site on, for what runs meanwhile, and off again. */
+async function withPlugins( chrome, run ) {
+	const plugins = ( await chrome.run( `wp.apiFetch( { path: '/wp/v2/plugins' } ).then( ( all ) => all.map( ( { plugin } ) => plugin ) )` ) ).filter( ( plugin ) => ! /^(akismet|hello)/.test( plugin ) );
+	const turn = async ( status ) => {
+		for ( const plugin of plugins ) {
+			await chrome.run( `wp.apiFetch( { path: '/wp/v2/plugins/${ plugin }', method: 'POST', data: { status: '${ status }' } } ).then( () => true )` );
+		}
+	};
+	if ( ! plugins.length ) {
+		return;
+	}
 	try {
+		await turn( 'active' );
+		await run( plugins.map( ( plugin ) => plugin.split( '/' )[ 0 ] ) );
+	} finally {
+		await turn( 'inactive' );
+	}
+}
+
+async function block() {
+	const chrome = await openChrome(), admin = await openChrome();
+	let problem;
+	const print = async () => {
 		await openEditor( chrome, `http://127.0.0.1:${ flags.port }` );
 		console.log( await chrome.run( `( () => {
 			const make = ( { blockName, attrs, innerBlocks } ) => {
@@ -1128,10 +1439,19 @@ async function block() {
 			};
 			return wp.blocks.serialize( wp.blockSerializationDefaultParser.parse( ${ JSON.stringify( inputs.join( '\n' ) ) } ).filter( ( { blockName } ) => blockName ).map( make ) );
 		} )()` ) );
+	};
+	try {
+		await openEditor( admin, `http://127.0.0.1:${ flags.port }` );
+		// Core's blocks need no plugin.
+		if ( inputs.join().match( /<!-- wp:[a-z0-9-]+\//) ) {
+			await withPlugins( admin, print );
+		} else {
+			await print();
+		}
 	} catch ( error ) {
 		problem = error.message.split( '\n' )[ 0 ];
 	} finally {
-		await chrome.close();
+		await Promise.all( [ chrome.close(), admin.close() ] );
 	}
 	if ( problem ) {
 		fail( problem );
@@ -1142,8 +1462,7 @@ async function check() {
 	const facts = readFacts();
 	const out = resolve( flags.out );
 	const site = `http://127.0.0.1:${ flags.port }`;
-	// One folder for each site: with plugins, and without.
-	const shots = join( out, `compare-${ flags.port }` );
+	let shots = join( out, 'compare' );
 	mkdirSync( shots, { recursive: true } );
 	for ( let tries = 0; ; tries++ ) {
 		const up = await fetch( site, { signal: AbortSignal.timeout( 20000 ) } ).then( ( response ) => response.ok, () => false );
@@ -1155,86 +1474,69 @@ async function check() {
 		}
 		await sleep( 2000 );
 	}
-	const chrome = await openChrome();
-	const reported = new Set();
-	let invalid = 0, large = 0;
-	try {
-		for ( const view of flags.only?.split( ',' ) ?? Object.keys( VIEWS ) ) {
-			for ( const width of [ 1200, 390 ] ) {
-				await chrome.width( width );
-				if ( view === 'notfound' ) {
-					await chrome.go( site + VIEWS[ view ] );
-					await chrome.shoot( join( shots, `${ view }-${ width }.png` ), width );
-					console.log( `\n== ${ view } at ${ width }, the theme alone: ${ join( shots, `${ view }-${ width }.png` ) }` );
-					continue;
-				}
-				const sides = [];
-				for ( const [ side, url ] of [ [ 'original', pathToFileURL( join( out, 'original', `${ view }.html` ) ).href ], [ 'theme', site + VIEWS[ view ] ] ] ) {
-					await chrome.go( url );
-					sides.push( await chrome.run( MEASURE ) );
-					if ( side === 'original' && width === 1200 && [ 'index', 'single' ].includes( view ) ) {
-						await reportHidden( chrome );
-					}
-					await chrome.shoot( join( shots, `${ side }.png` ), width );
-				}
-				const pair = join( shots, 'pair.html' );
-				writeFileSync( pair, `<body style="margin:0;display:flex;gap:8px;align-items:start;background:#d33">${ [ 'original', 'theme' ].map( ( side ) => `<img src="${ side }.png" width="${ width === 1200 ? 700 : 390 }">` ).join( '' ) }` );
-				const pairWidth = ( width === 1200 ? 1400 : 780 ) + 8;
-				await chrome.width( pairWidth );
-				await chrome.go( pathToFileURL( pair ).href );
-				await chrome.shoot( join( shots, `${ view }-${ width }.png` ), pairWidth );
-				const lines = differences( ...sides );
-				console.log( `\n== ${ view } at ${ width }: ${ join( shots, `${ view }-${ width }.png` ) }` );
-				console.log( `   height ${ sides[ 0 ].height } -> ${ sides[ 1 ].height }${ sides[ 1 ].overflow > 0 ? `; OVERFLOWS sideways by ${ sides[ 1 ].overflow }px (original ${ sides[ 0 ].overflow }px)` : '' }` );
-				const fresh = lines.filter( ( line ) => ! reported.has( width + line ) );
-				const desktopOnly = width === 390 && sides[ 0 ].overflow > 100;
-				if ( desktopOnly ) {
-					console.log( '   the original has no phone layout: its half of this picture is a cropped desktop page. Judge the theme\'s half alone.' );
-				}
-				large += desktopOnly ? 0 : fresh.filter( ( line ) => /not on the page|[+-]\d{2,}px below/.test( line ) && ! /[+-][1-3]\dpx below/.test( line ) ).length;
-				fresh.slice( 0, 40 ).forEach( ( line ) => console.log( `   ${ line }` ) );
-				if ( fresh.length < lines.length ) {
-					console.log( `   and ${ lines.length - fresh.length } already listed for an earlier view` );
-				}
-				lines.forEach( ( line ) => reported.add( width + line ) );
-				if ( view === 'index' ) {
-					await chrome.width( width );
-					await chrome.go( site );
-					if ( await chrome.run( `( () => { const button = document.querySelector( '.wp-block-navigation__responsive-container-open' ); if ( ! button?.getClientRects().length ) return false; button.click(); return true; } )()` ) ) {
-						await sleep( 600 );
-						await chrome.shoot( join( shots, `menu-${ width }.png` ), width, 800 );
-						console.log( `   the open menu: ${ join( shots, `menu-${ width }.png` ) }` );
-					}
-					await chrome.go( site );
-					const count = `document.querySelectorAll( '.wp-block-post' ).length`;
-					const before = await chrome.run( count );
-					// The button that Query Loop Load More puts in place of the pagination.
-					if ( await chrome.run( `( () => { const button = document.querySelector( '.wp-load-more__button' ); button?.scrollIntoView(); return Boolean( button ); } )()` ) ) {
-						await chrome.shoot( join( shots, `more-${ width }.png` ), width );
-						await chrome.run( `document.querySelector( '.wp-load-more__button' )?.click()` );
-						await sleep( 2500 );
-						console.log( `   load more: ${ before } -> ${ await chrome.run( count ) } posts, button in ${ join( shots, `more-${ width }.png` ) }` );
-					}
-				}
-			}
-		}
-		// The smallest phones: sideways scrolling only, and only where the original has less of it.
-		await chrome.width( 320 );
-		for ( const view of ( flags.only?.split( ',' ) ?? Object.keys( VIEWS ) ).filter( ( name ) => name !== 'notfound' ) ) {
-			const over = [];
-			for ( const url of [ pathToFileURL( join( out, 'original', `${ view }.html` ) ).href, site + VIEWS[ view ] ] ) {
-				await chrome.go( url );
-				over.push( await chrome.run( 'document.documentElement.scrollWidth - 320' ) );
-			}
-			if ( over[ 1 ] > Math.max( 0, over[ 0 ] ) ) {
-				invalid++;
-				console.log( `\n   FAIL ${ view } at 320 scrolls sideways by ${ over[ 1 ] }px (original ${ Math.max( 0, over[ 0 ] ) }px)` );
-			}
-		}
-		[ 'original.png', 'theme.png', 'pair.html' ].forEach( ( file ) => rmSync( join( shots, file ), { force: true } ) );
+	takePictures( facts.theme, out );
+	const views = flags.only?.split( ',' ) ?? Object.keys( VIEWS );
+	const shot = ( name ) => join( shots, `${ name }.png` );
+	const captures = join( out, 'original/captures' );
 
+	/** One view at one width: the two sides, and what is to be said besides their differences. */
+	async function look( chrome, view, width ) {
+		const lines = [], say = ( line ) => lines.push( line );
+		if ( view === 'notfound' ) {
+			await chrome.width( width );
+			await chrome.go( site + VIEWS[ view ] );
+			await chrome.shoot( shot( `${ view }-${ width }` ), width );
+			return { view, width };
+		}
+		const from = await capture( chrome, out, view, width );
+		await chrome.width( width );
+		await chrome.go( site + VIEWS[ view ] );
+		const to = await chrome.run( MEASURE );
+		if ( width === 320 ) {
+			return { view, width, from, to };
+		}
+		const theme = shot( `theme-${ view }-${ width }` ), pair = join( shots, `pair-${ view }-${ width }.html` );
+		await chrome.shoot( theme, width );
+		writeFileSync( pair, `<body style="margin:0;display:flex;gap:8px;align-items:start;background:#d33">${ [ join( captures, `${ view }-${ width }.png` ), theme ].map( ( file ) => `<img src="${ pathToFileURL( file ).href }" width="${ width === 1200 ? 700 : 390 }">` ).join( '' ) }` );
+		const pairWidth = ( width === 1200 ? 1400 : 780 ) + 8;
+		await chrome.width( pairWidth );
+		await chrome.go( pathToFileURL( pair ).href );
+		await chrome.shoot( shot( `${ view }-${ width }` ), pairWidth );
+		rmSync( theme );
+		rmSync( pair );
+		if ( view === 'index' ) {
+			await chrome.width( width );
+			await chrome.go( site );
+			if ( await chrome.run( `( () => { const button = document.querySelector( '.wp-block-navigation__responsive-container-open' ); if ( ! button?.getClientRects().length ) return false; button.click(); return true; } )()` ) ) {
+				await sleep( 600 );
+				await chrome.shoot( join( shots, `menu-${ width }.png` ), width, 800 );
+				say( `   the open menu: ${ join( shots, `menu-${ width }.png` ) }` );
+			}
+			await chrome.go( site );
+			const count = `document.querySelectorAll( '.wp-block-post' ).length`;
+			const before = await chrome.run( count );
+			// The button that Query Loop Load More puts in place of the pagination.
+			if ( await chrome.run( `Boolean( document.querySelector( '.wp-load-more__button' ) )` ) ) {
+				await chrome.shoot( join( shots, `more-${ width }.png` ), width );
+				// With infinite scroll the button does its work when it comes into view. Pressed as well, it would open the next page.
+				await chrome.run( `document.querySelector( '.wp-load-more__button' ).scrollIntoView()` );
+				await sleep( 2500 );
+				if ( await chrome.run( count ) === before ) {
+					await chrome.run( `document.querySelector( '.wp-load-more__button' )?.click()` );
+					await sleep( 2500 );
+				}
+				say( `   load more: ${ before } -> ${ await chrome.run( count ) } posts, button in ${ join( shots, `more-${ width }.png` ) }` );
+			}
+		}
+		return { view, width, from, to, lines };
+	}
+
+	/** What the block editor makes of every template, part and pattern. */
+	async function blocks( chrome ) {
+		const lines = [], say = ( line ) => lines.push( line );
+		let invalid = 0;
 		await openEditor( chrome, site );
-		console.log( '\n== Blocks, in the block editor' );
+		say( '\n== Blocks, in the block editor' );
 		const files = [ 'templates', 'parts' ].flatMap( ( folder ) => readdirSync( join( facts.theme, folder ) ).filter( ( file ) => file.endsWith( '.html' ) ).map( ( file ) => [ `${ folder }/${ file }`, readFileSync( join( facts.theme, folder, file ), 'utf8' ) ] ) );
 		// A pattern is PHP: the site says what comes out of it.
 		const patterns = await chrome.run( `wp.apiFetch( { path: '/wp/v2/block-patterns/patterns' } ).then( ( all ) => all.filter( ( { name } ) => name.startsWith( '${ facts.slug }/' ) ).map( ( { name, content } ) => [ 'pattern ' + name, content ] ) )` );
@@ -1258,10 +1560,77 @@ async function check() {
 				return problems;
 			} )()` );
 			invalid += problems.length;
-			console.log( problems.length ? problems.map( ( problem ) => `   FAIL ${ file }: ${ problem }` ).join( '\n' ) : `   ok   ${ file }` );
+			say( problems.length ? problems.map( ( problem ) => `   FAIL ${ file }: ${ problem }` ).join( '\n' ) : `   ok   ${ file }` );
 		}
-	} finally {
-		await chrome.close();
+		// This browser goes on to take pictures, and a visitor has no admin bar.
+		await chrome.send( 'Network.clearBrowserCookies' );
+		return { lines, invalid };
+	}
+
+	const jobs = [ blocks, ...[ 1200, 390, 320 ].flatMap( ( width ) => views.filter( ( view ) => width > 320 || view !== 'notfound' ).map( ( view ) => ( chrome ) => look( chrome, view, width ) ) ) ];
+	const [ editor, ...looks ] = await together( jobs );
+	const reported = new Set();
+	let invalid = editor.invalid, large = 0;
+	for ( const { view, width, from, to, lines } of views.flatMap( ( name ) => looks.filter( ( item ) => item.view === name && item.width > 320 ) ) ) {
+		if ( ! from ) {
+			console.log( `\n== ${ view } at ${ width }, the theme alone: ${ shot( `${ view }-${ width }` ) }` );
+			continue;
+		}
+		const changes = differences( from, to );
+		console.log( `\n== ${ view } at ${ width }: ${ shot( `${ view }-${ width }` ) }` );
+		from.hidden.forEach( ( line ) => console.log( line ) );
+		console.log( `   height ${ from.height } -> ${ to.height }${ to.overflow > 0 ? `; OVERFLOWS sideways by ${ to.overflow }px (original ${ from.overflow }px)` : '' }` );
+		const fresh = changes.filter( ( line ) => ! reported.has( width + line ) );
+		const desktopOnly = width === 390 && from.overflow > 100;
+		if ( desktopOnly ) {
+			console.log( '   the original has no phone layout: its half of this picture is a cropped desktop page. Judge the theme\'s half alone.' );
+		}
+		large += desktopOnly ? 0 : fresh.filter( ( line ) => /not on the page|[+-]\d{2,}px below/.test( line ) && ! /[+-][1-3]\dpx below/.test( line ) ).length;
+		fresh.slice( 0, 40 ).forEach( ( line ) => console.log( `   ${ line }` ) );
+		if ( fresh.length < changes.length ) {
+			console.log( `   and ${ changes.length - fresh.length } already listed for an earlier view` );
+		}
+		changes.forEach( ( line ) => reported.add( width + line ) );
+		if ( width === 1200 && [ 'index', 'single' ].includes( view ) ) {
+			missing( from, to, facts, out ).filter( ( line ) => ! reported.has( line ) ).forEach( ( line ) => reported.add( line ) && console.log( line ) );
+		}
+		lines.forEach( ( line ) => console.log( line ) );
+	}
+	// The smallest phones: sideways scrolling only, and only where the original has less of it.
+	for ( const { view, from, to } of looks.filter( ( { width } ) => width === 320 ) ) {
+		if ( to.overflow > Math.max( 0, from.overflow ) ) {
+			invalid++;
+			console.log( `\n   FAIL ${ view } at 320 scrolls sideways by ${ to.overflow }px (original ${ Math.max( 0, from.overflow ) }px)` );
+		}
+	}
+	editor.lines.forEach( ( line ) => console.log( line ) );
+
+	// Once more with the plugins that serve installed, which are off until here.
+	if ( ! flags.only ) {
+		const admin = await openChrome();
+		const compare = shots;
+		try {
+			await openEditor( admin, site );
+			await withPlugins( admin, async ( names ) => {
+				shots = join( compare, 'with-plugins' );
+				mkdirSync( shots, { recursive: true } );
+				const [ again, ...seen ] = await together( [ blocks, ...[ [ 'index', 1200 ], [ 'index', 390 ], [ 'single', 1200 ], [ 'single', 390 ] ].map( ( [ view, width ] ) => ( chrome ) => look( chrome, view, width ) ) ] );
+				console.log( `\n== With ${ names.join( ', ' ) } switched on: pictures of index and single in ${ shots }` );
+				for ( const { view, width, from, to, lines } of seen ) {
+					lines.forEach( ( line ) => console.log( line ) );
+					if ( to.overflow > Math.max( 0, from.overflow ) ) {
+						invalid++;
+						console.log( `   FAIL ${ view } at ${ width } scrolls sideways by ${ to.overflow }px` );
+					}
+				}
+				const failed = again.lines.filter( ( line ) => line.includes( 'FAIL' ) );
+				invalid += again.invalid;
+				console.log( failed.length ? failed.join( '\n' ) : '   ok   every template, part and pattern' );
+			} );
+		} finally {
+			shots = compare;
+			await admin.close();
+		}
 	}
 	console.log( '\n== Rules, in the files' );
 	const broken = lint( facts.theme );
@@ -1271,8 +1640,106 @@ async function check() {
 	process.exit( invalid ? 1 : 0 );
 }
 
+/** Does what a visitor does, step by step, and takes a picture of the screen at the end. */
+async function attempt() {
+	readFacts();
+	if ( ! inputs.length ) {
+		fail( 'usage: tumblr.mjs try --out <dir> [--view single] [--width 390] click:<selector> key:Escape drag:<selector>:80,40 scroll:<selector> wait:500 read:<selector> count:<selector> shot:<name>' );
+	}
+	const width = parseInt( flags.width ) === 300 ? 1200 : parseInt( flags.width );
+	const shots = join( resolve( flags.out ), 'compare' );
+	mkdirSync( shots, { recursive: true } );
+	const chrome = await openChrome();
+	const keys = { Escape: 27, Enter: 13, Tab: 9, ' ': 32, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
+	let problem;
+	const screen = async ( name ) => {
+		const { data } = await chrome.send( 'Page.captureScreenshot' );
+		writeFileSync( join( shots, `${ name }.png` ), Buffer.from( data, 'base64' ) );
+		console.log( `   the screen: ${ join( shots, `${ name }.png` ) }` );
+	};
+	const centre = async ( selector ) => await chrome.run( `( () => { const element = [ ...document.querySelectorAll( ${ JSON.stringify( selector ) } ) ].find( ( item ) => item.getClientRects().length ); if ( ! element ) return null; element.scrollIntoView( { block: 'nearest' } ); const box = element.getBoundingClientRect(); const at = [ box.left + box.width / 2, box.top + Math.min( box.height / 2, 400 ) ]; const top = document.elementFromPoint( ...at ); return { at, covered: top && ! element.contains( top ) && ! top.contains( element ) && top.outerHTML.slice( 0, 80 ) }; } )()` ) ?? Promise.reject( new Error( `nothing visible matches ${ selector }` ) );
+	const mouse = ( type, [ x, y ], buttons = 1 ) => chrome.send( 'Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons, clickCount: 1 } );
+	try {
+		await chrome.width( width );
+		await chrome.go( `http://127.0.0.1:${ flags.port }${ VIEWS[ flags.view ] }` );
+		for ( const step of inputs ) {
+			const [ , what, rest ] = step.match( /^(\w+):([\s\S]*)$/ ) ?? fail( `${ step } is no step: write click:<selector>` );
+			let said = '';
+			if ( what === 'click' ) {
+				const { at, covered } = await centre( rest );
+				await mouse( 'mousePressed', at );
+				await mouse( 'mouseReleased', at, 0 );
+				said = covered ? `COVERED by ${ covered }` : '';
+			} else if ( what === 'drag' ) {
+				const [ , selector, left, top, x, y ] = rest.match( /^(.*?)(?:@(\d+),(\d+))?:(-?\d+),(-?\d+)$/ ) ?? fail( 'write drag:<selector>:<x>,<y>, or drag:<selector>@<left>,<top>:<x>,<y> to take hold of it there' );
+				let { at } = await centre( selector );
+				if ( left ) {
+					at = await chrome.run( `( ( { left, top } ) => [ left + ${ left }, top + ${ top } ] )( document.querySelector( ${ JSON.stringify( selector ) } ).getBoundingClientRect() )` );
+				}
+				const place = `JSON.stringify( ( ( { left, top } ) => [ left, top ].map( Math.round ) )( document.querySelector( ${ JSON.stringify( selector ) } ).getBoundingClientRect() ) )`;
+				const before = await chrome.run( place );
+				await mouse( 'mousePressed', at );
+				for ( const part of [ 0.5, 1 ] ) {
+					await mouse( 'mouseMoved', [ at[ 0 ] + x * part, at[ 1 ] + y * part ] );
+				}
+				await mouse( 'mouseReleased', [ at[ 0 ] + Number( x ), at[ 1 ] + Number( y ) ], 0 );
+				said = `${ before } -> ${ await chrome.run( place ) }`;
+			} else if ( what === 'key' ) {
+				const code = { key: rest, windowsVirtualKeyCode: keys[ rest ] ?? rest.toUpperCase().charCodeAt( 0 ), ...( rest.length === 1 && { text: rest } ) };
+				await chrome.send( 'Input.dispatchKeyEvent', { type: 'keyDown', ...code } );
+				await chrome.send( 'Input.dispatchKeyEvent', { type: 'keyUp', ...code, text: undefined } );
+			} else if ( what === 'scroll' ) {
+				await centre( rest );
+			} else if ( what === 'wait' ) {
+				await sleep( Number( rest ) );
+			} else if ( what === 'read' ) {
+				said = await chrome.run( `[ ...document.querySelectorAll( ${ JSON.stringify( rest ) } ) ].slice( 0, 5 ).map( ( item ) => ( item.checkVisibility( { opacityProperty: true, visibilityProperty: true } ) ? 'visible: ' : 'hidden: ' ) + item.textContent.trim().replace( /\\s+/g, ' ' ).slice( 0, 100 ) ).join( ' | ' ) || 'nothing matches'` );
+			} else if ( what === 'count' ) {
+				said = await chrome.run( `document.querySelectorAll( ${ JSON.stringify( rest ) } ).length` );
+			} else if ( what === 'shot' ) {
+				await screen( rest );
+			} else {
+				fail( `there is no step ${ what }` );
+			}
+			await sleep( 350 );
+			console.log( `   ${ step }${ said === '' ? '' : `  ${ said }` }` );
+		}
+		await screen( `try-${ flags.view }-${ width }` );
+		console.log( `   ${ chrome.errors.size ? `SCRIPT ERRORS: ${ [ ...chrome.errors ].join( '; ' ) }` : 'no script errors' }; ended at ${ await chrome.run( 'location.href' ) }` );
+	} catch ( error ) {
+		problem = error.message.split( '\n' )[ 0 ];
+	} finally {
+		await chrome.close();
+	}
+	if ( problem ) {
+		fail( problem );
+	}
+}
+
+/** Cuts one picture out of a sprite, into the theme. */
+async function crop() {
+	const { theme } = readFacts();
+	const box = flags.box?.split( ',' ).map( Number ) ?? [];
+	if ( ! input || ! flags.to || box.length !== 4 || box.some( Number.isNaN ) ) {
+		fail( 'usage: tumblr.mjs crop <picture> --out <dir> --box <left>,<top>,<width>,<height> --to <name>.png' );
+	}
+	const type = { jpg: 'jpeg', svg: 'svg+xml' }[ input.split( '.' ).pop().toLowerCase() ] ?? input.split( '.' ).pop().toLowerCase();
+	const chrome = await openChrome();
+	try {
+		const cut = await chrome.run( `( async () => { const image = new Image(); image.src = 'data:image/${ type };base64,${ readFileSync( input ).toString( 'base64' ) }'; await image.decode(); const canvas = document.createElement( 'canvas' ); [ canvas.width, canvas.height ] = ${ JSON.stringify( box.slice( 2 ) ) }; canvas.getContext( '2d' ).drawImage( image, ${ box.join() }, 0, 0, ${ box.slice( 2 ).join() } ); return canvas.toDataURL( 'image/png' ).split( ',' )[ 1 ] + ' ' + image.naturalWidth + 'x' + image.naturalHeight; } )()` );
+		const [ data, size ] = cut.split( ' ' );
+		const file = join( theme, 'assets/images', basename( flags.to ) );
+		mkdirSync( dirname( file ), { recursive: true } );
+		writeFileSync( file, Buffer.from( data, 'base64' ) );
+		writeFileSync( join( resolve( flags.out ), 'cropped.txt' ), `${ basename( input ) }\n`, { flag: 'a' } );
+		console.log( `TUMBLR_CROPPED ${ file }, ${ box[ 2 ] }x${ box[ 3 ] } of ${ size }` );
+	} finally {
+		await chrome.close();
+	}
+}
+
 if ( flags.help ) {
 	console.log( readFileSync( fileURLToPath( import.meta.url ), 'utf8' ).match( /\/\*\*([\s\S]*?)\*\// )[ 1 ].replace( /^ \* ?/gm, '' ).trim() );
 	process.exit();
 }
-await ( { prepare, sidebar, add, serve, block, measure, check }[ command ] ?? ( () => fail( 'usage: tumblr.mjs prepare|sidebar|add|serve|block|measure|check, or --help' ) ) )();
+await ( { prepare, sidebar, add, serve, block, measure, check, try: attempt, crop }[ command ] ?? ( () => fail( 'usage: tumblr.mjs prepare|sidebar|add|serve|block|measure|check|try|crop, or --help' ) ) )();

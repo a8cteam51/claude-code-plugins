@@ -41,7 +41,7 @@ Every tag and block that Automattic's Tumblr Theme Garden plugin knows, as WordP
 | `{block:HasFeaturedTags}`, `{block:FeaturedTags}`, `{block:HasRelatedTags}`, `{block:RelatedTags}` | `core/tag-cloud`: the most used tags |
 | `{block:HasHighlightedPosts}`, `{block:HighlightedPosts}` | a `core/query` with `"sticky":"only"` |
 | `{RSS}`, `/random` | links to `/feed/` and `/random/`, which WordPress 7.2 has itself |
-| `/archive` | a page with `core/archives`, for the user to make: name it in the summary |
+| `/archive` | a page with `core/archives`, for the user to make: name it in the summary. Beside a `core/page-list` that page shows twice: link to it once |
 | `/ask`, `/submit`, `{AskLabel}`, `{SubmitLabel}`, `{block:AskEnabled}`, `{block:SubmissionsEnabled}`, `{block:SubmitEnabled}` | a link to a page with Jetpack's Form: name it in the summary |
 | `{CopyrightYears}`, "Powered by Tumblr" | leave out, or the site title |
 | The designer's credit | keep it, as a paragraph in the footer. One that is only in an HTML comment goes into the header of `style.css`, unless its terms ask for a link |
@@ -93,7 +93,7 @@ Tumblr shows no title on a photo, photoset, quote, audio or video post. The star
 
 ## Dates
 
-`format` of `core/post-date` is a PHP date format. `{DayOfMonth} {Month} {Year}` is `"format":"j F Y"`. Letters that are words go behind a backslash.
+`format` of `core/post-date` is a PHP date format. `{DayOfMonth} {Month} {Year}` is `"format":"j F Y"`. Letters that are words go behind a backslash, and in a block's attributes the backslash is doubled: `"format":"jS M \\a\\t g:ia"`. `facts.json` has this theme's dates as formats, under `dates`, with the backslashes doubled.
 
 | Tumblr | Format | Tumblr | Format |
 |---|---|---|---|

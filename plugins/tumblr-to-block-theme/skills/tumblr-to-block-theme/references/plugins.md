@@ -1,6 +1,6 @@
 # Plugins for what a theme should not hold
 
-Likes, share buttons, forms and pop-ups belong to the site, and outlive its theme. Where the Tumblr theme has one of these, the block theme leaves a place for the plugin that does it, and works without it. An option of the Tumblr theme that is off by default, such as infinite scroll, gets no place: name the plugin in the summary.
+Likes, share buttons, forms and pop-ups belong to the site, and outlive its theme. Where the Tumblr theme has one of these, the block theme leaves a place for the plugin that does it, and works without it. An option of the Tumblr theme that is off by default gets no place: name the plugin in the summary. Look at the default in `options`: infinite scroll is on in some themes and off in others.
 
 | The Tumblr theme has | Recommend | `serve --plugins` |
 |---|---|---|
@@ -16,7 +16,7 @@ Likes, share buttons, forms and pop-ups belong to the site, and outlive its them
 | Infinite scroll, load more | Query Loop Load More | `query-loop-load-more` |
 | Pop-up, about box | Modal | `blocks/modal` |
 | Back to top | Scroll to Top | `blocks/scroll-to-top` |
-| Filtering posts without a new page | Query Loop Filters, from `github.com/humanmade/query-filter` (the one on WordPress.org is another) | – |
+| Filtering posts without a new page. First see the links by post type in `layouts.md`, which need no plugin | Query Loop Filters, from `github.com/humanmade/query-filter` (the one on WordPress.org is another) | – |
 | Scrolling text (`marquee`) | Marquee | `blocks/marquee` |
 | Light and dark switch | Light/Dark Toggle | `blocks/light-dark-toggle` |
 | Falling snow | Interactive Holiday Snow: it has its own settings, and snows in season unless set to always | `a8cteam51/a8csp-holiday-snow` |
@@ -44,7 +44,7 @@ With the plugin, a button stands in place of the pagination, and takes the colou
 }
 ```
 
-`check` presses the button and takes a picture, `more-1200.png`.
+`check` presses the button and takes a picture, `with-plugins/more-1200.png`.
 
 **Any other block** goes in a pattern that asks if the block is there. The template names the pattern: `<!-- wp:pattern {"slug":"<slug>/like"} /-->`. `patterns/like.php`:
 
@@ -66,12 +66,12 @@ With the plugin, a button stands in place of the pagination, and takes the colou
 
 An `else` holds what core can do instead: a link to `#` for back to top, Details for a pop-up.
 
-Some blocks save HTML that nobody should write by hand, such as Sharing Buttons and Scroll to Top. Start `serve` with the plugin, and let the editor write it:
+Some blocks save HTML that nobody should write by hand, such as Sharing Buttons and Scroll to Top. Switch its plugin on in the sample site, and let the editor write it:
 
 ```bash
 <tool> block '<!-- wp:jetpack/sharing-buttons {"styleType":"icon"} --><!-- wp:jetpack/sharing-button {"service":"tumblr","label":"Tumblr"} /--><!-- /wp:jetpack/sharing-buttons -->'
 ```
 
-Run `check` once with the plugins and once without: both must end in `problems=0`. The sample site runs Jetpack offline, so the blocks that need its connection, such as Like and Related Posts, do not show there. Say that they were not seen.
+`check` looks at the theme without the plugins and then with them, and switches them off again: the site you hand over runs without them. The sample site runs Jetpack offline, so the blocks that need its connection, such as Like and Related Posts, do not show there. Say that they were not seen.
 
 **Modal** takes its content from a template part: `parts/about.html`, listed in `theme.json` under `templateParts` with `"area":"modal"`. The button is `<!-- wp:a8csp/modal {"modalSlug":"about","label":"About"} /-->`. Without the plugin, a Details block holds the same part: `<!-- wp:template-part {"slug":"about"} /-->`. Ask for version 0.1.7 or later in the summary: 0.1.5 opens nothing from a template and locks the page.
