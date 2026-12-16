@@ -131,6 +131,16 @@ as `create-design`)**:**
 DELIVER, the critique subagent pass, deletion pass, anti-slop audit, browser
 validation — is unchanged.**
 
+Since 0.6.0 the critique pass has two subagents. The critic sorts its
+findings into design findings and material findings and gives a design score
+that counts only the first: the page against the best it could be with the
+material supplied. The comparison judge runs after each revision made from a
+critique. It is shown the version before and the version after, labelled A
+and B in random order, and says which is better and by how much. Its answer,
+not a difference between two critics' scores, decides whether the loop
+continues. See `skills/create-design/references/critique.md` and
+DECISIONS.md 2026-12-16.
+
 **Output (`projects/<slug>/directions/`):**
 - `NN-<slug>.html` × N — unchanged
 - `NN-<slug>.tokens.md` × N — new

@@ -2,6 +2,18 @@
 
 Earlier history is in `STATUS.md` and `DECISIONS.md`.
 
+## [0.6.0] - 2026-12-16
+
+### Added
+- **A comparison judge says whether a revision made the page better.** After each revision made from a critique, `create-design` gives a second subagent screenshots of the version before and the version after, labelled A and B in random order, with the same product, direction and user goal the critic gets and nothing else. It answers which version is better, whether the difference is clear, slight or none, and what the weaker version does better. A clear win lets the loop continue, a slight one or none stops it, and a win for the earlier version means restoring what it did better and stopping. Anything the earlier version did better is put back in every case. The prompt and the rules are in `references/critique.md` § Comparison judge. Gate 3 now requires the comparison.
+- **The critic's brief has a "Material supplied" section**: which images came from the partner and which are placeholders, and whether the copy and figures are final.
+
+### Changed
+- **The critic gives a design score.** Step 7 of its prompt sorts every finding into design findings (a revision could fix them with the material supplied) and material findings (they need photography, facts or names the project does not have), and scores only the first, against the best the page could be with that material. The material findings are reported to the user as "Material to ask the partner for".
+- **The default budget is one critique, one revision, one comparison, one final critique**, which is one more subagent per direction.
+- **The loop stops on the judge's answer**, where it stopped on "scores plateau across two iterations". Scores from separate critics are no longer compared: each critic is new and sets its own baseline.
+- **`design-site-templates` reports the design score and the material list.** Its added question is now step 7 of the critic prompt, before the sort. It does not run the comparison judge.
+
 ## [0.5.4] - 2026-12-09
 
 ### Added

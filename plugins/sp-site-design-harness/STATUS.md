@@ -1,6 +1,6 @@
 # STATUS
 
-**Current version:** 0.5.4 (per `.claude-plugin/plugin.json`)
+**Current version:** 0.6.0 (per `.claude-plugin/plugin.json`)
 
 ## Where things are
 
@@ -21,6 +21,16 @@ levels (L0 direct edit, L1 local revision, L2 routed to create-design). It
 works on the HTML directions before handoff and on the built theme after, and
 the HTML is frozen once handed off. create-design now writes two-layer role
 tokens in `:root` so L0 swaps are one line. See DECISIONS.md 2026-09-25.
+
+**Critique** (changed 2026-12-16, 0.6.0): the critic gives a design score that
+leaves out what the project was never given, and lists that separately as
+material to ask the partner for. A comparison judge, shown the version before
+a revision and the version after, decides whether the revision helped. Tested
+on one page (Pompeii Ventures, Strata): the judge picked the revision 6 times
+of 6 and saw no difference between identical copies; the design score moved
+only from 5.33 to 6.0 across two rounds of revision, so it is not a measure
+of progress. `design-site-templates` does not run the judge yet. See
+DECISIONS.md 2026-12-16.
 
 Supporting skills are in place: `/find-font`, `/scan-font-sources`,
 `/publish-design-options` (the last publishes through the separately-installed

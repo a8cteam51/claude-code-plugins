@@ -379,3 +379,39 @@ anonymously and never publishes to another service for the user.
 The private repository and the internal handbook addresses cited in
 `design-standards.md` and `accessibility-standards.md` are no longer named:
 this repository is public, and both files already carried the values.
+
+## 2026-12-16 — The critic scores the design alone, and a judge compares versions
+
+The critic's score sat at 6 or 7 whatever the page looked like. A test on
+the Pompeii Ventures Strata page showed two causes. Four critics gave the
+original 5, 6, 6 and 6, and two rounds of revision moved the average only
+from 5.75 to 6.5, while a critic shown the original and the second revision
+side by side gave them 5.5 and 7.5. Every critic in every round also marked
+the page down for stock-looking photography, a track record with no detail
+and a team with no names, which no revision of the page can supply.
+
+Two changes. The critic is told what material the project has, sorts its
+findings into design findings and material findings, and gives a design
+score that counts only the first. The material findings go to the user as a
+list to ask the partner for. And a second subagent, the comparison judge,
+is shown the version before a revision and the version after, labelled A
+and B in random order, and says which is better, whether the difference is
+clear, slight or none, and what the weaker one does better. Its answer
+replaces "scores plateau across two iterations" as the stopping rule, and
+anything the earlier version did better is put back.
+
+Validated on the same screenshots. All six critics put photography,
+track-record detail and named people in the material list. Design scores
+were 6, 5, 5 for the original and 6, 6, 6 for the second revision: steady,
+and no more sensitive than before (5.33 to 6.0), with nothing above 6. So
+the design score is reported with its meaning and never used to measure
+progress. The judge picked the second revision over the original four times
+of four, in both label orders, and answered "no difference" both times it
+was given two identical copies. On the first revision against the second it
+picked the second in both orders, "clear" in one and "slight" in the other:
+the winner is stable on a close call, the size is not.
+
+Considered anchoring the score to a fixed scale of real reference sites.
+Not done: a separate change. `design-site-templates` gets the split score
+but not the judge, because its critic already reads up to 18 captures and a
+before-and-after pass would double that.

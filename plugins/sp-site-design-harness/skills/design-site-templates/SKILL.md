@@ -250,15 +250,19 @@ knowledge of how the views were made (same isolation rule as
 reads every image; 18 full-size captures took 43 minutes), and state files
 only where they differ from their parent. Give it the concept sentence, the
 rules from DESIGN.md that are fixed (so it doesn't re-argue settled
-decisions as findings), and the critic prompt from critique.md with one
-question added before scoring:
+decisions as findings), the "Material supplied" facts that critique.md
+asks for, and the critic prompt from critique.md with one question added
+as step 7, before the step that sorts the findings and gives the design
+score (which becomes step 8, sorting the findings from steps 3 to 7):
 
-> 8. Do these read as one site designed by one hand? Name any view, or any
+> 7. Do these read as one site designed by one hand? Name any view, or any
 >    element on a view, that looks like it came from a different system:
 >    different spacing logic, type treatment, component style, or level of
 >    craft.
 
-Fix what it finds, then re-check the views you changed. A finding that
+Fix the design findings, then re-check the views you changed. Material
+findings are not yours to act on: keep them for the report. This pass does
+not run critique.md's comparison judge. A finding that
 contradicts DESIGN.md or the approved homepage isn't yours to act on: record
 it in the notes under Open items as a decision for the user. Two critic
 rounds at most. After that, record what's left in the notes rather than
@@ -305,6 +309,7 @@ status, and the assumptions and open items from Step 0 and the critic.
 
 ## Report
 
-A few lines: the views and sitemap pages written, the critic's final score and any open
-items, assumptions made, and the serve command to look at the set. Don't
+A few lines: the views and sitemap pages written, the critic's final design score (against the best the set could be with the
+material supplied), its material findings as a list headed "Material to ask
+the partner for", any open items, assumptions made, and the serve command to look at the set. Don't
 publish anything. Sharing is the caller's decision.
