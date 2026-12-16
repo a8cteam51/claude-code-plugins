@@ -4,6 +4,7 @@
     mirror-site.py --mirror <dir> --base-url <https://host/> --page <path>[=<file>] [...]
                    [--rules <rules.json>] [--refetch] [--delay <seconds>]
     mirror-site.py --mirror <dir> --base-url <https://host/> --asset <path> [...] | --assets-from <file>
+    mirror-site.py --mirror <dir> --base-url <https://host/> --rendered <file>=<saved page> [...]
 
 Each page is fetched once and kept as it came, under <mirror>/_h2bt-raw/. Its stylesheets,
 scripts, fonts and images are fetched once each: a file that is already in the mirror is not
@@ -19,11 +20,22 @@ Three copies of each page are written:
 
 and <mirror>/_h2bt-manifest.json records what was fetched, removed, kept, and what failed.
 
+A page can be drawn by its scripts: its own HTML then holds next to no text, or a template
+with placeholders ({{ name }}), and the last two copies, made without scripts, show neither the
+page's words nor its sections. Such a page is printed as DRAWN. Load it in a browser, save what
+the browser drew (h2bt.saveRendered() in the comparison harness) and give the result as
+--rendered index.html=<saved page>, with the page's file in the mirror before the "=". It is kept
+under <mirror>/_h2bt-rendered/, the two copies are made from it, now and whenever the page is
+captured again, and group-designs.py reads the page from them. --refetch drops it, because the new
+page has to be drawn again. The page itself stays as it is.
+
 Scripts for analytics, statistics, search and consent are removed, and so are speculation
 rules and tracking pixels: a local copy must not report to the live site's trackers. The
 built-in rules know the common ones. Every script is printed with what was decided for it, and
 a kept script that looks as if it loads or reports something is printed as REVIEW: read those
-lines, and add a rule for anything that should go. --rules names a JSON file:
+lines, and add a rule for anything that should go. A script file is read for the same names as an
+inline script, also one on the site's own host, but it is never removed for them: it can hold the
+site's own code as well. --rules names a JSON file:
 
     { "remove": [ { "attr": "<regex on the tag's attributes>", "body": "<regex on its body>",
                     "why": "<reason>" } ],
@@ -40,7 +52,9 @@ A stylesheet is always saved under a name that ends in .css, whatever its addres
 service's /css?family=…): the design server answers by extension, and a browser refuses a
 stylesheet served as anything but text/css. A path with "." or ".." segments is resolved
 before it is checked. An import map's targets are fetched and pointed at the mirror, and so are
-the lazy-load attributes that name an image (data-background, data-bg, data-thumbnail, …).
+the lazy-load attributes that name an image (data-background, data-bg, data-thumbnail, …). The
+social image (og:image, twitter:image) is fetched, and its tag keeps the live address: it is
+part of what the document head says, which is compared with the live page.
 
 Forms cannot send to the live site from a mirror. A form's action (and a button's formaction)
 that points at another host becomes /_h2bt/form-blocked, with the original kept in
@@ -52,13 +66,16 @@ form's action, which is why the guard is needed as well.
 
 --asset fetches files a page loads at run time and the mirror lacks, by their path in the
 mirror ("/wp-content/…/chunk.js", or "/_hosts/<host>/…" for another host); --assets-from
-reads such paths from a file, one per line (serve-html.sh --missing writes one). A run with
-only assets adds to the manifest's "added" list and leaves its pages alone.
+reads such paths from a file, one per line (serve-html.sh --missing writes one). A path that
+names a tracker or a consent script is skipped unless a "keep" rule matches it: what asks for it
+is what has to go. A run with only assets adds to the manifest's "added" list and leaves its
+pages alone.
 
 Each page is printed to standard error as it is captured. Last line: H2BT_MIRROR pages=<n>
-assets=<n> bytes=<n> removed=<n> review=<n> failed=<n> skipped=<n> forms=<n> manifest=<path>,
-or H2BT_MIRROR_FAIL reason=<why> when a page could not be captured. An asset that fails (a file the live site itself is missing) is listed and counted,
-and does not fail the run.
+assets=<n> bytes=<n> removed=<n> review=<n> failed=<n> skipped=<n> forms=<n> drawn=<n>
+manifest=<path>, where drawn counts the pages that still need a --rendered copy, or
+H2BT_MIRROR_FAIL reason=<why> when a page could not be captured. An asset that fails (a file the
+live site itself is missing) is listed and counted, and does not fail the run.
 
 Limits: attribute values without quotes are not rewritten, and what a script loads at run time
 is fetched only when it is named with --asset: serve the mirror, load every page once, and run
@@ -111,6 +128,10 @@ REMOVE_LINK_RELS = {'preconnect', 'dns-prefetch', 'prefetch', 'prerender', 'modu
 REVIEW = re.compile(r'createElement\(\s*["\']script["\']|\.src\s*=|\bfetch\s*\(|XMLHttpRequest|sendBeacon|new\s+Image\b|importScripts|\bimport\s*\(')
 LAZY_IMAGE_ATTRS = ('data-background', 'data-bg', 'data-background-image', 'data-lazy-background', 'data-thumbnail')
 IMAGE_PATH = re.compile(r'\.(?:jpe?g|png|gif|webp|avif|svg)(?:[?#]|$)', re.I)
+SOCIAL_IMAGE = re.compile(r'^(?:og:image(?::url|:secure_url)?|twitter:image(?::src)?)$', re.I)
+# A template's placeholder that was never filled in, and how few words mean that the page is elsewhere.
+PLACEHOLDER = re.compile(r'\{\{[^{}]{1,200}\}\}')
+FEW_WORDS = 20
 FORM_BLOCKED = '/_h2bt/form-blocked'
 # The first script of every page that keeps scripts. __SOURCE__ is the live site's origin.
 GUARD = (
@@ -366,7 +387,8 @@ class Mirror:
 
     def asset(self, page_url, value, kind):
         value = value.strip()
-        if not value or value.startswith(('data:', '#', 'javascript:', 'mailto:', 'tel:', 'about:', 'blob:')):
+        # A page the browser drew from the mirror names the mirror's own paths already.
+        if not value or value.startswith(('data:', '#', 'javascript:', 'mailto:', 'tel:', 'about:', 'blob:', '/_hosts/', '/_h2bt')):
             return None
         return self.fetch(urllib.parse.urljoin(page_url, value), kind)
 
@@ -386,6 +408,32 @@ class Mirror:
             if matches(attr_re, body_re):
                 return True, why
         return False, ''
+
+    def names_tracker(self, ref):
+        """What a script file in the mirror does that an inline script would be removed for, or ''."""
+        try:
+            with open(self.fs_path(ref), encoding='utf-8', errors='replace') as handle:
+                body = unescape_slashes(handle.read())
+        except OSError:
+            return ''
+        for _, body_re, why in BUILT_IN_RULES:
+            found = re.search(body_re, body) if body_re else None
+            if found:
+                return '%s (%s)' % (why, re.sub(r'\s+', ' ', found.group(0))[:60])
+        return ''
+
+    @staticmethod
+    def drawn(noscript):
+        """Why a page without its scripts does not show the page, or ''."""
+        body = re.search(r'<body\b[^>]*>(.*)', noscript, flags=re.S | re.I)
+        body = re.sub(r'<!--.*?-->|<(style|template|noscript|code|pre|textarea)\b[^>]*>.*?</\1>', ' ', body.group(1) if body else noscript, flags=re.S | re.I)
+        placeholders = len(PLACEHOLDER.findall(body))
+        if placeholders:
+            return '%d placeholder(s) that a script fills in, such as %s' % (placeholders, PLACEHOLDER.search(body).group(0)[:60])
+        words = len(re.findall(r'\w+', html.unescape(re.sub(r'<[^>]*>', ' ', body))))
+        if words < FEW_WORDS:
+            return '%d word(s) of text without its scripts' % words
+        return ''
 
     def rewrite_import_map(self, body, page_url, row):
         """An import map with each target fetched and pointed at the mirror. A target that ends
@@ -420,7 +468,8 @@ class Mirror:
         row['why'] = 'import map, %d target(s) fetched' % fetched
         return json.dumps(data, separators=(',', ':'))
 
-    def process_page(self, raw, page_url, rel):
+    def rewrite(self, raw, page_url):
+        """The page for the mirror, and what was decided for its elements."""
         own = urllib.parse.urlsplit(page_url)
         rows = []
 
@@ -445,6 +494,9 @@ class Mirror:
                 ref = self.asset(page_url, src, 'script')
                 if ref:
                     tag = self.set_attr(tag, 'src', ref)
+                    named = '' if why else self.names_tracker(ref)
+                    if named:
+                        row['review'] = '; '.join(part for part in (row.get('review'), 'the file holds: ' + named) if part)
             elif not DATA_TYPES.search(attrs) and REVIEW.search(body):
                 row['review'] = 'may load or report something: %s' % re.sub(r'\s+', ' ', body.strip())[:100]
             rows.append(row)
@@ -475,6 +527,18 @@ class Mirror:
 
         page = re.sub(r'<link\b[^>]*>', link_sub, page, flags=re.I)
         page = re.sub(r'<base\b[^>]*>', lambda match: rows.append({'what': 'base', 'id': match.group(0)[:80], 'decision': 'removed', 'why': 'points relative addresses at the live site'}) or '', page, flags=re.I)
+
+        def meta_sub(match):
+            tag = match.group(0)
+            name = self.attr(tag, 'property') or self.attr(tag, 'name') or ''
+            value = self.attr(tag, 'content')
+            if value and SOCIAL_IMAGE.match(name):
+                ref = self.asset(page_url, value, 'image')
+                rows.append({'what': 'meta', 'id': '%s %s' % (name, value), 'decision': 'kept',
+                             'why': 'fetched as %s; the tag keeps its address' % ref if ref else 'its image was not fetched'})
+            return tag
+
+        page = re.sub(r'<meta\b[^>]*>', meta_sub, page, flags=re.I)
 
         def media_sub(match):
             tag = match.group(0)
@@ -537,7 +601,7 @@ class Mirror:
             tag = match.group(0)
             name = 'formaction' if match.group(1).lower() != 'form' else 'action'
             value = self.attr(tag, name)
-            if not value:
+            if not value or value == FORM_BLOCKED:
                 return tag
             target = urllib.parse.urlsplit(urllib.parse.urljoin(page_url, value.strip()))
             if target.scheme not in ('http', 'https'):
@@ -590,8 +654,6 @@ class Mirror:
 
         page = re.sub(r'<script\b([^>]*)>(.*?)</script>', inline_sub, page, flags=re.S | re.I)
 
-        noscript = re.sub(r'<script\b[^>]*>.*?</script>', '', page, flags=re.S | re.I)
-
         # The guard comes first in <head>, before any script of the page can send something.
         if re.search(r'<script\b', page, re.I):
             guard = GUARD.replace('__SOURCE__', self.origin).replace('__FORM_BLOCKED__', FORM_BLOCKED)
@@ -600,6 +662,35 @@ class Mirror:
                 page = page[:head.end()] + guard + page[head.end():]
             else:
                 page = guard + page
+        return page, rows
+
+    def write(self, sub, rel, text):
+        path = self.fs_path('/' + '/'.join(part for part in (sub, rel) if part))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as handle:
+            handle.write(text)
+
+    def process_page(self, raw, page_url, rel):
+        page, rows = self.rewrite(raw, page_url)
+        self.write('', rel, page)
+        rendered = self.fs_path('/_h2bt-rendered/' + rel)
+        if self.refetch and os.path.exists(rendered):
+            # It was drawn from the page as it was: the new one has to be saved again.
+            os.remove(rendered)
+        self.decisions.append({'page': rel, 'elements': rows})
+        return {'page': rel, 'url': page_url, 'bytes': len(page), **self.write_copies(page, page_url, rel)}
+
+    def write_copies(self, page, page_url, rel):
+        """The script-free copy and the reading aid: of the page as the browser drew it, when that
+        was saved, and otherwise of the page."""
+        rendered = self.fs_path('/_h2bt-rendered/' + rel)
+        is_rendered = os.path.exists(rendered)
+        if is_rendered:
+            with open(rendered, encoding='utf-8') as handle:
+                # What the scripts added is fetched and counted; what the page had is done already.
+                page, _ = self.rewrite(handle.read(), page_url)
+        noscript = re.sub(r'<script\b[^>]*>.*?</script>', '', page, flags=re.S | re.I)
+        drawn = self.drawn(noscript) if is_rendered or re.search(r'<script\b(?! data-h2bt)', page, re.I) else ''
 
         body = re.search(r'<body\b.*?</body>', noscript, flags=re.S | re.I)
         aid = body.group(0) if body else noscript
@@ -622,14 +713,9 @@ class Mirror:
         aid = re.sub(r'<svg\b[^>]*>.*?</svg>', svg_sub, aid, flags=re.S | re.I)
         aid = re.sub(r'\n\s*\n+', '\n', aid)
 
-        for sub, text in (('', page), ('_h2bt-noscript', noscript), ('_h2bt-aids', aid)):
-            path = self.fs_path('/' + '/'.join(part for part in (sub, rel) if part))
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, 'w', encoding='utf-8') as handle:
-                handle.write(text)
-        self.decisions.append({'page': rel, 'elements': rows})
-        return {'page': rel, 'url': page_url, 'bytes': len(page), 'noscript_bytes': len(noscript), 'aid_bytes': len(aid),
-                'inline_svgs': count[0]}
+        self.write('_h2bt-noscript', rel, noscript)
+        self.write('_h2bt-aids', rel, aid)
+        return {'noscript_bytes': len(noscript), 'aid_bytes': len(aid), 'inline_svgs': count[0], 'rendered': is_rendered, 'drawn': drawn}
 
     # ---- pages -------------------------------------------------------------------------
     def page_file(self, spec):
@@ -651,6 +737,26 @@ class Mirror:
         if any(s in ('', '.', '..') or s.startswith(('.', '_h2bt')) for s in segments) or segments[0] == '_hosts' or not name.endswith(('.html', '.htm')):
             raise PageError('%s is not a file name the mirror can hold' % name)
         return address, name
+
+    def take_rendered(self, spec, known):
+        """Keeps the page a browser drew, and makes the two copies from it. known holds the
+        manifest's entry for each page."""
+        rel, _, saved = spec.partition('=')
+        rel = rel.lstrip('/')
+        if not saved or rel not in known:
+            raise PageError('--rendered takes <file in the mirror>=<saved page>, and the mirror holds %s: %s' % (', '.join(sorted(known)) or 'no page', spec))
+        try:
+            with open(saved, encoding='utf-8') as handle:
+                text = handle.read()
+            # The harness's sink stores JSON: the page is one string in it.
+            if text.startswith('"'):
+                text = json.loads(text)
+        except (OSError, ValueError) as error:
+            raise PageError('%s could not be read: %s' % (saved, error))
+        if not re.search(r'<body\b', text, re.I):
+            raise PageError('%s is not a page: it has no <body>' % saved)
+        self.write('_h2bt-rendered', rel, text)
+        return {**known[rel], **self.write_copies('', known[rel]['url'], rel)}
 
     def capture(self, spec):
         address, name = self.page_file(spec)
@@ -694,6 +800,7 @@ def main():
     parser.add_argument('--page', action='append', default=[])
     parser.add_argument('--asset', action='append', default=[])
     parser.add_argument('--assets-from')
+    parser.add_argument('--rendered', action='append', default=[])
     parser.add_argument('--rules')
     parser.add_argument('--refetch', action='store_true')
     parser.add_argument('--delay', type=float, default=0.15)
@@ -714,8 +821,8 @@ def main():
                 assets += [line.strip() for line in handle if line.strip() and not line.startswith('#')]
         except OSError as error:
             return cannot('bad-assets-file', 'The assets file could not be read: %s' % error)
-    if not args.page and not assets:
-        return cannot('nothing-to-do', 'Give at least one --page, --asset or --assets-from')
+    if not args.page and not assets and not args.rendered:
+        return cannot('nothing-to-do', 'Give at least one --page, --asset, --assets-from or --rendered')
     rules = {}
     if args.rules:
         try:
@@ -741,14 +848,40 @@ def main():
             return cannot('page-not-captured', 'Could not capture a page: %s' % error)
         print('captured %d/%d %s (%d assets so far)' % (number, len(args.page), pages[-1]['page'], len(mirror.fetched)), file=sys.stderr, flush=True)
 
+    manifest_path = os.path.join(mirror.dir, '_h2bt-manifest.json')
+    previous = {}
+    if os.path.exists(manifest_path):
+        try:
+            with open(manifest_path, encoding='utf-8') as handle:
+                previous = json.load(handle)
+        except (OSError, ValueError):
+            previous = {}
+
+    # Every page the mirror holds: those of earlier runs, and this run's in place of their older records.
+    known = {entry['page']: entry for entry in previous.get('pages', []) if os.path.exists(mirror.fs_path('/' + entry['page']))}
+    known.update((entry['page'], entry) for entry in pages)
+    for spec in args.rendered:
+        try:
+            entry = mirror.take_rendered(spec, known)
+        except PageError as error:
+            return cannot('rendered-not-taken', str(error))
+        known[entry['page']].update(entry)
+        print('rendered %s' % entry['page'], file=sys.stderr, flush=True)
+
     added = []
     for path in assets:
         url = mirror.asset_url(path)
         if url is None:
             mirror.skipped.append({'url': path, 'why': 'not a path the mirror can map back to an address: a name made from a query string (__<hash>) is fetched by its page'})
             continue
-        ext = urllib.parse.urlsplit(url).path.rpartition('.')[2].lower()
+        ext = os.path.splitext(urllib.parse.urlsplit(url).path)[1].lower().lstrip('.')
         kind = 'css' if ext == 'css' else 'script' if ext in ('js', 'mjs') else 'asset'
+        # A picture may be called cookie-banner.png: only a script, or an address with no file
+        # type, can be a tracker. It is read as a script's tag and as its body: both name what they load.
+        remove, why = mirror.decide(' src="%s"' % url, url) if kind == 'script' or not ext else (False, '')
+        if remove:
+            mirror.skipped.append({'url': path, 'why': '%s. Remove the script that asks for it with a rule, or keep it with one' % why})
+            continue
         ref = mirror.fetch(url, kind)
         if ref:
             added.append(dict(mirror.fetched[urllib.parse.urldefrag(url)[0]]))
@@ -767,43 +900,46 @@ def main():
                 review += 1
                 print('  REVIEW   %-7s %s  (%s)' % (row['what'], row['id'][:90], row['review']))
             else:
-                print('  KEPT     %-7s %s' % (row['what'], row['id'][:90]))
+                print('  KEPT     %-7s %s%s' % (row['what'], row['id'][:90], '  (%s)' % row['why'] if row['what'] == 'meta' else ''))
+    drawn = 0
+    for entry in known.values():
+        if entry.get('drawn') and not entry.get('rendered'):
+            drawn += 1
+            print('  DRAWN    page    %s  (%s: save it as the browser draws it, and give it as --rendered)' % (entry['page'], entry['drawn']))
+        elif entry.get('drawn'):
+            print('  REVIEW   page    %s  (its rendered copy still has %s: look at it in the browser)' % (entry['page'], entry['drawn']))
     for failure in mirror.failed:
         print('  FAILED   %s  (%s)' % (failure['url'], failure['error']))
     for skip in mirror.skipped:
         print('  SKIPPED  %s  (%s)' % (skip['url'], skip['why']))
 
-    manifest_path = os.path.join(mirror.dir, '_h2bt-manifest.json')
-    previous = {}
-    if os.path.exists(manifest_path):
-        try:
-            with open(manifest_path, encoding='utf-8') as handle:
-                previous = json.load(handle)
-        except (OSError, ValueError):
-            previous = {}
     if args.page:
+        captured = {entry['page'] for entry in pages}
         manifest = {
             'source': args.base_url,
-            'pages': pages,
-            'decisions': mirror.decisions,
-            'fetched': sorted(mirror.fetched.values(), key=lambda entry: entry['ref']),
+            'pages': list(known.values()),
+            'decisions': [entry for entry in previous.get('decisions', []) if entry['page'] in known and entry['page'] not in captured] + mirror.decisions,
+            'fetched': sorted({**{entry['ref']: entry for entry in previous.get('fetched', [])}, **{entry['ref']: entry for entry in mirror.fetched.values()}}.values(), key=lambda entry: entry['ref']),
             'failed': mirror.failed,
             'skipped': mirror.skipped,
             'added': previous.get('added', []),
         }
     else:
-        # Only assets: the pages' records stay as the last capture left them.
+        # Only assets or rendered copies: the rest of the pages' records stays as the last capture left it.
         manifest = dict(previous) if previous else {'source': args.base_url, 'pages': [], 'decisions': [], 'fetched': [], 'failed': [], 'skipped': []}
         manifest['failed'] = manifest.get('failed', []) + mirror.failed
         manifest['skipped'] = manifest.get('skipped', []) + mirror.skipped
-    known = {entry.get('ref') for entry in manifest.get('added', [])}
-    manifest['added'] = manifest.get('added', []) + [entry for entry in added if entry.get('ref') not in known]
+        # What a stylesheet or a rendered copy brought with it is recorded as well.
+        refs = {entry['ref'] for entry in added}
+        added += [entry for entry in mirror.fetched.values() if entry['status'] != 'kept' and entry['ref'] not in refs]
+    held = {entry.get('ref') for entry in manifest.get('added', [])}
+    manifest['added'] = manifest.get('added', []) + [entry for entry in added if entry.get('ref') not in held]
     with open(manifest_path, 'w', encoding='utf-8') as handle:
         json.dump(manifest, handle, indent=1)
         handle.write('\n')
-    print('H2BT_MIRROR pages=%d assets=%d bytes=%d removed=%d review=%d failed=%d skipped=%d forms=%d manifest=%s' % (
+    print('H2BT_MIRROR pages=%d assets=%d bytes=%d removed=%d review=%d failed=%d skipped=%d forms=%d drawn=%d manifest=%s' % (
         len(pages), len(mirror.fetched), sum(entry.get('bytes', 0) for entry in mirror.fetched.values()),
-        removed, review, len(mirror.failed), len(mirror.skipped), mirror.forms, manifest_path))
+        removed, review, len(mirror.failed), len(mirror.skipped), mirror.forms, drawn, manifest_path))
     return 0
 
 
