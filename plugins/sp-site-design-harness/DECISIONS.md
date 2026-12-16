@@ -379,3 +379,61 @@ anonymously and never publishes to another service for the user.
 The private repository and the internal handbook addresses cited in
 `design-standards.md` and `accessibility-standards.md` are no longer named:
 this repository is public, and both files already carried the values.
+
+## 2026-12-16 — The index page compares the options side by side, by default
+
+Ported from a page built by hand for a real project, where
+full-page screenshots in scroll windows let a partner read three directions
+against each other without opening three tabs. It is now part of the shared
+index template, so `create-design` and `/publish-design-options` both
+produce it, with no question to the user, whenever 2 or more options are
+presented. Not for one option or a site preview: nothing is compared there.
+
+What the brief for this left open, and what was chosen:
+
+- **How many options.** 2: two columns, taller windows. 3: three columns.
+  4: four columns, two by two at 75rem and below, where four are too narrow
+  to read. 5 and 6: rows of three. **More than 6: no section.** Past six the
+  page carries more than 6 MB of screenshots and a third row, and it is no
+  longer a comparison at a glance; the table of contents still lists every
+  option.
+- **A script, not prose.** `scripts/capture-compare.mjs` takes the
+  screenshots and writes the section's markup. Considered having each skill
+  write the markup from a shape in the manifest, as they do for
+  `{{OPTIONS}}`. Rejected: two call sites writing fifteen lines per option
+  by hand, with image sizes and labels, is where they would drift.
+- **Headless Chrome, driven directly.** The harness already used headless
+  Chrome for full-page captures (`design-site-templates`), and fig-to-html
+  finds the browser the same way. Its `--screenshot` flag cannot wait for
+  fonts or lazy images and cannot draw a real 375px page, so the script
+  speaks the browser's protocol over a pipe instead, with Node's standard
+  library only. Playwright was not added: it would be the plugin's first
+  installed dependency.
+- **Pictures as the reference has them.** Desktop drawn at 1440 and saved
+  960 wide, phone at 375, JPEG quality 90, which gives the reference's sizes
+  (about 400 to 600 KB) and its exact pixel dimensions on the same pages. A
+  picture over 900 KB is saved again at a lower quality. A page taller than
+  the browser can draw (16000 pixels in the saved picture) is cut there,
+  with a warning.
+- **Motion is reduced during capture,** and the page is scrolled to its end
+  and back first, so content that animates in on scroll is drawn in place
+  and not caught half-way.
+- **All or nothing.** If any one screenshot fails, there is no section. A
+  comparison with a column missing, or an empty window, misleads more than
+  no comparison. A font that fails to load counts as a failure: the picture
+  would show a different design from the one the link opens. A broken image
+  or a same-origin 404 in an option is a warning, because the picture is
+  still a true one; the publish skill's own verify step aborts on those.
+- **Where the files go.** `assets/compare/` beside the index, as in the
+  reference. Staging leaves out any such folder found in the source, so a
+  publish never ships an earlier run's pictures.
+- **Provenance names the capture time** when the section is present, for the
+  same reason it names the publish time.
+- **The step is 8b, not a renumbering.** Steps 9 to 14 are cited by number
+  in this skill, in `prep-handoff` and in earlier entries here.
+
+Known gap: `/iterate` changes a direction without retaking the screenshots
+in `directions/assets/compare/`, so the local `directions/index.html` can
+show a picture older than the page it opens. A publish is not affected: it
+captures from what it stages. Left out because L0 changes are meant to cost
+no screenshot; the `Screenshots` line in provenance is what shows the age.

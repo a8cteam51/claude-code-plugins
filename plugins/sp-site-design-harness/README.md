@@ -48,7 +48,10 @@ its own short conversational intake. Invoke it by asking Claude to design or
 improve the visual design of a site, landing page, or similar.
 
 **Output:** `directions/NN-<slug>.html`, `directions/NN-<slug>.tokens.md`,
-`directions/index.html`.
+`directions/index.html`. With two or more directions the index shows them
+side by side, each full page in a scroll window, from screenshots in
+`directions/assets/compare/` (this needs Chrome, Chromium, Edge or Brave;
+without one the index is written without that section).
 
 The user picks a direction outside the harness, in conversation — this
 plugin never auto-selects one.
@@ -153,6 +156,7 @@ withholds `design/` from a deploy, and stops with the two lines to add if not.
     01-<slug>.tokens.md … NN-<slug>.tokens.md
     NN-<slug>.changes.md  /iterate change log, pre-handoff
     index.html
+    assets/compare/       full-page screenshots for the index's side-by-side section
   handoff/
     DESIGN.md
     decisions.md

@@ -2,6 +2,19 @@
 
 Earlier history is in `STATUS.md` and `DECISIONS.md`.
 
+## [0.6.0] - 2026-12-16
+
+### Added
+- **The index page shows the options side by side.** Each option gets a column with its number and name, a fixed-height window that scrolls a full-page screenshot of its homepage, and a link that opens the real page. At 48rem and below the columns stack and the window shows a phone screenshot instead. The windows are keyboard stops with labels, and scrolling inside one does not drag the page. The section sits after the table of contents and before provenance.
+  - It is on by default, with no question, whenever the page presents 2 to 6 options: `create-design`'s `directions/index.html` and the page `/publish-design-options` packages. Two options get two columns and taller windows, three get three, four get four (two by two on a narrower screen), five and six wrap in rows of three.
+  - There is no section for one option, for a site preview, or for more than 6 options.
+  - `scripts/capture-compare.mjs` takes the screenshots and writes the section's markup, so neither skill writes it by hand. It serves the folder on loopback and drives headless Chrome, with no new dependency: per option, a desktop JPG (drawn 1440 wide, saved 960 wide) and a phone JPG (375 wide) in `assets/compare/` beside the index, about 400 to 600 KB each. It scrolls each page to its end first and waits for images and web fonts. It reads the options and never changes them.
+  - If a screenshot cannot be taken (no Chrome, a font that did not load), the script removes what it wrote, the page goes out without the section, and the report says so. A publish never fails over it.
+- **`{{COMPARE}}` in the index template's token contract** (`templates/MANIFEST.md`), with the markup the script writes and what a template must do with it, so a future template implements the section the same way.
+
+### Changed
+- **`/publish-design-options` has a step 8b** that takes the screenshots from the staged options. Its verify step checks the windows, the phone swap, the links and the screenshot requests; its pre-publish step checks that the stage holds exactly the screenshots the page names. Staging leaves out an `assets/compare/` folder from an earlier run. "Screenshot thumbnails on the index page" is no longer wholly out of scope: the side-by-side windows are in, thumbnails and before/after pairs are not.
+
 ## [0.5.4] - 2026-12-09
 
 ### Added

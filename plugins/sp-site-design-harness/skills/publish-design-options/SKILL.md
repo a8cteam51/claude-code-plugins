@@ -166,14 +166,17 @@ each with its entry file as `index.html`:
 ```
 stage/
   index.html            # generated
+  assets/compare/       # generated in step 8b: the side-by-side screenshots
   01-<slug>/index.html + siblings
   02-<slug>/...
 ```
 
 Flat siblings stay flat, so a shared `styles.css` is neither duplicated nor
 orphaned. Dereference symlinks (`cp -RL`) or reject them — the publish walker
-hard-fails on symlinks. Exclude `.DS_Store`. Print the absolute staging path in
-the final report.
+hard-fails on symlinks. Exclude `.DS_Store`, and an `assets/compare/` folder
+in the source: those are screenshots from an earlier run, and step 8b takes
+them again from what is staged. Print the absolute staging path in the final
+report.
 
 ## 8. Link audit — never rewrite the options' HTML
 
@@ -192,6 +195,51 @@ staged tree and assert the target file exists, compared **case-sensitively** (AP
 
 If paths do not survive a straight copy, report and stop. Rewriting the
 options' markup is where silent, plausible-looking damage happens.
+
+## 8b. Capture the side-by-side screenshots
+
+The index shows each option's full page in a scroll window, side by side, so
+a reviewer compares them without opening each one. This is part of every
+page that presents **2 to 6 options**, by default. Do not ask whether to
+include it.
+
+Skip this step, and leave `{{COMPARE}}` empty in step 9, when there is one
+option, in site-preview mode, or with more than 6 options. Say which in the
+report.
+
+Run the capture script on the stage, naming the options as confirmed in step
+4, in the index's order, each with its staged entry file:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/capture-compare.mjs" \
+  --root "$STAGE" --section "$SCRATCH/compare-section.html" \
+  "Option name=01-slug/index.html" "Second option=02-slug/index.html"
+```
+
+`--section` is a file in the scratchpad **outside the stage**: everything in
+the stage is published. The script serves the stage on loopback, opens each
+option in headless Chrome at 1440 and at 375 wide, scrolls it to the end so
+lazy images load, waits for its web fonts, and writes
+`assets/compare/<slug>-desktop.jpg` (960 wide) and `<slug>-mobile.jpg` (375
+wide) into the stage, about 400 to 600 KB each. It writes the section's
+markup to `--section`. It reads the options and never changes them: the
+screenshots are new files.
+
+Its last line decides what happens next:
+
+| Last line | Then |
+|---|---|
+| `COMPARE_OK` | Step 9 substitutes the `--section` file for `{{COMPARE}}`. Read the `warnings` it printed for each screenshot (a same-origin 404, a broken image, a page wider than its viewport) and carry them to the report. |
+| `COMPARE_SKIP`, `COMPARE_FAIL` | **Go on without the section.** The script has left no screenshots in the stage. `{{COMPARE}}` is empty, and the report says the side-by-side section is missing and gives the `reason`. Never fail the publish over this, never write the section by hand, and never ship a window with no picture in it. |
+
+A failure is usually no Chrome on the machine (`CHROME_PATH` names one), or
+a web font that did not load, which would make the picture a different
+design from the one the link opens. Fix the cause and run the step again if
+it is quick to fix; otherwise publish without the section.
+
+Look at one desktop and one mobile screenshot before going on. A picture
+that is blank, unstyled or cut off is a failed capture: delete
+`assets/compare/` from the stage and go on without the section.
 
 ## 9. Choose the index template, then generate the page
 
@@ -213,7 +261,8 @@ template) and write the
 result as `index.html` at the staging root. It follows the team's
 presentation pattern: full-bleed blue cover with the Automattic logo (inline
 SVG) and an oversized tight-tracked headline, then a numbered table of
-contents in black on white, then a provenance footer. Do not restyle it per
+contents in black on white, then the options side by side in scroll windows
+(step 8b), then a provenance footer. Do not restyle it per
 run — consistency across runs is the point. Change it only when the template
 itself changes. This is the same template `create-design` fills for
 `directions/index.html`, so a project's local nav page and its published
@@ -232,7 +281,8 @@ Tokens to substitute, all of them required:
 | `{{DATE}}` | Long-form date, e.g. `January 1, 2026` |
 | `{{COUNT}}` | Number of options, or of views in a site preview |
 | `{{OPTIONS}}` | One `<li>` per option, in the shape below |
-| `{{PROVENANCE}}` | `<dt>`/`<dd>` pairs: a `Published` timestamp, then one per option naming its absolute source path |
+| `{{COMPARE}}` | The contents of step 8b's `--section` file, inserted unescaped and unedited. Empty when step 8b was skipped or did not end `COMPARE_OK` |
+| `{{PROVENANCE}}` | `<dt>`/`<dd>` pairs: a `Published` timestamp, then one per option naming its absolute source path, then, when the page has the side-by-side section, `Screenshots` with the time step 8b took them |
 
 Each option is one list item — the numeral is generated by CSS, so do not write
 one:
@@ -246,7 +296,7 @@ one:
     </a></li>
 ```
 
-HTML-escape every substituted value except `{{HEADLINE}}`, and assert no `{{` remains in the output
+HTML-escape every substituted value except `{{HEADLINE}}` and `{{COMPARE}}`, and assert no `{{` remains in the output
 before continuing. Keep each `toc__note` to one line — what the direction does,
 in the language used with the user, not a feature list.
 
@@ -278,6 +328,25 @@ Then `preview_start` it.
    direction. Third-party CDN failures warn only.
 3. `read_console_messages` with `onlyErrors` per option; surface what it finds.
 4. One screenshot per option as a human-checkable receipt.
+5. The side-by-side section, when the page has one. On the index, measured
+   in the page and not judged from a screenshot:
+   - there are exactly N `.win` windows, in the table of contents' order,
+     and each column's `.col__open` has the same `href` as that option's
+     link in the table of contents;
+   - at 1440 wide the windows share a row (two rows of two or three for 4 at
+     narrower widths, and for 5 and 6), each image's `currentSrc` ends
+     `-desktop.jpg` and its `naturalWidth` is 960;
+   - at 375 wide the columns stack, and each image's `currentSrc` ends
+     `-mobile.jpg` with `naturalWidth` 375. Scroll each window into view
+     first: the images load lazily;
+   - each window scrolls (`scrollHeight` greater than `clientHeight`), has
+     `tabindex="0"` and an `aria-label`, and shows a focus ring when reached
+     with Tab;
+   - every `assets/compare/` request is a 200. A 404 here is a same-origin
+     failure like any other, and aborts.
+
+   When the page has no section, assert it has no `#compare` element and no
+   `assets/compare/` folder in the stage.
 
 Any same-origin 4xx or 5xx aborts before publish. If loopback is unavailable,
 fall back to the static link audit from step 8 and say which mode ran.
@@ -290,6 +359,22 @@ find "$STAGE" \( -name .spacefast -o -name .git -o -name '.env*' \
 ```
 
 Must be empty. Otherwise abort.
+
+Then the side-by-side files. With the section, `assets/compare/` holds
+exactly two non-empty JPGs per option and nothing else, each one named in
+`index.html`, and `index.html` names no screenshot that is not there:
+
+```bash
+ls -l "$STAGE/assets/compare"
+grep -o 'assets/compare/[^" ]*\.jpg' "$STAGE/index.html" | sort -u \
+  | while read -r f; do [ -s "$STAGE/$f" ] || echo "MISSING $f"; done
+```
+
+Expect 2N files and no `MISSING` line. Without the section, there is no
+`assets/compare/` folder and `index.html` has no `id="compare"`. The
+`--section` file must not be in the stage. If any of this is off, remove
+`assets/compare/`, regenerate the index with `{{COMPARE}}` empty, and
+publish without the section: do not abort the publish for it.
 
 ## 12. Publish
 
@@ -346,6 +431,9 @@ Then report:
 - `data.activation.outcome` — what decides whether the version is serving.
   Never infer liveness from version status.
 - The option list as published, and the staging path.
+- Whether the page has the side-by-side section. If it does not, say so and
+  why: one option, a site preview, more than 6 options, or the capture's
+  `reason`.
 - Warnings: CDN dependencies, root-relative paths, size diagnostics.
 - One sentence worth passing on: the link is link-equals-access. Anyone who
   receives it gets in, including whoever a Slack channel forwards it to. It has
@@ -381,6 +469,8 @@ with these differences:
   files), keeping its layout so the views' relative links between each other
   keep working. The overview page goes at `stage/index.html`, because the
   folder's own `index.html` is the blog index, not an overview.
+- **No side-by-side section.** The views are pages of one site, not options
+  to compare. Skip step 8b and leave `{{COMPARE}}` empty.
 - **Overview page.** Same template, with `{{TITLE}}` `Site preview`,
   `{{NOUN}}` `views`, `{{COUNT}}` the number of views, and one `<li>` per view
   linking `site/<file>`. Each `toc__note` is that view's line from the notes
@@ -400,8 +490,8 @@ with these differences:
 For someone with no Spacefast account. The packaging and the checks are the
 same; only the publishing is left out.
 
-- Run steps 1 to 4 and 7 to 11 as written. Skip steps 5, 6, 12 and 13, and
-  write no `.spacefast/` folder.
+- Run steps 1 to 4 and 7 to 11 as written, step 8b included. Skip steps 5,
+  6, 12 and 13, and write no `.spacefast/` folder.
 - The staged folder is the deliverable: a folder of static files with the
   overview page as its `index.html`, which any static host serves as it is.
   The scratchpad it was staged in does not last, so ask where to keep it, and
@@ -429,6 +519,7 @@ and never mints one. Reading the keychain or auth files. Anonymous
 publish and claim flows. Rewriting option HTML to repair paths or inject a
 `<base>`. Reimplementing the publish API, manifests, or resumable uploads.
 Custom domains, rollback, `_redirects` / `_headers` / `sf.jsonc`. Editing
-`.gitignore` or touching git state. Screenshot thumbnails on the index page.
+`.gitignore` or touching git state. Screenshots on the index page other
+than step 8b's side-by-side windows: no thumbnails, no before/after pairs.
 Design critique or accessibility checks — the `create-design` skill already
 ran those. Slack or email delivery of the link.

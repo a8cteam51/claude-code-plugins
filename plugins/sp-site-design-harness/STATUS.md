@@ -1,6 +1,6 @@
 # STATUS
 
-**Current version:** 0.5.4 (per `.claude-plugin/plugin.json`)
+**Current version:** 0.6.0 (per `.claude-plugin/plugin.json`)
 
 ## Where things are
 
@@ -25,6 +25,16 @@ tokens in `:root` so L0 swaps are one line. See DECISIONS.md 2026-09-25.
 Supporting skills are in place: `/find-font`, `/scan-font-sources`,
 `/publish-design-options` (the last publishes through the separately-installed
 `publish-to-spacefast` skill, and packages a folder to host elsewhere without it).
+
+**Side by side (added 2026-12-16, 0.6.0):** every index page that presents 2
+to 6 options shows each option's full page in a scroll window, side by side.
+`scripts/capture-compare.mjs` takes the screenshots with headless Chrome and
+writes the section; `create-design` and `/publish-design-options` both run
+it. Checked against the hand-built reference it was ported from
+with 2, 3, 4 and 6 options; not yet run through a real publish to Spacefast.
+`/iterate` does not retake the screenshots in `directions/assets/compare/`
+after it changes a direction; a publish always takes its own. See
+DECISIONS.md 2026-12-16.
 
 Documentation (`README.md`, `ARCHITECTURE.md`, `references/instruction-priority.md`)
 describes the pipeline, the shared `projects/<slug>/` contract between phases, and

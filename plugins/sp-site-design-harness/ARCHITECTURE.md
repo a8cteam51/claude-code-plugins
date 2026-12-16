@@ -139,6 +139,11 @@ validation — is unchanged.**
   `skills/publish-design-options/templates/MANIFEST.md`) — required output of
   every run, same template `/publish-design-options` fills for the packaged
   version
+- `assets/compare/NN-<slug>-desktop.jpg`, `-mobile.jpg` — full-page
+  screenshots for the index's "Side by side" section, taken by
+  `scripts/capture-compare.mjs` when there are 2 to 6 directions (added
+  2026-12-16, DECISIONS). The same script runs on the staged options when
+  `/publish-design-options` packages them
 
 **Exit condition:** N directions built, validated in-browser, presented to the
 user. The user (outside the harness, in conversation) picks one to carry
@@ -258,6 +263,7 @@ projects/<slug>/
     01-<slug>.tokens.md … NN-<slug>.tokens.md
     NN-<slug>.changes.md  /iterate change log, pre-handoff (created on first change)
     index.html
+    assets/compare/       screenshots for the index's side-by-side section (capture-compare.mjs)
   handoff/
     DESIGN.md
     decisions.md
@@ -332,11 +338,15 @@ sp-site-design-harness/
       SKILL.md
       templates/
         design-options-index.html  the `deck` template, shared by create-design and publish-design-options
-        MANIFEST.md                 template registry + token contract
+        MANIFEST.md                 template registry + token contract, incl. the side-by-side section
     iterate/                    fast revisions: directions, site views, theme
       SKILL.md
       references/
         levels.md
+  scripts/
+    project-root.mjs            which folder the project folder is (§5)
+    capture-compare.mjs         screenshots and markup for the index's side-by-side section
+    check-package.mjs           the handoff package check
   references/
     instruction-priority.md     the harness-wide priority order (§1)
     handoff-package.md          the package's specification, one file shared with fig-to-html and html-to-block-theme
