@@ -192,13 +192,49 @@ what catches it.
 
 Capture each site the way the page is captured, at the same widths, and
 name the files `reference-1-…`, `reference-2-…`. Say in the brief which
-files are the page and which are the standard.
+files are the page and which are the standard. If one of the sites is this
+product's own current site, say that too: its wording and facts will
+overlap with the page, and that is not resemblance.
+
+### Check each capture before it is used
+
+A capture that came out wrong is worse than no standard: the critic takes
+whatever it is shown as the standard's craft. Open every capture and look
+at it before any goes into a brief. One capture passes when all of these
+hold:
+
+- **It is the site that was named.** The page title and the address the
+  browser ended on match it. A parked domain, a redirect somewhere else,
+  "Access Denied", a login, or a consent or bot-check wall is a fail. If
+  the address looks mistyped, tell the user what it led to and which
+  address you used in its place.
+- **It is the whole page.** It is taller than one viewport, and there is
+  content all the way down. Blank bands, or a section with a heading and
+  nothing under it, mean content that is revealed on scroll was never
+  drawn.
+- **Nothing is repeated or cut.** A sticky heading or header drawn several
+  times, or text sliced through the middle, means viewports were stitched
+  badly.
+- **Fonts and images loaded.** No fallback type where a webfont should be,
+  no empty image boxes.
+- **Nothing covers the page.** No cookie banner, newsletter popup or chat
+  bubble over the content.
+- **The phone capture is the phone layout,** 375px wide, not the desktop
+  layout cropped or shrunk.
+
+When one fails, capture it again: ask the browser for reduced motion,
+scroll slowly to the bottom so everything is revealed, and take the
+full-page capture from there. Then look again. If it still fails, ask the
+user for screenshots of that site, or leave the site out and say so. Never
+give the critic or the judge a capture that failed, and never fill the gap
+with a different site of your own choosing.
 
 Add this to the critic prompt, after step 6 and before the sort:
 
 > You are also shown screenshots of [N] reference sites. They are the
-> standard of craft this page is held to. They are different products with
-> their own design directions. Nothing in their layout, type, palette or
+> standard of craft this page is held to. They have their own design
+> directions, which are not this page's. [SAY HERE IF ONE IS THIS PRODUCT'S
+> OWN CURRENT SITE.] Nothing in their layout, type, palette or
 > imagery is a model for this page, and a page that looked like one of them
 > would have failed.
 >
@@ -237,11 +273,21 @@ If the judge says the revision looks taken from the standard where the
 earlier version did not, treat what it names as a regression: rework it in
 the page's own direction, whichever version won.
 
-This has not been run. It follows from the Pompeii test, where critics with
-nothing but an imagined ideal gave 5 or 6 to every version, but no critic
-or judge has yet been given a quality standard. Read the first project's
-results with that in mind, and check the page against the standard yourself
-for resemblance.
+### What to report from it
+
+With a standard, the most useful thing the critic returns is where the page
+stands on each of the six dimensions, and why. Report that to the user
+beside the design score. In the one test so far the score moved by under a
+point across two rounds of revision, while the standings showed what the
+revisions had fixed (polish rose from below the references to level with
+two of them) and what they had not (composition stayed below all three).
+
+That test showed the critic and the judge use a standard as intended and
+raise no false alarm of resemblance, including against the product's own
+live site. It could not show that the resemblance check catches copying:
+the pages tested were made before the standard was named. Until a project
+has been revised against a standard over several rounds, check the page
+against the standard yourself for resemblance.
 
 ## Comparison judge
 

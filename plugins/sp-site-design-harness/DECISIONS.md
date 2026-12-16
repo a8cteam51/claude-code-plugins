@@ -439,6 +439,19 @@ critic sees it. Not possible as the harness works: the session that builds
 the page has already read any references during DISCOVER. Rule three is the
 nearest thing.
 
-Not tested. No project in the Pompeii test had a standard, so whether it
-makes the design score move with a revision, and whether the resemblance
-check catches drift, is unknown until a project supplies one.
+Tested once, on the Pompeii Strata screenshots, with stewartbrand.org,
+automattic.design and the fund's own live site named as the standard after
+the pages were made. Design scores were 6, 6, 6 for the original and 7, 7,
+6.5 for the second revision. That is the first time every score for the
+revision was above every score for the original, and the gap is still under
+a point (0.83, against 0.67 without a standard). The standing on each of the
+six dimensions told more than the score, so that is what gets reported. The
+judge's five verdicts were the same as without a standard, including "no
+difference" for identical copies. All six critics and five judges found no
+resemblance, which is correct for pages made before the standard was named;
+so the run shows no false alarms and does not show that copying is caught.
+
+Two of the three captures would have misled without a check. One address
+was mistyped and led to a domain-for-sale page. The live site draws its
+content on scroll, and its first capture had blank bands. Every capture is
+now checked before it is used.

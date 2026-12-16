@@ -430,6 +430,9 @@ Surface only decisions that need their attention:
 - The design score from the final critique, with its meaning: one critic's
   score out of 10 against the best this page could be with the material
   supplied. It is not a measure of progress between versions
+- Where a quality standard was named: where the critic placed the page
+  against it on polish, coherence, typography, composition, detail and
+  restraint, and anything the critic or judge said looks taken from it
 - The comparison judge's verdict on each revision: which version it
   preferred, whether the difference was clear, slight or none, and anything
   restored because the earlier version did it better

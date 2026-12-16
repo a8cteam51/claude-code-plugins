@@ -31,8 +31,13 @@ of 6 and saw no difference between identical copies; the design score moved
 only from 5.33 to 6.0 across two rounds of revision, so it is not a measure
 of progress. `design-site-templates` does not run the judge yet. A project
 can also name one to three sites as its quality standard, for the critic and
-the judge to measure craft against without copying; **that part has not been
-run on any project.** See DECISIONS.md 2026-12-16 (two entries).
+the judge to measure craft against without copying. Tested once, on the same
+page with three sites named afterwards: the design score separated the
+original from the second revision for the first time (6.0 against 6.83) but
+still by under a point, the judge's verdicts did not change, and no critic
+or judge reported resemblance. **Not yet tested: a page revised against a
+standard over several rounds, which is where copying would show.** See
+DECISIONS.md 2026-12-16 (two entries).
 
 Supporting skills are in place: `/find-font`, `/scan-font-sources`,
 `/publish-design-options` (the last publishes through the separately-installed
