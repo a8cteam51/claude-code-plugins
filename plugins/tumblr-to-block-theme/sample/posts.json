@@ -1,0 +1,32 @@
+{
+  "title": "Sample Blog",
+  "description": "A blog for trying out a theme.",
+  "tags": ["garden", "sample"],
+  "comments": [
+    { "author": "Jane Doe", "text": "A short sample comment." },
+    { "author": "John Smith", "text": "And a reply that runs on for a little longer than the first one did." }
+  ],
+  "pages": [
+    { "title": "About", "content": [["p", "A sample page with a <a href=\"#\">link</a> in it."], ["p", "And a second paragraph."]] },
+    { "title": "Contact", "content": [["p", "Another sample page."]] }
+  ],
+  "posts": [
+    { "type": "text", "title": "A sample text post", "content": [
+      ["p", "The opening paragraph is long enough to wrap on most screens, so that line height and measure can be seen. It holds a <a href=\"#\">link</a>, some <strong>bold</strong> and some <em>italic</em>."],
+      ["h2", "A heading in the post"],
+      ["p", "A second paragraph, under the heading."],
+      ["list", ["First item", "Second item", "Third item"]],
+      ["quote", "A quotation inside a text post."],
+      ["p", "A last line."]
+    ] },
+    { "type": "photo", "title": "A sample photo", "images": ["photo-1.jpg"], "content": [["p", "The caption of the photo, with a <a href=\"#\">photo link</a>."]] },
+    { "type": "quote", "title": "A sample quote", "quote": "A garden is never finished, only left for the evening.", "source": "Jane Doe", "content": [] },
+    { "type": "link", "title": "A sample link", "url": "https://example.com/", "content": [["p", "What the link is about, on <a href=\"https://example.com/\">example.com</a>."]] },
+    { "type": "chat", "title": "A sample chat", "lines": [["Jane", "Is it open yet?"], ["John", "Only the gate."], ["Jane", "Then we have a garden."]], "content": [] },
+    { "type": "photoset", "title": "A sample photoset", "images": ["photo-1.jpg", "photo-2.jpg", "photo-3.jpg"], "content": [["p", "The caption of the photoset."]] },
+    { "type": "audio", "title": "A sample audio post", "content": [["p", "The caption of the audio."]] },
+    { "type": "video", "title": "A sample video", "content": [["p", "The caption of the video."]] },
+    { "type": "text", "title": "An older sample post", "content": [["p", "It is on the second page."]] },
+    { "type": "text", "title": "An even older sample post", "content": [["p", "So is this one."]] }
+  ]
+}

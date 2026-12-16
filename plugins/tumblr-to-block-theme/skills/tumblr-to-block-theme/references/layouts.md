@@ -1,0 +1,257 @@
+# Layouts
+
+How the starter theme is built, and the arrangements Tumblr themes use most. All of it was run on WordPress 7.2. Take the parts the theme needs and change the values.
+
+## The post
+
+Every post, page, comment area and "nothing found" message is a group with the block style **Post**, and `styles/blocks/post.json` is the one place for its look. A card is this file and nothing else, with no CSS and nothing to repeat in the templates:
+
+```json
+"styles": {
+	"color": { "background": "var:preset|color|card" },
+	"border": { "radius": "3px", "width": "1px", "style": "solid", "color": "#00000014" },
+	"shadow": "0 1px 3px #00000040",
+	"spacing": { "padding": { "top": "20px", "bottom": "20px" } }
+}
+```
+
+- **Photos that run to the post's edges, text that does not:** the space beside the text is `settings.custom.post.gutter` in `theme.json`, and the post has no side padding. The post, its content and its media all read the gutter: text keeps it, and the first photo, gallery, player or video of those post types ignores it. It is one value for both sides. One that shrinks on phones is a `clamp()`: `clamp(16px, 5vw, 50px)`.
+- **Photos that line up with the text:** the gutter stays `0px`, as the starter has it, and any space around the two is padding in `post.json`, as on any box.
+- `settings.layout.contentSize` is the width of the post, edge to edge, not of its text.
+- Text narrower than its post and at its left: padding in `post.json`, and on the post `"contentSize":"700px","justifyContent":"left"` in place of the starter's `contentSize`. Its post content then loses `"align":"full"` and its own `contentSize`.
+- A photo that touches the top edge too: top padding `0` in `post.json`, and the space above the text on the title's top margin.
+- Posts with a line between them: a bottom border in `post.json`.
+- One box around all the posts: the colour and the padding go on `main` in each template, and `post.json` keeps only the space between posts. Beside a sidebar, the colour goes on the posts' `core/column` instead, which is as tall as the sidebar.
+
+## A sidebar
+
+Most Tumblr themes have one. Run this **before** editing the templates, with the widths `measure` gives:
+
+```bash
+<tool> sidebar --out <dir> left --width 300px --gap 20px
+<tool> sidebar --out <dir> right --width 300px --gap 40px --band
+<tool> sidebar --out <dir> left --width 300px --gap 0px --edge
+<tool> sidebar --out <dir> right --width 220px --gap 20px --band --only single
+```
+
+It puts every template in columns. Without `--band` the header part is the sidebar (title, avatar, description and menu in one box, the usual case), and the footer comes under the posts. With `--band` the header stays across the top, and a new `parts/sidebar.html` is the sidebar.
+
+- `--edge`: the sidebar stands at the edge of the window, and the posts start beside it. Without it, sidebar and posts are centred together.
+- `--static`: the sidebar scrolls away with the page. Without it, it stays in view, as `position: fixed` or `sticky` does.
+- `--only`: the templates that get it, for a theme with a sidebar on some views. With `--band`, so that the header stays where it is.
+- `parts/sidebar.html` starts with a tagline, a menu and a search. Replace them with what the original's sidebar holds.
+- A sidebar on each side: run it for one, then add a third `core/column` to each template.
+- On phones the columns stack in order: a left sidebar comes above the posts, a right one below.
+- `core/column` adds its padding to its width. Padding goes on a group inside the column.
+- For a box around the sidebar, add `"className":"is-style-post"` to the group in the part, or give it its own colours.
+
+A menu set as rows, the usual look in a sidebar, is a block style on Navigation. Register `rows` for `core/navigation`, and in `core-navigation.css`:
+
+```css
+.wp-block-navigation.is-style-rows :is(.wp-block-navigation__container, .wp-block-page-list) {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0;
+	width: 100%;
+}
+
+.wp-block-navigation.is-style-rows .wp-block-navigation-item__content {
+	display: block;
+	padding: 0.5em 1em;
+	border-bottom: 1px solid var(--wp--preset--color--line);
+}
+```
+
+## A band across the top
+
+```html
+<!-- wp:group {"metadata":{"name":"Site header"},"align":"full","style":{"dimensions":{"minHeight":"130px"},"spacing":{"padding":{"top":"var:preset|spacing|40","bottom":"var:preset|spacing|40"}}},"backgroundColor":"contrast","textColor":"base","layout":{"type":"constrained"}} -->
+<div class="wp-block-group alignfull has-base-color has-contrast-background-color has-text-color has-background" style="min-height:130px;padding-top:var(--wp--preset--spacing--40);padding-bottom:var(--wp--preset--spacing--40)">
+	<!-- wp:group {"metadata":{"name":"Title and menu"},"layout":{"type":"flex","justifyContent":"space-between"}} -->
+	<div class="wp-block-group">
+		<!-- wp:site-title {"level":0} /-->
+
+		<!-- wp:navigation {"overlayMenu":"never"} -->
+			<!-- wp:page-list /-->
+		<!-- /wp:navigation -->
+	</div>
+	<!-- /wp:group -->
+</div>
+<!-- /wp:group -->
+```
+
+A header that stays in view takes one rule, in `core-template-part.css`:
+
+```css
+header.wp-block-template-part {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+}
+```
+
+## A grid
+
+Posts in rows, each row as tall as its tallest post. The columns drop in number where one would be narrower than the minimum:
+
+```html
+<!-- wp:post-template {"style":{"spacing":{"blockGap":"20px"}},"layout":{"type":"grid","columnCount":3,"minimumColumnWidth":"260px"}} -->
+```
+
+`settings.layout.contentSize` is then the width of the whole grid. `single.html` and `page.html` want one post's width: put `"contentSize"` in the layout of their `main`.
+
+**Masonry**, where posts of different heights close up, is the same grid with a behaviour: `<tool> add --out <dir> masonry`, and `"className":"is-style-masonry"` on the post template. Without its script the rows do not close up, and nothing else changes.
+
+A post two columns wide, in either, is `core-post-template.css`:
+
+```css
+@media (width > 600px) {
+	.wp-block-post-template.is-layout-grid > .wp-block-post:nth-child(5n+1) {
+		grid-column: span 2;
+	}
+}
+```
+
+**Tiles**, a grid of equal squares that show a photo or a title and open the post: a second file in `styles/blocks/`, `tile.json`, for the look, the class `is-style-tile` on the post in `parts/posts.html`, its post content with a plain `{"layout":{"type":"constrained"}}`, and this CSS in `core-group.css` and `core-post-content.css`:
+
+```css
+.wp-block-group.is-style-tile {
+	aspect-ratio: 1;
+	overflow: hidden;
+}
+
+.wp-block-post:not(.format-image, .format-gallery) .is-style-tile .wp-block-post-content {
+	display: none;
+}
+
+.is-style-tile .wp-block-post-content,
+.is-style-tile .wp-block-post-content > :first-child,
+.is-style-tile .wp-block-post-content > :first-child :is(figure, img) {
+	width: 100%;
+	max-width: none;
+	height: 100%;
+	margin: 0;
+	object-fit: cover;
+}
+
+.is-style-tile .wp-block-post-content > .wp-block-gallery > :not(:first-child) {
+	display: none;
+}
+```
+
+## Details beside the post
+
+A date or a type icon in the margin: a row in the post, which stacks on phones. Use it where posts have no box of their own. In a card the row does not read the gutter: give the two groups side padding.
+
+```html
+<!-- wp:group {"tagName":"article","metadata":{"name":"Post"},"className":"is-style-post","style":{"spacing":{"blockGap":"0"},"@mobile":{"layout":{"orientation":"vertical","justifyContent":"stretch"}}},"layout":{"type":"flex","flexWrap":"nowrap","verticalAlignment":"top"}} -->
+<article class="wp-block-group is-style-post">
+	<!-- wp:group {"metadata":{"name":"Post date"},"style":{"layout":{"selfStretch":"fixedNoShrink","flexSize":"180px"},"@mobile":{"layout":{"selfStretch":"fit"}}},"fontSize":"small","layout":{"type":"default"}} -->
+	<div class="wp-block-group has-small-font-size">
+		<!-- wp:post-date {"isLink":true} /-->
+	</div>
+	<!-- /wp:group -->
+
+	<!-- wp:group {"metadata":{"name":"Post body"},"style":{"layout":{"selfStretch":"fill"}},"layout":{"type":"default"}} -->
+	<div class="wp-block-group">
+		<!-- wp:post-title {"isLink":true} /-->
+
+		<!-- wp:post-content {"layout":{"type":"constrained","contentSize":"100%"}} /-->
+	</div>
+	<!-- /wp:group -->
+</article>
+<!-- /wp:group -->
+```
+
+## Menus and panels that open
+
+A drop-down, a pop-up or a tab that shows text or links is `core/details`, which opens in place. A long menu behind a button is Navigation with `"overlayMenu":"always"`.
+
+## CSS most themes need
+
+None of these has a setting. Copy what applies, into the stylesheet of the block it names.
+
+```css
+/* core-quote.css: a quote post, set larger than a quote in a text post */
+:is(.format-quote, .single-format-quote) .wp-block-post-content > .wp-block-quote {
+	border: 0;
+	padding: 0;
+	font-size: var(--wp--preset--font-size--large);
+}
+
+:is(.format-quote, .single-format-quote) .wp-block-post-content > .wp-block-quote > p:first-of-type::before {
+	content: open-quote;
+}
+
+:is(.format-quote, .single-format-quote) .wp-block-post-content > .wp-block-quote > p:last-of-type::after {
+	content: close-quote;
+}
+
+:is(.format-quote, .single-format-quote) .wp-block-quote cite::before {
+	content: "\2014\00a0";
+}
+
+/* core-paragraph.css: the lines of a chat */
+:is(.format-chat, .single-format-chat) .wp-block-post-content > p {
+	margin-block: 0;
+	padding-block: 0.5em;
+	border-bottom: 1px solid var(--wp--preset--color--line);
+}
+
+/* core-post-content.css: photos, players and videos without their captions in a list */
+.wp-block-post:is(.format-image, .format-gallery, .format-audio, .format-video) .wp-block-post-content > :not(:first-child) {
+	display: none;
+}
+
+/* core-gallery.css: a photoset as one photo under the other */
+:is(.format-gallery, .single-format-gallery) .wp-block-post-content > .wp-block-gallery.has-nested-images .wp-block-image:not(#individual-image):nth-child(n) {
+	width: 100%;
+}
+
+/* core-gallery.css: photos in their own shape, not cropped to equal tiles */
+.wp-block-post-content .wp-block-gallery.has-nested-images.is-cropped .wp-block-image:not(#individual-image) {
+	align-self: flex-start;
+}
+
+.wp-block-post-content .wp-block-gallery.has-nested-images.is-cropped .wp-block-image:not(#individual-image) img {
+	height: auto;
+	object-fit: contain;
+}
+
+/* core-navigation.css: links as buttons, with "buttons" registered for core/navigation */
+.wp-block-navigation.is-style-buttons .wp-block-navigation-item__content {
+	padding: 0.5em 1em;
+	border: 1px solid;
+	border-radius: 3px;
+}
+
+/* core-query-pagination.css: Previous and Next as buttons, Next at the right on the first page too */
+.wp-block-query-pagination > :is(.wp-block-query-pagination-previous, .wp-block-query-pagination-next) {
+	padding: 0.5em 1em;
+	border: 1px solid;
+	border-radius: 3px;
+	text-decoration: none;
+}
+
+.wp-block-query-pagination > .wp-block-query-pagination-next {
+	margin-inline-start: auto;
+}
+
+/* core-separator.css: a short line, with "short" registered for core/separator */
+.wp-block-separator.is-style-short {
+	width: 120px;
+	height: 4px;
+	border: 0;
+	background: currentColor;
+	opacity: 1;
+}
+
+/* core-query-pagination-numbers.css: the current page in a box */
+.wp-block-query-pagination-numbers .page-numbers.current {
+	padding: 0.25em 0.5em;
+	background: var(--wp--preset--color--accent);
+	color: var(--wp--preset--color--base);
+}
+```
+
+(The comments are for this page: the theme's stylesheets hold none.) Check first that the original really shows a detail: a rule in its CSS may match nothing.

@@ -1,0 +1,8 @@
+:is(.format-image, .format-gallery, .format-quote, .format-audio, .format-video, .single-format-image, .single-format-gallery, .single-format-quote, .single-format-audio, .single-format-video) .wp-block-post-title:not(:focus-within) {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}

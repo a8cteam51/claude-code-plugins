@@ -287,6 +287,23 @@
       "skills": [
         "./skills/deliver-site"
       ]
+    },
+    {
+      "name": "tumblr-to-block-theme",
+      "source": "./plugins/tumblr-to-block-theme",
+      "description": "Turn a Tumblr theme's HTML into a WordPress block theme in one quick pass. It renders the theme with sample posts, starts from a small starter theme, maps Tumblr's tags to core blocks with no Custom HTML, and compares the result with the original on a throwaway WordPress Playground site. No connection to Tumblr.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Automattic Special Projects"
+      },
+      "repository": "https://github.com/a8cteam51/claude-code-plugins",
+      "license": "MIT",
+      "keywords": ["wordpress", "block-theme", "tumblr", "gutenberg", "theme-json", "fse", "conversion", "playground"],
+      "category": "development-tools",
+      "strict": true,
+      "skills": [
+        "./skills/tumblr-to-block-theme"
+      ]
     }
   ]
 }

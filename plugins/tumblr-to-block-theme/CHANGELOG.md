@@ -1,0 +1,13 @@
+# Changelog
+
+## [0.1.0] - 2026-12-16
+
+### Added
+- Initial release.
+- `tumblr-to-block-theme` skill: one Tumblr theme HTML file in, one block theme out, in a single pass with one round of fixes.
+- `scripts/tumblr.mjs`: `prepare` renders the Tumblr theme with sample posts of every type, running its own scripts, downloads its fonts, pictures and scripts, and copies the starter theme, `add` puts a behaviour into the theme, `sidebar` sets every template up with a sidebar, `serve` runs the block theme in WordPress Playground with the same posts, `measure` prints what the CSS of the original or the theme computes to, and `check` compares the two and validates the blocks.
+- A small starter theme, after the one in `a8csp-project-template`, without a build step. The look of a post is one block style that every template uses.
+- `references/layouts.md`: tested markup and CSS for the layouts Tumblr themes use most, which are sidebars, bands, grids, tiles, masonry and details beside the post.
+- `references/plugins.md`: which plugin to recommend for likes, share buttons, forms, load more, slideshows, pop-ups and the like, Jetpack first. The theme leaves a place for each and works without it. `serve --plugins` installs them in the sample site, and `block` prints a block's markup as the editor saves it.
+- Two small scripts behind block styles, masonry and J/K keys. `references/scripts.md` says how to port the rest.
+- The block rules of `html-to-block-theme` that matter most here, and a map of every tag and block that Automattic's Tumblr Theme Garden knows to WordPress 7.2 blocks.

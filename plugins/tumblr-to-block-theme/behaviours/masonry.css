@@ -1,0 +1,9 @@
+.wp-block-post-template.is-style-masonry.is-layout-grid {
+	align-items: start;
+}
+
+.wp-block-post-template.is-style-masonry.is-packed {
+	grid-auto-flow: row dense;
+	grid-auto-rows: 1px;
+	row-gap: 0;
+}
