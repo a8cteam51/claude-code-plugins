@@ -530,14 +530,29 @@ async function prepare() {
 		const entry = { from: src || 'inline' };
 		locals.set( src || body, '' );
 		scripts.push( entry );
-		// An inline script may name a service in passing: one that loads it is meant.
-		if ( SERVICES.test( src || body ) && ( src || /createElement\(\s*(["']script|s\s*\))|_gaq|gtag\(|Hatena|___gcfg/.test( body ) ) ) {
+		// Scripts that an inline one loads, as yepnope and Modernizr.load do. In the render it loads the copies.
+		let own = body;
+		const loads = src ? [] : [ ...new Set( [ ...body.matchAll( /["']((?:https?:)?\/\/[^"'\s]+\.js)["']/g ) ].map( ( [ , address ] ) => address.replace( /^\/\//, 'https://' ) ) ) ].filter( ( address ) => ! SERVICES.test( address ) );
+		for ( const address of loads ) {
+			const name = `original/scripts/${ scripts.length + 1 }-${ basename( address ).replace( /[^\w.-]/g, '' ) }`;
+			const loaded = { from: address, loadedBy: 'an inline script, perhaps under a condition' };
+			scripts.push( loaded );
+			await fetchText( address ).then( ( code ) => {
+				mkdirSync( join( out, 'original/scripts' ), { recursive: true } );
+				writeFileSync( join( out, name ), code );
+				loaded.file = name;
+				own = own.replace( new RegExp( `(["'])(https?:)?${ address.replace( /^https?:/, '' ).replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ) }\\1`, 'g' ), ( _, quote ) => `${ quote }${ name.replace( 'original/', '' ) }${ quote }` );
+				loaded.replacedBy = REPLACED_BY.find( ( [ known ] ) => known.test( basename( address ) ) )?.[ 1 ];
+			}, ( error ) => failed.push( `${ address } (${ error.message }): what it did is unknown, so it is left out` ) );
+		}
+		// An inline script may name a service in passing: one that loads it, and nothing else, is meant.
+		if ( ! loads.length && SERVICES.test( src || body ) && ( src || /createElement\(\s*(["']script|s\s*\))|_gaq|gtag\(|Hatena|___gcfg/.test( body ) ) ) {
 			entry.kind = 'service, left out';
 			continue;
 		}
 		const file = `scripts/${ scripts.length }-${ src ? basename( src.replace( /[?#].*/, '' ) ).replace( /[^\w.-]/g, '' ).replace( /(\.js)?$/, '.js' ) : 'inline.js' }`;
 		try {
-			const code = src ? await fetchText( src ) : body;
+			const code = src ? await fetchText( src ) : own.replace( /(["'])\/\/(?=[\w-]+\.[\w.-]+\/)/g, '$1https://' );
 			mkdirSync( join( out, 'original/scripts' ), { recursive: true } );
 			writeFileSync( join( out, 'original', file ), code );
 			locals.set( src || body, tag.replace( /\s(src|integrity|crossorigin|async|defer)(\s*=\s*("[^"]*"|'[^']*'))?/gi, '' ).replace( /<script\b([^>]*)>[\s\S]*/i, ( _, rest ) => `<script${ rest } src="${ file }"></script>` ) );
@@ -594,10 +609,12 @@ async function prepare() {
 			} );
 		}
 	}
+	// A rule for old browsers alone is no loss where the same font came from another rule.
+	failed.splice( 0, failed.length, ...failed.filter( ( line ) => ! fonts[ line.split( ': no web font file' )[ 0 ] ] || ! line.includes( ': no web font file' ) ) );
 	const code = scripts.filter( ( { file } ) => file ).map( ( { file } ) => readFileSync( join( out, file ), 'utf8' ) ).join( '\n' );
 	const facts = {
 		name: flags.name, slug, theme,
-		licence: [ ...new Set( raw.replace( /\b(by|from):?\s*((?:<[^>]*>|\s)+)(?=[^\s<{])/gi, ( all, word, tags ) => ( tags.length < 200 ? `${ word } ` : all ) ).split( '\n' ).map( ( line ) => line.replace( /<!--|-->|<[^>]*>|\{[^}]*\}|&\w+;/g, ' ' ).replace( /\s+/g, ' ' ).trim() ).filter( ( line ) => /licen[sc]e|copyright|creative commons|all rights|terms:|author:|themes? (by|from)|\bfrom (https?:\/\/)?[\w-]+(\.[\w-]+)+|(designed|made|created) by|art by|credit|permission|redistribut|free to use|do not (remove|delete|copy|modify|edit)/i.test( line ) && line.length > 7 && line.length < 300 ) ) ].slice( 0, 10 ),
+		licence: [ ...new Set( raw.replace( /\b(by|from):?\s*((?:<[^>]*>|\s)+)(?=[^\s<{])/gi, ( all, word, tags ) => ( tags.length < 200 ? `${ word } ` : all ) ).split( '\n' ).map( ( line ) => line.replace( /<!--|-->|<[^>]*>|\{[^}]*\}|&\w+;/g, ' ' ).replace( /\s+/g, ' ' ).trim() ).filter( ( line ) => /licen[sc]e|copyright|creative commons|all rights|terms:|author:|themes? (by|from)|\bfrom (https?:\/\/)?[\w-]+(\.[\w-]+)+|(designed|made|created) by|art by|credit|permission|redistribut|free to use|do not (remove|delete|copy|modify|edit)/i.test( line ) && line.length > 7 && ! /^[#.][\w-]+|[{,;]$/.test( line ) && line.length < 300 ) ) ].slice( 0, 10 ),
 		options: [ ...options.values() ].map( ( { name, value, choices } ) => ( { name, default: value, ...( choices.length > 1 && { choices } ) } ) ),
 		blogAppearance: Object.fromEntries( [ [ 'BackgroundColor', BLOG.backgroundcolor ], [ 'TitleColor', BLOG.titlecolor ], [ 'AccentColor', BLOG.accentcolor ], [ 'TitleFont', BLOG.titlefont ], [ 'BodyFont', BLOG.bodyfont ] ].filter( ( [ tag ] ) => new RegExp( `\\{(RGB)?${ tag }\\}`, 'i' ).test( raw ) ) ),
 		...( flags.css && { addedCss: flags.css } ),
@@ -647,7 +664,8 @@ function tagRows( raw ) {
 
 /** The plugins that plugins.md recommends for what this theme does, for serve to have ready. */
 function likelyPlugins( raw, code, options ) {
-	const off = [ ...options.values() ].some( ( { name, value } ) => /infinite|endless|load ?more/i.test( name ) && /^(0|)$/.test( value ) );
+	const asked = [ ...options.values() ].filter( ( { name } ) => /infinite|endless|load ?more/i.test( name ) );
+	const off = asked.length && asked.every( ( { value } ) => /^(0|)$/.test( value ) );
 	return [
 		[ 'query-loop-load-more', ! off && /infinite-?_?scroll|load-?_?more/i.test( raw + code ) ],
 		[ 'jetpack', /\{(Like|Reblog)Button|\{ReblogURL|\{block:RelatedPosts|addthis|sharethis|facebook\.com\/shar|twitter\.com\/(share|intent)|pinterest\.com\/pin\/create|flexslider|bxslider|nivo/i.test( raw ) ],
@@ -666,7 +684,7 @@ const DESIGN = `( () => {
 		const walker = document.createTreeWalker( root, NodeFilter.SHOW_TEXT );
 		while ( walker.nextNode() ) {
 			const element = walker.currentNode.parentElement;
-			if ( walker.currentNode.textContent.trim().startsWith( words ) && element.getClientRects().length && ! /^(SCRIPT|STYLE|TITLE)$/.test( element.tagName ) ) return element;
+			if ( walker.currentNode.textContent.trim().replace( /\\s+/g, ' ' ).startsWith( words ) && element.getClientRects().length && ! /^(SCRIPT|STYLE|TITLE)$/.test( element.tagName ) ) return element;
 		}
 	};
 	const clear = ( color ) => /^rgba\\(.*, 0\\)$/.test( color );
