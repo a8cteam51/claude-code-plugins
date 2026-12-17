@@ -46,7 +46,7 @@ Look at the original: the pictures `index-1200.png`, `index-390.png` and `single
 <tool> measure --out <dir> header .post '.post blockquote' footer
 ```
 
-An original with no phone layout shows a cropped desktop page at 390. Stack the theme there by your own judgement.
+An original with no phone layout shows a desktop page at 390, cropped or squeezed. Stack the theme there by your own judgement.
 
 **Choose the layout first.** If the posts have a sidebar beside them, run `sidebar` now, before any edit, with the flags `layouts.md` gives for where it stands, which views have it, and if it scrolls away with the page. It runs once: choose the flags first. That file also has bands, grids, tiles, masonry and details beside the post.
 

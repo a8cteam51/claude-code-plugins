@@ -212,7 +212,8 @@ function postData( post, index ) {
 		quote: post.quote, source: post.source, length: 'short', url: post.url, name: post.title, host: 'example.com', target: '',
 		photo: images[ 0 ] && media( images[ 0 ] ), ...photo, photocount: String( images.length ), photosetlayout: String( images.length ),
 		photoset: images.length > 1 && `<div class="photoset"><div class="photoset_row photoset_row_${ images.length }" style="display:flex;gap:10px">${ images.map( ( file ) => `<a href="#" class="photoset_photo" style="flex:1;min-width:0">${ image( file ) }</a>` ).join( '' ) }</div></div>`,
-		audio: '<audio controls style="width:100%" src="../sample/audio.mp3"></audio>', rawaudiourl: '../sample/audio.mp3', externalaudiourl: '', albumarturl: '', trackname: 'Sample track', artist: 'Jane Doe', album: 'Sample album',
+		// In a box that fits its contents, 100% alone is nothing. Tumblr's narrowest player is 250px.
+		audio: '<audio controls style="width:100%;min-width:250px" src="../sample/audio.mp3"></audio>', rawaudiourl: '../sample/audio.mp3', externalaudiourl: '', albumarturl: '', trackname: 'Sample track', artist: 'Jane Doe', album: 'Sample album',
 		video: `<video controls style="width:100%" src="../sample/video.mp4" poster="${ media( 'photo-1.jpg' ) }"></video>`,
 		author: 'John Doe', postauthorname: 'John Doe', postauthortitle: sample.title, postblogname: sample.title, postauthorurl: 'index.html',
 		postnotes: `<ol class="notes">${ sample.comments.map( ( comment ) => `<li class="note"><a href="#" class="avatar_frame"><img src="${ media( 'avatar.png' ) }" class="avatar" width="16" height="16" alt=""></a><span class="action"><b>${ comment.author }</b> says: ${ comment.text }</span><div class="clear"></div></li>` ).join( '' ) }</ol>`,
@@ -324,7 +325,9 @@ function renderView( tree, view, options, seen ) {
 			if ( key === 'searchquery' || key === 'urlsafesearchquery' ) {
 				result = query;
 			} else if ( /^(post|groupmember)?(author)?portraiturl/.test( key ) ) {
-				result = media( 'avatar.png' );
+				// Themes rely on the size they ask for. Many set none of their own.
+				const size = key.match( /-(16|24|30|40|48|64|96|128)$/ )?.[ 1 ];
+				result = media( size ? `avatar-${ size }x${ size }.png` : 'avatar.png' );
 			} else if ( /^(photourl|thumbnail)/.test( key ) ) {
 				result = context.photo ?? post?.photo ?? '';
 			} else if ( /^videothumbnailurl/.test( key ) ) {
@@ -1127,7 +1130,7 @@ async function serve() {
 	const out = resolve( flags.out );
 	const blueprint = join( out, 'blueprint.json' );
 	// The site gets a logo only where the theme shows the blog's avatar, as a picture or from its CSS. The icon in the head is not one.
-	const logo = [ 'index', 'single' ].some( ( view ) => /avatar\.png/.test( readFileSync( join( out, 'original', `${ view }.html` ), 'utf8' ).replace( /<(?:link|meta)\b[^>]*>|<ol class="notes">[\s\S]*?<\/ol>/gi, '' ) ) ) ? 1 : 0;
+	const logo = [ 'index', 'single' ].some( ( view ) => /avatar(-\d+x\d+)?\.png/.test( readFileSync( join( out, 'original', `${ view }.html` ), 'utf8' ).replace( /<(?:link|meta)\b[^>]*>|<ol class="notes">[\s\S]*?<\/ol>/gi, '' ) ) ) ? 1 : 0;
 	// Installed and switched off: check switches them on for a second look, and off again.
 	const names = [ ...new Set( [ ...facts.plugins ?? [], ...flags.plugins.split( ',' ).filter( Boolean ) ] ) ];
 	const plugins = ( await Promise.all( names.map( pluginSource ) ) ).map( ( pluginData ) => ( { step: 'installPlugin', pluginData, options: { activate: false } } ) );
@@ -1312,7 +1315,9 @@ const MEASURE = `( () => {
 		// Tumblr's list of notes became WordPress's comments, which look their own way.
 		if ( text.length < 3 || text in found || element.closest( '.notes' ) || ! box || box.width < 2 || ! element.checkVisibility( { opacityProperty: true, visibilityProperty: true } ) ) continue;
 		const style = getComputedStyle( element );
-		found[ text ] = { x: Math.round( box.left ), right: Math.round( box.right ), y: Math.round( box.top + box.height / 2 + scrollY ), size: style.fontSize, weight: style.fontWeight, style: style.fontStyle, color: style.color, family: style.fontFamily.split( ',' )[ 0 ].replace( /['"]/g, '' ), transform: style.textTransform };
+		let block = element;
+		while ( getComputedStyle( block ).display === 'inline' ) block = block.parentElement;
+		found[ text ] = { room: Math.round( block.getBoundingClientRect().width ), x: Math.round( box.left ), right: Math.round( box.right ), y: Math.round( box.top + box.height / 2 + scrollY ), size: style.fontSize, weight: style.fontWeight, style: style.fontStyle, color: style.color, family: style.fontFamily.split( ',' )[ 0 ].replace( /['"]/g, '' ), transform: style.textTransform };
 	}
 	// What stands in a closed menu, the pictures in view, and every word there is.
 	const shows = ( element ) => element.checkVisibility( { opacityProperty: true, visibilityProperty: true } );
@@ -1429,6 +1434,8 @@ function differences( original, theme, width ) {
 	const dropped = Object.keys( original.found ).filter( ( text ) => ! isThere( text ) ).map( ( text ) => original.found[ text ].y );
 	// What runs out of the window is a fault of the original, and nothing beside or under it has a place to copy.
 	const faults = Object.values( original.boxes ).filter( ( { cut } ) => cut ).map( ( { y } ) => y );
+	// Posts that the original shows nothing of, such as photosets in a theme with no block for them.
+	const added = Object.keys( theme.found ).filter( ( text ) => isContent( text ) && ! original.found[ text ] && ! original.all.includes( letters( text ) ) ).map( ( text ) => theme.found[ text ].y );
 	let drift = 0, above;
 	// A column that moved as a whole is one difference, not one for every line in it. Centred lines are a pixel or two off.
 	const moves = Object.keys( original.found ).filter( ( text ) => theme.found[ text ] ).map( ( text ) => theme.found[ text ].x - original.found[ text ].x ).sort( ( one, two ) => one - two );
@@ -1461,7 +1468,7 @@ function differences( original, theme, width ) {
 			changed.push( `${ gap > 0 ? '+' : '' }${ gap }px below what is above it` );
 		}
 		// Under something that was dropped, or under WordPress's comments, the distance says nothing.
-		if ( Math.abs( gap ) >= 20 && above && ! ( above.to.y < theme.comments && to.y > theme.comments ) && ! faults.some( ( y ) => y > above.from.y && y < from.y ) ) {
+		if ( Math.abs( gap ) >= 20 && above && ! ( above.to.y < theme.comments && to.y > theme.comments ) && ! faults.some( ( y ) => y > above.from.y && y < from.y ) && ! added.some( ( y ) => ( y > above.to.y ) !== ( y > to.y ) ) ) {
 			notice( `"${ text }"`, gap, `${ Math.abs( gap ) }px too ${ gap > 0 ? 'far below' : 'close to' } what is above it` );
 		}
 		drift = offset;
@@ -1827,6 +1834,11 @@ async function check() {
 	const [ editor, ...looks ] = await together( jobs );
 	const reported = new Set();
 	const first = [];
+	// A desktop page either runs out of a phone's window or squeezes its posts into what the rest leaves.
+	const squeezed = looks.some( ( { width, from } ) => {
+		const rooms = width === 390 && from ? Object.entries( from.found ).filter( ( [ text ] ) => isContent( text ) ).map( ( [ , { room } ] ) => room ) : [];
+		return rooms.length > 0 && Math.max( ...rooms ) < 195;
+	} );
 	let invalid = editor.invalid;
 	for ( const { view, width, from, to, lines, column } of views.flatMap( ( name ) => looks.filter( ( item ) => item.view === name && item.width > 320 ) ) ) {
 		if ( ! from ) {
@@ -1847,9 +1859,9 @@ async function check() {
 		from.hidden.forEach( ( line ) => console.log( line ) );
 		console.log( `   height ${ from.height } -> ${ to.height }${ to.overflow > 0 ? `; OVERFLOWS sideways by ${ to.overflow }px (original ${ from.overflow }px)` : '' }` );
 		const fresh = changes.filter( ( line ) => ! reported.has( width + line ) );
-		const desktopOnly = width === 390 && from.overflow > 100;
+		const desktopOnly = width === 390 && ( squeezed || from.overflow > 100 );
 		if ( desktopOnly ) {
-			console.log( '   the original has no phone layout: its half of this picture is a cropped desktop page. Judge the theme\'s half alone.' );
+			console.log( '   the original has no phone layout: its half of this picture is a desktop page, cropped or squeezed. Judge the theme\'s half alone.' );
 		}
 		// The other views have the same parts, and titles that WordPress words itself.
 		if ( [ 'index', 'single', 'photo', 'page' ].includes( view ) && ! desktopOnly ) {
