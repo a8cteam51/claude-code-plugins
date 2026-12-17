@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.3] - 2026-12-17
+
+### Fixed
+- `prepare`, `measure` and `try` end when their work is done. A leftover timer held them open for up to 30 seconds more.
+
 ## [0.1.2] - 2026-12-17
 
 ### Added

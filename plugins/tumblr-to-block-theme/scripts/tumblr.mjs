@@ -1175,6 +1175,15 @@ async function serve() {
 const CHROMES = [ process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser' ];
 const sleep = ( time ) => new Promise( ( done ) => setTimeout( done, time ) );
 
+/** Waits for a promise, but no longer than this. A timer left running would keep the command open after its work. */
+async function atMost( time, promise ) {
+	let timer;
+	await Promise.race( [ promise, new Promise( ( done ) => {
+		timer = setTimeout( done, time );
+	} ) ] );
+	clearTimeout( timer );
+}
+
 async function openChrome() {
 	const binary = CHROMES.find( ( path ) => path && existsSync( path ) ) ?? fail( 'no Chrome found: set CHROME_PATH' );
 	const profile = mkdtempSync( join( tmpdir(), 'tumblr-chrome-' ) );
@@ -1222,7 +1231,7 @@ async function openChrome() {
 			errors.clear();
 			const loaded = new Promise( ( done ) => events.set( 'Page.loadEventFired', done ) );
 			await send( 'Page.navigate', { url } );
-			await Promise.race( [ loaded, sleep( 30000 ) ] );
+			await atMost( 30000, loaded );
 			await this.run( 'document.fonts.ready.then( () => true )' );
 			// The original's scripts fade things in and lay them out once the images are there.
 			await sleep( url.startsWith( 'file:' ) ? 1500 : 400 );
@@ -1252,7 +1261,9 @@ async function openChrome() {
 			writeFileSync( file, Buffer.from( data, 'base64' ) );
 		},
 		async close() {
-			await Promise.race( [ new Promise( ( done ) => chrome.on( 'exit', done ) ), send( 'Browser.close' ).then( () => sleep( 3000 ) ) ] );
+			const gone = new Promise( ( done ) => chrome.on( 'exit', done ) );
+			await Promise.race( [ gone, send( 'Browser.close' ) ] );
+			await atMost( 3000, gone );
 			stop();
 			process.off( 'exit', stop );
 			rmSync( profile, { recursive: true, force: true, maxRetries: 5 } );
