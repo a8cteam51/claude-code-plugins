@@ -288,11 +288,26 @@ layouts. For motion work, inspect representative frames.
 
 You must not be the sole judge of your own design. Read
 `references/critique.md` and follow it — it holds the isolation rules, the
-critic prompt, reference-based comparison, and the loop budget.
+critic prompt, the comparison judge, reference-based comparison, and the loop
+budget.
+
+The critic sorts its findings into design findings (a revision of the page
+could fix them with the material supplied) and material findings (they need
+something the project does not have), and gives a design score that counts
+only the first. A second subagent, the comparison judge, is shown the version
+before a revision and the version after, without being told which is newer,
+and says whether the revision made the page better.
+
+If the user named sites as the project's quality standard, the critic and
+the judge are shown them as a level of craft to measure against, never as a
+composition to copy, and both report anything in the page that looks taken
+from them. Revise from the critic's findings, not from the standard.
 
 Default budget: **1 critique after the major composition exists → 1 substantial
-revision → 1 final critique.** Continue only if meaningful gaps remain *and*
-iterations are converging.
+revision → 1 comparison of the revision with the version before it → 1 final
+critique.** Keep the screenshots the critic was given until the revision has
+been judged. Continue only if the judge called the revision clearly better
+*and* meaningful design findings remain.
 
 ### 3. Post-critique re-validation — REQUIRED
 
@@ -401,7 +416,7 @@ Diagnose before iterating again:
 | Result is cluttered | Move aggressively into DELIVER reduction |
 | Motion is incoherent | Simplify or remove it |
 | Imagery feels pasted on | Rethink the image strategy, not the image |
-| Critic scores plateau across iterations | The concept is the problem, not the polish |
+| The comparison judge sees no clear improvement after a revision | Stop revising: the page has reached what revision can give it. If the design findings that remain are structural, the concept is the problem, not the polish |
 
 Do not preserve work because effort was already invested.
 
@@ -412,6 +427,17 @@ Surface only decisions that need their attention:
 - The built options when exploring, for them to choose between
 - The chosen visual thesis
 - Major critic findings and significant tradeoffs
+- The design score from the final critique, with its meaning: one critic's
+  score out of 10 against the best this page could be with the material
+  supplied. It is not a measure of progress between versions
+- Where a quality standard was named: where the critic placed the page
+  against it on polish, coherence, typography, composition, detail and
+  restraint, and anything the critic or judge said looks taken from it
+- The comparison judge's verdict on each revision: which version it
+  preferred, whether the difference was clear, slight or none, and anything
+  restored because the earlier version did it better
+- The material findings from the final critique, as a list headed "Material
+  to ask the partner for", each with the critic's reason
 - Points where their taste is genuinely needed
 
 Do not narrate internal design reasoning or minor CSS decisions.

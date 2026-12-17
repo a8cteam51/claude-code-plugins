@@ -35,8 +35,11 @@ Fail → fix structure. Do not proceed to polish or effects.
 - The critic's pass weighed the accumulated principles in
   `references/craft-corrections.md` where relevant (see `critique.md`).
 - A post-revision re-validation screenshot pass has run (SKILL.md DELIVER 3).
+- Every revision made after a critique has been compared with the version
+  before it by the comparison judge, and anything the judge said the earlier
+  version did better has been put back (see `critique.md`).
 
-Fail → run or re-run the critic per `critique.md`.
+Fail → run or re-run the critic or the comparison judge per `critique.md`.
 
 ## Gate 4 — Reduction (before declaring completion)
 

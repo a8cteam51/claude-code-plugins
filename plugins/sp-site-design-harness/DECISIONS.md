@@ -379,3 +379,79 @@ anonymously and never publishes to another service for the user.
 The private repository and the internal handbook addresses cited in
 `design-standards.md` and `accessibility-standards.md` are no longer named:
 this repository is public, and both files already carried the values.
+
+## 2026-12-16 — The critic scores the design alone, and a judge compares versions
+
+The critic's score sat at 6 or 7 whatever the page looked like. A test on
+the Pompeii Ventures Strata page showed two causes. Four critics gave the
+original 5, 6, 6 and 6, and two rounds of revision moved the average only
+from 5.75 to 6.5, while a critic shown the original and the second revision
+side by side gave them 5.5 and 7.5. Every critic in every round also marked
+the page down for stock-looking photography, a track record with no detail
+and a team with no names, which no revision of the page can supply.
+
+Two changes. The critic is told what material the project has, sorts its
+findings into design findings and material findings, and gives a design
+score that counts only the first. The material findings go to the user as a
+list to ask the partner for. And a second subagent, the comparison judge,
+is shown the version before a revision and the version after, labelled A
+and B in random order, and says which is better, whether the difference is
+clear, slight or none, and what the weaker one does better. Its answer
+replaces "scores plateau across two iterations" as the stopping rule, and
+anything the earlier version did better is put back.
+
+Validated on the same screenshots. All six critics put photography,
+track-record detail and named people in the material list. Design scores
+were 6, 5, 5 for the original and 6, 6, 6 for the second revision: steady,
+and no more sensitive than before (5.33 to 6.0), with nothing above 6. So
+the design score is reported with its meaning and never used to measure
+progress. The judge picked the second revision over the original four times
+of four, in both label orders, and answered "no difference" both times it
+was given two identical copies. On the first revision against the second it
+picked the second in both orders, "clear" in one and "slight" in the other:
+the winner is stable on a close call, the size is not.
+
+Considered anchoring the score to a fixed scale of real reference sites.
+Not done: a separate change. `design-site-templates` gets the split score
+but not the judge, because its critic already reads up to 18 captures and a
+before-and-after pass would double that.
+
+## 2026-12-16 — A project's quality standard is a level of craft, not a model
+
+The split score turned out steady but not sensitive: every critic imagines
+its own top-studio version of the page and lands at 5 or 6 against it. A
+fixed yardstick is the likeliest fix, so the user can now name one to three
+existing sites as a project's quality standard, and the critic measures
+against those in place of the version it imagines.
+
+The risk is that the page drifts toward the standard. Four rules address
+it: the critic compares how fully each site carries out its own idea, on
+six dimensions of craft, and not which choices it made; findings say what
+the page lacks for its own direction and never what to adopt; a revision
+is made from the finding, without opening the standard; and both the critic
+and the comparison judge are asked whether anything in the page looks taken
+from the standard, which is then undone as a regression. Two or three sites
+with different compositions are preferred to one, since what they share is
+craft and there is no single layout to copy.
+
+Considered keeping the standard from whoever revises, so that only the
+critic sees it. Not possible as the harness works: the session that builds
+the page has already read any references during DISCOVER. Rule three is the
+nearest thing.
+
+Tested once, on the Pompeii Strata screenshots, with stewartbrand.org,
+automattic.design and the fund's own live site named as the standard after
+the pages were made. Design scores were 6, 6, 6 for the original and 7, 7,
+6.5 for the second revision. That is the first time every score for the
+revision was above every score for the original, and the gap is still under
+a point (0.83, against 0.67 without a standard). The standing on each of the
+six dimensions told more than the score, so that is what gets reported. The
+judge's five verdicts were the same as without a standard, including "no
+difference" for identical copies. All six critics and five judges found no
+resemblance, which is correct for pages made before the standard was named;
+so the run shows no false alarms and does not show that copying is caught.
+
+Two of the three captures would have misled without a check. One address
+was mistyped and led to a domain-for-sale page. The live site draws its
+content on scroll, and its first capture had blank bands. Every capture is
+now checked before it is used.
