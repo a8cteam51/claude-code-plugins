@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.1] - 2026-12-17
+
+### Added
+- `check` says when a picture stops short of the window's edge and the original's runs up to it, and when the search field of `404.html` is wider than the text of the theme's pages.
+
+### Fixed
+- The sample site has a logo where the Tumblr theme draws the avatar from its CSS.
+- `check` loads every picture before it measures. A photoset far down the page was measured with one photo of three.
+
+### Changed
+- The search field of the starter's `404.html` has no button, so it looks like the one in the header.
+
 ## [0.1.0] - 2026-12-16
 
 ### Added
