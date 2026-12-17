@@ -1,0 +1,14 @@
+# Changelog
+
+## [0.1.0] - 2026-12-16
+
+### Added
+- Initial release.
+- `tumblr-to-block-theme` skill: one Tumblr theme HTML file in, one block theme out, in a single pass with one round of fixes.
+- `scripts/tumblr.mjs`: `prepare` renders the Tumblr theme with sample posts of every type, running its own scripts, downloads its fonts, pictures and scripts, and copies the starter theme with the colours, fonts, sizes and post box it measured already written in, `add` puts a behaviour or a block style into the theme, `sidebar` sets every template up with a sidebar, at the side of the page or the window, at its top, middle or bottom, `serve` runs the block theme in WordPress Playground with the same posts, `measure` prints what the CSS of the original or the theme computes to, `check` compares the two, names what the theme is missing, ends with what a person would notice in pixels and the largest first (text, players, pictures and the search field), fails a theme that hides what a post says, and validates the blocks, `try` clicks, types, hovers, drags, scrolls and presses keys on the built theme, and `crop` cuts a piece out of a sprite. Downloads and the start of WordPress are tried again when the connection drops.
+- `prepare` also writes `tags.md`, the tag map cut to the tags the theme uses, and gives its dates as PHP formats.
+- A small starter theme, after the one in `a8csp-project-template`, without a build step. The look of a post is one block style that every template uses.
+- `references/layouts.md`: tested markup and CSS for the layouts Tumblr themes use most, which are sidebars, bands, grids, tiles, masonry and details beside the post.
+- `references/plugins.md`: which plugin to recommend for likes, share buttons, forms, load more, slideshows, pop-ups and the like, Jetpack first. The theme leaves a place for each and works without it. `prepare` finds which ones the theme has a use for, `serve` installs them switched off, and `check` looks at the theme without them and with them in one run. `block` prints a block's markup as the editor saves it.
+- Three small scripts behind block styles: masonry, photosets cropped to the shortest photo of a row, and J/K keys. `references/scripts.md` says how to port the rest.
+- The block rules of `html-to-block-theme` that matter most here, and a map of every tag and block that Automattic's Tumblr Theme Garden knows to WordPress 7.2 blocks.

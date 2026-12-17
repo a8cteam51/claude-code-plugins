@@ -1,0 +1,7 @@
+:is(.format-image, .format-gallery, .format-audio, .format-video, .single-format-image, .single-format-gallery, .single-format-audio, .single-format-video) .wp-block-post-content > :is(.wp-block-image, .wp-block-gallery, .wp-block-audio, .wp-block-video, .wp-block-embed):first-child {
+	max-width: none;
+}
+
+.wp-block-post-content > .wp-block-image:first-child img {
+	width: 100%;
+}

@@ -28,6 +28,7 @@ Taking a design to a block theme uses several of these in a row: [From a design 
 | [site-launch-comparison](#site-launch-comparison) | Screenshot two versions of a site and build a side-by-side before/after report | Natural language |
 | [vip-plugin-updates](#vip-plugin-updates) | Turn a folder of plugin zips into one PR per plugin against a VIP repo that vendors its plugins | Natural language |
 | [fresh-eyes-review](#fresh-eyes-review) | Re-check a change Claude just made for missed bugs and regressions, then fix them | Natural language |
+| [tumblr-to-block-theme](#tumblr-to-block-theme) | Turn a Tumblr theme's HTML into a WordPress block theme in one quick pass | Natural language |
 | [exposed-files](#exposed-files) | Find database dumps, exports, backups and logs anyone can download from a site, rate them, and guide the cleanup | Natural language |
 | [studio-site-delivery](#studio-site-delivery) | Hand a local Studio build over to WordPress.com: the site, the repository with the local history, and all the content, or a pull request for a site that exists | Natural language |
 
@@ -588,6 +589,36 @@ Re-examine a change Claude **just made in this session** and fix what the first 
 
 # Then, after Claude has made a change:
 # > Recheck that with fresh eyes — anything we missed?
+```
+
+## tumblr-to-block-theme
+
+Turn the HTML of a **Tumblr theme** into a WordPress block theme. One file in, one theme out, in a single quick pass. It does not connect to Tumblr, and it moves no posts: the input is the theme's HTML alone.
+
+**What's included:**
+
+- **tumblr-to-block-theme skill** - Natural-language trigger for phrases like "convert this Tumblr theme to WordPress" or "make a block theme from this theme.html"
+
+**What it does:**
+
+- Renders the Tumblr theme with sample posts of every type (text, photo, photoset, quote, link, chat, audio, video), since a theme file alone shows nothing, downloads its fonts, pictures and scripts, and writes the colours, sizes and post box it measures into the new theme
+- Starts from a small starter theme with no build step, with ready layouts for what Tumblr themes use most (cards, sidebars, grids, tiles, masonry), and maps post types to post formats, theme options to `theme.json` presets, and the rest of the theme language to core blocks, as Automattic's [Tumblr Theme Garden](https://github.com/Automattic/tumblr-theme-garden) reads it
+- Ports what the theme's scripts do: to core where core has it, to a recommended plugin (Jetpack first) for likes, sharing, forms and load more, else to small scripts behind block styles. Trackers are left out
+- Follows the core rules of [html-to-block-theme](#html-to-block-theme): no Custom HTML blocks, CSS only as a last resort, one stylesheet per block type
+- Compares every view with the original at two widths, names what is missing, validates each template in the block editor with and without the recommended plugins, fixes once, and lists what was dropped (reblogs, likes, asks and other features WordPress has no counterpart for)
+
+For a design that is plain HTML, or a theme that must match to the pixel, use html-to-block-theme.
+
+**Requirements:**
+
+- Node 22 or later, and Google Chrome. WordPress runs in [Playground](https://wordpress.github.io/wordpress-playground/), which the first run downloads; nothing is installed on the machine.
+
+```bash
+# Install tumblr-to-block-theme
+/plugin install tumblr-to-block-theme@a8cteam51-claude-code-plugins
+
+# Then trigger the skill in natural language:
+# > Convert ~/Downloads/theme.html from Tumblr to a WordPress block theme called "Garden".
 ```
 
 ## exposed-files
