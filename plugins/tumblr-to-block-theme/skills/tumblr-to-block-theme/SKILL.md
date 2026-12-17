@@ -2,6 +2,8 @@
 name: tumblr-to-block-theme
 description: This skill should be used when the user supplies a Tumblr theme's HTML (a file with tags such as {block:Posts} and {Title}) and wants a WordPress theme from it — "convert this Tumblr theme to WordPress", "turn my Tumblr theme into a block theme", "make a block theme from this theme.html". One quick pass from a single HTML file to a working block theme in a throwaway local site. It does not connect to Tumblr or move posts. Plain HTML designs without Tumblr tags belong to html-to-block-theme.
 argument-hint: "<theme.html> [theme name]"
+model: claude-opus-5-5
+effort: medium
 ---
 
 # Tumblr theme → block theme

@@ -59,7 +59,7 @@ Post types are post formats. Each post in a loop has the class `format-<name>`, 
 | `{block:Photoset}`, `{block:Photos}`, `{Photoset…}`, `{PhotoCount}` | `gallery` | the first gallery block |
 | `{block:Quote}`, `{Quote}` | `quote` | the first quote block; `{Source}` is its `cite`. `{Length}`, a size by the quote's length, has no counterpart: use the short one, which is what the sample shows |
 | `{block:Link}` | `link` | the title, linked to the first address in the content by the starter's `functions.php`; `{Description}` is the content. `{Host}`, `{Author}` and `{Excerpt}` have no counterpart; `{block:Thumbnail}` and `{Thumbnail…}` are `core/post-featured-image` |
-| `{block:Chat}`, `{block:Conversation}`, `{block:Lines}` | `chat` | a paragraph per `{Line}`, its `{Label}` or `{Name}` in `strong`. `{Alt}` and `{UserNumber}` are `:nth-child()` on `.format-chat .wp-block-post-content > p` |
+| `{block:Chat}`, `{block:Conversation}`, `{block:Lines}` | `chat` | a paragraph per `{Line}`, its `{Label}` or `{Name}` in `strong`. Quotation marks around the line are CSS, in `layouts.md`. `{Alt}` and `{UserNumber}` are `:nth-child()` on `.format-chat .wp-block-post-content > p` |
 | `{block:Audio}`, `{block:AudioPlayer}`, `{block:AudioEmbed}`, `{AudioPlayer…}`, `{AudioEmbed…}`, `{RawAudioURL}`, `{ExternalAudioURL}`, `{block:ExternalAudio}` | `audio` | the first audio block |
 | `{TrackName}`, `{Artist}`, `{Album}`, `{AlbumArtURL}`, `{block:AlbumArt}` | `audio` | a `core/playlist` in the post shows these, if the author uses one |
 | `{block:Video}`, `{Video…}`, `{VideoEmbed…}`, `{block:VideoThumbnail}`, `{block:VideoThumbnails}`, `{VideoThumbnailURL}` | `video` | the first video or embed block |
@@ -114,7 +114,7 @@ Parts of a date in different places or styles are one `core/post-date` each. `{T
 | `{block:Pagination}` | `core/query-pagination` |
 | `{block:PreviousPage}`, `{block:NextPage}`, `{PreviousPage}`, `{NextPage}` | `core/query-pagination-previous` and `-next`; the wording is `label`. `"paginationArrow":"arrow"` on the pagination adds → and ←, `"chevron"` adds » and « |
 | `{block:JumpPagination}`, `{block:CurrentPage}`, `{block:JumpPage}`, `{PageNumber}` | `core/query-pagination-numbers` |
-| `{CurrentPage}`, `{TotalPages}` | "Page 1 of 2" has no counterpart. `core/query-total` with `"displayType":"range-display"` says which posts are shown |
+| `{CurrentPage}`, `{TotalPages}` | "Page 1 of 2" is `<!-- wp:query-pagination-numbers {"className":"is-style-page-count"} /-->` in the pagination, after `add page-count`. Change the wording in `functions.php` |
 | `{block:PermalinkPagination}`, `{block:PreviousPost}`, `{block:NextPost}`, `{PreviousPost}`, `{NextPost}` | `core/post-navigation-link` |
 
 ## Options

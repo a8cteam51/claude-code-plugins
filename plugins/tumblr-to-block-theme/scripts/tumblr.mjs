@@ -4,7 +4,7 @@
  *
  *   tumblr.mjs prepare <theme.html> --name "<Theme name>" --out <dir> [--background #fff] [--title-color #222] [--accent #0c7db7] [--css '<rules>']
  *   tumblr.mjs sidebar --out <dir> left|right [--width 300px] [--gap 40px] [--band] [--edge [--inset 40px]] [--at middle|bottom] [--static] [--only single]
- *   tumblr.mjs add     --out <dir> masonry|photosets|keys
+ *   tumblr.mjs add     --out <dir> masonry|photosets|keys|page-count
  *   tumblr.mjs add     --out <dir> <new-name> --block core/group [--label "Snow"] [--style]
  *   tumblr.mjs crop    <picture> --out <dir> --box <left>,<top>,<width>,<height> --to <name>.png
  *   tumblr.mjs serve   --out <dir> [--port 9480] [--plugins jetpack,blocks/modal]
@@ -23,7 +23,7 @@
  * at the edge of the window, not beside a centred column, and --inset is the space left there. --at stands what it
  * holds in the middle or at the bottom of the window. With --static it scrolls away with the page. --only
  * names the templates that get it.
- * add copies a behaviour into the theme, as a script and a block style of its block. A new name with --block gets an
+ * add copies a behaviour into the theme, as a script or a filter and a block style of its block. A new name with --block gets an
  * empty script and an empty rule, wired in the same way. With --style it gets the rule alone.
  * crop cuts one piece out of a picture, such as an icon out of a sprite, into the theme's assets/images/.
  * serve runs the theme in WordPress Playground with the same sample posts, and the plugins that prepare found a use
@@ -676,7 +676,9 @@ function readDates( raw ) {
 
 /** The rows of tumblr-map.md for the tags this theme uses, with what is said around its tables. */
 function tagRows( raw ) {
-	const used = new Set( [ ...raw.matchAll( /\{\/?((?:block:)?[a-z0-9]+)[^{}\n]*\}/gi ) ].flatMap( ( [ , name ] ) => [ name, name.replace( /^(RGB|JSPlaintext|JS|Plaintext|URLEncoded)(?=[A-Z])/, '' ), name.replace( /^block:/i, '' ) ] ).map( ( name ) => name.toLowerCase() ) );
+	// {lang:Page CurrentPage of TotalPages} holds two more tags.
+	const translated = [ ...raw.matchAll( /\{lang:([^{}\n]+)\}/gi ) ].flatMap( ( [ , words ] ) => words.split( /\W+/ ) ).filter( Boolean ).map( ( word ) => [ word, word ] );
+	const used = new Set( [ ...raw.matchAll( /\{\/?((?:block:)?[a-z0-9]+)[^{}\n]*\}/gi ), ...translated ].flatMap( ( [ , name ] ) => [ name, name.replace( /^(RGB|JSPlaintext|JS|Plaintext|URLEncoded)(?=[A-Z])/, '' ), name.replace( /^block:/i, '' ) ] ).map( ( name ) => name.toLowerCase() ) );
 	const uses = ( row ) => {
 		// The table of dates has two pairs of columns.
 		const cells = row.split( '|' );
@@ -993,6 +995,7 @@ const BEHAVIOURS = {
 	masonry: { block: 'core/post-template', styles: { masonry: 'Masonry' } },
 	photosets: { block: 'core/post-content', styles: { photosets: 'Photosets' } },
 	keys: { block: 'core/query', styles: { keys: 'Keyboard shortcuts' } },
+	'page-count': { block: 'core/query-pagination-numbers', styles: { 'page-count': 'Page count' } },
 };
 
 function add() {
@@ -1006,19 +1009,22 @@ function add() {
 	for ( const name of inputs ) {
 		const own = flags.block && ! BEHAVIOURS[ name ];
 		const behaviour = own ? { block: flags.block, styles: { [ name ]: flags.label ?? name.replace( /-/g, ' ' ).replace( /^./, ( first ) => first.toUpperCase() ) } } : BEHAVIOURS[ name ] ?? fail( `there is no behaviour ${ name }: ${ Object.keys( BEHAVIOURS ).join( ', ' ) }. A new one needs --block` );
+		const filter = join( ROOT, `behaviours/${ name }.php` );
+		// What PHP does has no script, and neither has a style.
+		const still = flags.style || ( ! own && existsSync( filter ) );
 		if ( existsSync( join( theme, `assets/js/${ name }.js` ) ) ) {
 			fail( `the theme has ${ name } already` );
 		}
 		const list = php.match( /\$stylesheets = array\(\n([\s\S]*?)\t\);/ )?.[ 1 ] ?? fail( `${ path } has no $stylesheets list any more: add ${ name } by hand from ${ join( ROOT, 'behaviours' ) }` );
 		const file = `${ behaviour.block.replace( '/', '-' ) }.css`;
 		const sheet = join( theme, 'assets/css/blocks', file );
-		if ( own && php.includes( `'name'  => '${ name }'` ) ) {
+		if ( php.includes( `'name'  => '${ name }'` ) ) {
 			fail( `the theme has ${ name } already` );
 		}
-		if ( ! flags.style ) {
+		if ( ! still ) {
 			mkdirSync( join( theme, 'assets/js' ), { recursive: true } );
 		}
-		flags.style || writeFileSync( join( theme, `assets/js/${ name }.js` ), own ? `/**\n * Says what it does, and what the page does without it.\n */\nfor ( const block of document.querySelectorAll( '.is-style-${ name }' ) ) {\n}\n` : readFileSync( join( ROOT, `behaviours/${ name }.js` ), 'utf8' ) );
+		still || writeFileSync( join( theme, `assets/js/${ name }.js` ), own ? `/**\n * Says what it does, and what the page does without it.\n */\nfor ( const block of document.querySelectorAll( '.is-style-${ name }' ) ) {\n}\n` : readFileSync( join( ROOT, `behaviours/${ name }.js` ), 'utf8' ) );
 		const style = join( ROOT, `behaviours/${ name }.css` );
 		const styled = own || existsSync( style );
 		const selector = `.wp-block-${ behaviour.block.replace( /^core\//, '' ).replace( '/', '-' ) }.is-style-${ name }`;
@@ -1041,7 +1047,7 @@ function ${ prefix }_behaviours() {
 add_action( 'init', '${ prefix }_behaviours' );
 `;
 		}
-		if ( ! flags.style && ! php.includes( `${ prefix }_behaviour_scripts` ) ) {
+		if ( ! still && ! php.includes( `${ prefix }_behaviour_scripts` ) ) {
 			php = `${ php.trimEnd() }
 
 /**
@@ -1068,9 +1074,12 @@ function ${ prefix }_behaviour_scripts( $html, $block ) {
 add_filter( 'render_block', '${ prefix }_behaviour_scripts', 10, 2 );
 `;
 		}
+		if ( ! own && existsSync( filter ) ) {
+			php = `${ php.trimEnd() }\n\n${ readFileSync( filter, 'utf8' ).replaceAll( '__PREFIX__', () => prefix ).replaceAll( '__SLUG__', () => slug ) }`;
+		}
 		const styles = Object.entries( behaviour.styles );
 		php = php.replace( `function ${ prefix }_behaviours() {\n`, ( start ) => start + styles.map( ( [ style, label ] ) => `\tregister_block_style(\n\t\t'${ behaviour.block }',\n\t\tarray(\n\t\t\t'name'  => '${ style }',\n\t\t\t'label' => __( '${ label }', '${ slug }' ),\n\t\t)\n\t);\n` ).join( '' ) )
-			.replace( '\t$scripts = array(\n', ( start ) => start + ( flags.style ? [] : styles ).map( ( [ style ] ) => `\t\t'${ style }' => '${ name }',\n` ).join( '' ) );
+			.replace( '\t$scripts = array(\n', ( start ) => start + ( still ? [] : styles ).map( ( [ style ] ) => `\t\t'${ style }' => '${ name }',\n` ).join( '' ) );
 		console.log( `TUMBLR_ADDED ${ name }: give ${ behaviour.block } the class ${ styles.map( ( [ style ] ) => `is-style-${ style }` ).join( ' or ' ) }, in its attributes and its HTML${ own ? `. The style is registered. Write its CSS in assets/css/blocks/${ file }, where ${ selector } is waiting${ flags.style ? '' : `, and its script in assets/js/${ name }.js, which does nothing yet` }${ behaviour.block === 'core/button' ? '. On a button the class is on the wrapper: the link or button itself is .wp-block-button__link inside it' : '' }` : '' }` );
 	}
 	// One column of arrows in each list, as WordPress's coding standard has it.

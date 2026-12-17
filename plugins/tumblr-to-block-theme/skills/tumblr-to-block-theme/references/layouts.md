@@ -258,6 +258,17 @@ None of these has a setting. Copy what applies, into the stylesheet of the block
 	border-bottom: 1px solid var(--wp--preset--color--line);
 }
 
+/* core-paragraph.css: quotation marks around what is said in a chat. The margin takes back the space after the name: -0.6em in a monospaced font */
+:is(.format-chat, .single-format-chat) .wp-block-post-content > p > strong:first-child::after {
+	content: "\00a0\201c";
+	margin-inline-end: -0.25em;
+	font-weight: 400;
+}
+
+:is(.format-chat, .single-format-chat) .wp-block-post-content > p:has(> strong:first-child)::after {
+	content: "\201d";
+}
+
 /* core-post-content.css: photos, players and videos without their captions in a list. Only where the original hides them */
 .wp-block-post:is(.format-image, .format-gallery, .format-audio, .format-video) .wp-block-post-content > :not(:first-child) {
 	display: none;
@@ -276,6 +287,19 @@ None of these has a setting. Copy what applies, into the stylesheet of the block
 }
 
 .wp-block-post-content .wp-block-gallery.has-nested-images.is-cropped .wp-block-image:not(#individual-image) img {
+	height: auto;
+	object-fit: contain;
+}
+
+/* core-gallery.css: photos at their own width, centred, one under the other. Needs the filter for `sizes` in block-rules.md too */
+.wp-block-post-content > .wp-block-gallery.has-nested-images .wp-block-image:not(#individual-image):nth-child(n) {
+	width: 100%;
+	align-items: center;
+}
+
+.wp-block-post-content > .wp-block-gallery.has-nested-images.is-cropped .wp-block-image:not(#individual-image) img {
+	flex: none;
+	width: auto;
 	height: auto;
 	object-fit: contain;
 }

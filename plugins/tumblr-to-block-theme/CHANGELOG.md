@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.2] - 2026-12-17
+
+### Added
+- `add page-count`: "Page 1 of 2" in place of the page numbers.
+- CSS for quotation marks around the lines of a chat, and for photosets that show each photo at its own width.
+- The skill asks for Opus 5.5 at medium effort. Claude Code applies the model when you type the skill's name; otherwise the session keeps its own.
+
+### Fixed
+- `tags.md` lists the tags inside Tumblr's translated strings, such as `{lang:Page CurrentPage of TotalPages}`.
+
 ## [0.1.1] - 2026-12-17
 
 ### Added
