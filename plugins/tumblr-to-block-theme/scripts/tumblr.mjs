@@ -1290,7 +1290,8 @@ const MEASURE = `( () => {
 	const boxes = {};
 	for ( const element of document.querySelectorAll( 'img, audio, video, input' ) ) {
 		const name = element.matches( 'audio' ) ? 'the audio player' : element.matches( 'video' ) ? 'the video' : element.matches( '[type=search], [name=q], [name=s]' ) ? 'the search field' : element.matches( 'img' ) && 'the picture ' + ( element.currentSrc || element.src ).split( /[?#]/ )[ 0 ].split( '/' ).pop().replace( /(-\\d+x\\d+|-scaled)?\\.\\w+$/, '' );
-		if ( ! name || ! shows( element ) ) continue;
+		// The avatars in Tumblr's list of notes would stand in for the blog's own.
+		if ( ! name || ! shows( element ) || element.closest( '.notes' ) ) continue;
 		let { left, right, top, bottom } = element.getBoundingClientRect();
 		const cut = left < -1 || right > innerWidth + 1;
 		for ( let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement ) {
