@@ -1459,9 +1459,9 @@ function differences( original, theme, width ) {
 	}
 	for ( const [ name, from ] of Object.entries( original.boxes ) ) {
 		const to = theme.boxes[ name ];
-		// How far it runs out is a fault of the original. That it fills the window up to that edge is how it looks.
+		// How far it runs out is a fault of the original, and a wrapper may clip it right at the edge. That it fills the window up to that edge is how it looks.
 		if ( to && from.cut && from.x < width && from.x + from.width > 0 ) {
-			const short = Math.max( from.x < 0 ? to.x : 0, from.x + from.width > width ? width - to.x - to.width : 0 );
+			const short = Math.max( from.x <= 1 ? to.x : 0, from.x + from.width >= width - 1 ? width - to.x - to.width : 0 );
 			if ( short >= 15 ) {
 				notice( name, short, `${ short }px short of the edge of the window, where the original runs up to it` );
 			}
@@ -1795,6 +1795,9 @@ async function check() {
 			console.log( `\n== ${ view } at ${ width }, the theme alone: ${ shot( `${ view }-${ width }` ) }` );
 			// Nothing of the original to hold it against, so it stands where the theme's own pages do.
 			const page = looks.find( ( item ) => item.view === 'page' && item.width === width )?.to.column;
+			if ( ! page ) {
+				console.log( '   not compared: 404.html is held against page.html, so name both in --only' );
+			}
 			const amount = page && column ? Math.max( Math.abs( column.width - page.width ), Math.abs( column.x - page.x ) ) : 0;
 			if ( amount >= 15 ) {
 				first.push( { view, width, amount, what: `${ column.width }px wide from x ${ column.x }, where page.html has ${ page.width }px from x ${ page.x }`, kind: 'column', names: [ 'the column of 404.html' ] } );
