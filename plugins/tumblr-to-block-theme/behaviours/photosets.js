@@ -23,7 +23,7 @@ const crop = ( gallery ) => {
 };
 
 // A narrower screen has other rows, and a load-more button brings new galleries.
-const sizes = new ResizeObserver( ( entries ) => entries.forEach( ( { target } ) => crop( target ) ) );
+const sizes = new ResizeObserver( ( entries ) => requestAnimationFrame( () => entries.forEach( ( { target } ) => crop( target ) ) ) );
 const seen = new WeakSet();
 const watch = () => {
 	for ( const gallery of document.querySelectorAll( '.wp-block-post-content.is-style-photosets .wp-block-gallery.is-cropped' ) ) {
