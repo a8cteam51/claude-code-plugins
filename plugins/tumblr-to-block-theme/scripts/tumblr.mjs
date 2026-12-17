@@ -1161,6 +1161,9 @@ async function openChrome() {
 	const binary = CHROMES.find( ( path ) => path && existsSync( path ) ) ?? fail( 'no Chrome found: set CHROME_PATH' );
 	const profile = mkdtempSync( join( tmpdir(), 'tumblr-chrome-' ) );
 	const chrome = spawn( binary, [ '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${ profile }`, '--hide-scrollbars', '--no-first-run', 'about:blank' ], { stdio: 'ignore' } );
+	// A command that fails leaves no browser behind.
+	const stop = () => chrome.kill();
+	process.on( 'exit', stop );
 	const portFile = join( profile, 'DevToolsActivePort' );
 	for ( let tries = 0; tries < 100 && ! existsSync( portFile ); tries++ ) {
 		await sleep( 100 );
@@ -1187,6 +1190,8 @@ async function openChrome() {
 	} );
 	await send( 'Page.enable' );
 	await send( 'Runtime.enable' );
+	// macOS may open a link from another app in this browser, in a tab before this one. A page behind a tab paints nothing.
+	await send( 'Emulation.setFocusEmulationEnabled', { enabled: true } );
 	// What fades in would be caught halfway.
 	await send( 'Emulation.setEmulatedMedia', { features: [ { name: 'prefers-reduced-motion', value: 'reduce' } ] } );
 	// An old script may ask something in a dialog, which would stop everything.
@@ -1227,7 +1232,8 @@ async function openChrome() {
 		},
 		async close() {
 			await Promise.race( [ new Promise( ( done ) => chrome.on( 'exit', done ) ), send( 'Browser.close' ).then( () => sleep( 3000 ) ) ] );
-			chrome.kill();
+			stop();
+			process.off( 'exit', stop );
 			rmSync( profile, { recursive: true, force: true, maxRetries: 5 } );
 		},
 	};
@@ -1273,14 +1279,32 @@ const MEASURE = `( () => {
 		if ( box && element.checkVisibility( { opacityProperty: true, visibilityProperty: true } ) ) all.push( walker.currentNode.textContent );
 		if ( text.length < 3 || text in found || ! box || box.width < 2 || ! element.checkVisibility( { opacityProperty: true, visibilityProperty: true } ) ) continue;
 		const style = getComputedStyle( element );
-		found[ text ] = { x: Math.round( box.left ), y: Math.round( box.top + box.height / 2 + scrollY ), size: style.fontSize, weight: style.fontWeight, style: style.fontStyle, color: style.color, family: style.fontFamily.split( ',' )[ 0 ].replace( /['"]/g, '' ), transform: style.textTransform };
+		found[ text ] = { x: Math.round( box.left ), right: Math.round( box.right ), y: Math.round( box.top + box.height / 2 + scrollY ), size: style.fontSize, weight: style.fontWeight, style: style.fontStyle, color: style.color, family: style.fontFamily.split( ',' )[ 0 ].replace( /['"]/g, '' ), transform: style.textTransform };
 	}
 	// What stands in a closed menu, the pictures in view, and every word there is.
 	const shows = ( element ) => element.checkVisibility( { opacityProperty: true, visibilityProperty: true } );
 	const shut = [ ...document.querySelectorAll( 'a, button, summary, li, label' ) ].filter( ( element ) => ! shows( element ) && ! element.querySelector( 'a, button, li, label' ) ).map( ( element ) => element.textContent.trim().replace( /\\s+/g, ' ' ) ).filter( ( text ) => text.length > 1 && text.length < 41 );
 	const pictures = [ ...document.querySelectorAll( '*' ) ].filter( ( element ) => shows( element ) && element.getBoundingClientRect().width > 1 ).flatMap( ( element ) => [ element.currentSrc ?? '', ...[ '', '::before', '::after' ].flatMap( ( part ) => { const style = getComputedStyle( element, part ); return [ ...( style.backgroundImage + style.borderImageSource ).matchAll( /url\\("([^"]+)"/g ) ].map( ( [ , address ] ) => address ); } ) ] ).filter( ( address ) => address.includes( '/images/' ) ).map( ( address ) => address.split( '/' ).pop() );
 	const words = [ ...document.body.querySelectorAll( 'script, style, noscript' ) ].reduce( ( text, element ) => text.replace( element.textContent, ' ' ), document.body.textContent ).toLowerCase().replace( /[^\\p{L}\\p{N}]+/gu, '' );
-	return { found, shut: [ ...new Set( shut ) ], pictures: [ ...new Set( pictures ) ], words, all: all.join( ' ' ).toLowerCase().replace( /\\s+/g, ' ' ).replace( /(\\d+) notes?\\b/g, ( _, count ) => count + ( count === '1' ? ' comment' : ' comments' ) ).replace( /[^\\p{L}\\p{N}]+/gu, '' ), overflow: document.documentElement.scrollWidth - innerWidth, height: document.documentElement.scrollHeight };
+	// What has no text to find it by: players, the search field and pictures, as much of each as shows. The same file has the same name on both sides.
+	const boxes = {};
+	for ( const element of document.querySelectorAll( 'img, audio, video, input' ) ) {
+		const name = element.matches( 'audio' ) ? 'the audio player' : element.matches( 'video' ) ? 'the video' : element.matches( '[type=search], [name=q], [name=s]' ) ? 'the search field' : element.matches( 'img' ) && 'the picture ' + ( element.currentSrc || element.src ).split( /[?#]/ )[ 0 ].split( '/' ).pop().replace( /(-\\d+x\\d+|-scaled)?\\.\\w+$/, '' );
+		if ( ! name || ! shows( element ) ) continue;
+		let { left, right, top, bottom } = element.getBoundingClientRect();
+		const cut = left < -1 || right > innerWidth + 1;
+		for ( let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement ) {
+			if ( getComputedStyle( parent ).overflow === 'visible' ) continue;
+			const edge = parent.getBoundingClientRect();
+			left = Math.max( left, edge.left ); right = Math.min( right, edge.right ); top = Math.max( top, edge.top ); bottom = Math.min( bottom, edge.bottom );
+		}
+		if ( right - left < 8 || bottom - top < 8 ) continue;
+		let key = name;
+		for ( let count = 2; key in boxes; count++ ) key = name + ' #' + count;
+		boxes[ key ] = { x: Math.round( left ), y: Math.round( top + scrollY ), width: Math.round( right - left ), height: Math.round( bottom - top ), cut };
+	}
+	const comments = document.querySelector( '.wp-block-comments' )?.getBoundingClientRect();
+	return { found, boxes, comments: comments ? Math.round( comments.bottom + scrollY ) : 0, shut: [ ...new Set( shut ) ], pictures: [ ...new Set( pictures ) ], words, all: all.join( ' ' ).toLowerCase().replace( /\\s+/g, ' ' ).replace( /(\\d+) notes?\\b/g, ( _, count ) => count + ( count === '1' ? ' comment' : ' comments' ) ).replace( /[^\\p{L}\\p{N}]+/gu, '' ), overflow: document.documentElement.scrollWidth - innerWidth, height: document.documentElement.scrollHeight };
 } )()`;
 
 /** Sample text of the original that no visitor could see without the theme's scripts, by what hides it. */
@@ -1356,33 +1380,69 @@ const letters = ( text ) => text.replace( /<[^>]*>/g, '' ).toLowerCase().replace
 const WORDS = letters( JSON.stringify( sample.posts ) );
 const isContent = ( text ) => letters( text ).length > 10 && WORDS.includes( letters( text ) );
 
+/**
+ * What is not where the original has it, or set differently: a line for each text, and apart from those what a person
+ * would notice, with how much of it there is.
+ */
 function differences( original, theme ) {
-	const lines = [];
-	let drift = 0;
+	const lines = [], seen = [];
+	const notice = ( name, amount, what ) => seen.push( { name, amount: Math.abs( amount ), what } );
+	const sideways = ( name, move ) => Math.abs( move ) >= 15 && notice( name, move, `${ Math.abs( move ) }px too far ${ move > 0 ? 'right' : 'left' }` );
+	const isThere = ( text ) => theme.found[ text ] || theme.all.includes( text.replace( /[^\p{L}\p{N}]+/gu, '' ) );
+	const dropped = Object.keys( original.found ).filter( ( text ) => ! isThere( text ) ).map( ( text ) => original.found[ text ].y );
+	// What runs out of the window is a fault of the original, and nothing beside or under it has a place to copy.
+	const faults = Object.values( original.boxes ).filter( ( { cut } ) => cut ).map( ( { y } ) => y );
+	let drift = 0, above;
 	// A column that moved as a whole is one difference, not one for every line in it.
 	const moves = Object.keys( original.found ).filter( ( text ) => theme.found[ text ] ).map( ( text ) => theme.found[ text ].x - original.found[ text ].x );
 	const usual = moves.find( ( move ) => moves.filter( ( other ) => other === move ).length > moves.length / 2 ) ?? 0;
 	if ( Math.abs( usual ) > 3 ) {
 		lines.push( `most of the text: ${ usual > 0 ? '+' : '' }${ usual }px sideways, left out below` );
+		sideways( 'most of the text', usual );
 	}
 	for ( const [ text, from ] of Object.entries( original.found ) ) {
 		const to = theme.found[ text ];
 		// Text that one side splits into spans or blocks and the other does not is still there.
-		if ( ! to && theme.all.includes( text.replace( /[^\p{L}\p{N}]+/gu, '' ) ) ) {
+		if ( ! to && isThere( text ) ) {
 			continue;
 		}
 		if ( ! to ) {
 			lines.push( `"${ text }": not on the page` );
+			// Left out by the map, worded by WordPress, or a date: the words around one are what counts.
+			const expected = /^(powered by|tumblr)\b|a short sample comment|and a reply that runs on/.test( text );
+			const dated = /\d/.test( text ) && text.split( /\d+(?:st|nd|rd|th)?|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b[ap]m\b/ ).every( ( words ) => theme.all.includes( words.replace( /[^\p{L}\p{N}]+/gu, '' ) ) );
+			if ( ! expected && ! dated ) {
+				notice( `"${ text }"`, 1000, 'not on the page' );
+			}
+			above = undefined;
 			continue;
 		}
 		const changed = [];
-		const offset = to.y - from.y;
-		if ( Math.abs( offset - drift ) > 3 ) {
-			changed.push( `${ offset - drift > 0 ? '+' : '' }${ offset - drift }px below what is above it` );
+		const offset = to.y - from.y, gap = offset - drift;
+		if ( Math.abs( gap ) > 3 ) {
+			changed.push( `${ gap > 0 ? '+' : '' }${ gap }px below what is above it` );
+		}
+		// Under something that was dropped, or under WordPress's comments, the distance says nothing.
+		if ( Math.abs( gap ) >= 20 && above && ! ( above.to.y < theme.comments && to.y > theme.comments ) && ! faults.some( ( y ) => y > above.from.y && y < from.y ) ) {
+			notice( `"${ text }"`, gap, `${ Math.abs( gap ) }px too ${ gap > 0 ? 'far below' : 'close to' } what is above it` );
 		}
 		drift = offset;
+		above = { from, to };
 		if ( Math.abs( to.x - from.x - usual ) > 3 ) {
 			changed.push( `x ${ from.x + usual } -> ${ to.x }` );
+			if ( ! dropped.some( ( y ) => Math.abs( y - from.y ) < 9 ) ) {
+				// Text set to the right or to the middle may begin elsewhere and still stand where it did.
+				const left = to.x - from.x - usual, right = to.right - from.right - usual;
+				sideways( `"${ text }"`, [ left, right, Math.round( ( left + right ) / 2 ) ].reduce( ( least, move ) => Math.abs( move ) < Math.abs( least ) ? move : least ) );
+			}
+		}
+		const size = parseFloat( to.size ) / parseFloat( from.size );
+		if ( size > 1.15 || size < 0.85 ) {
+			notice( `"${ text }"`, 40, `${ to.size } text, where the original has ${ from.size }` );
+		}
+		const [ was, is ] = [ from.color, to.color ].map( ( color ) => color.match( /[\d.]+/g ).map( Number ) );
+		if ( Math.hypot( ...[ 0, 1, 2 ].map( ( part ) => was[ part ] - is[ part ] ) ) > 60 ) {
+			notice( `"${ text }"`, 40, `${ to.color }, where the original has ${ from.color }` );
 		}
 		for ( const key of [ 'size', 'weight', 'style', 'color', 'family', 'transform' ] ) {
 			if ( key === 'family' && `font ${ from.family }`.toLowerCase() === to.family?.toLowerCase() ) {
@@ -1396,7 +1456,19 @@ function differences( original, theme ) {
 			lines.push( `"${ text }": ${ changed.join( '; ' ) }` );
 		}
 	}
-	return lines;
+	for ( const [ name, from ] of Object.entries( original.boxes ) ) {
+		const to = theme.boxes[ name ];
+		if ( ! to || faults.some( ( y ) => Math.abs( y - from.y ) < 9 ) ) {
+			continue;
+		}
+		const sizes = [ [ to.width - from.width, 'wide', 'narrow' ], [ to.height - from.height, 'tall', 'short' ] ].filter( ( [ change ] ) => Math.abs( change ) >= 15 );
+		if ( sizes.length ) {
+			notice( name, Math.max( ...sizes.map( ( [ change ] ) => Math.abs( change ) ) ), `${ sizes.map( ( [ change, more, less ] ) => `${ Math.abs( change ) }px too ${ change > 0 ? more : less }` ).join( ' and ' ) } (${ to.width }x${ to.height }, the original ${ from.width }x${ from.height })` );
+		} else {
+			sideways( name, to.x - from.x - usual );
+		}
+	}
+	return { lines, seen };
 }
 
 /** What the original has and the theme has nowhere: pictures in view, and the items of closed menus. */
@@ -1530,9 +1602,15 @@ async function openEditor( chrome, site ) {
 	await chrome.width( 1200 );
 	await chrome.go( `${ site }/wp-login.php` );
 	await chrome.run( `document.querySelector( '#user_login' ).value = 'admin'; document.querySelector( '#user_pass' ).value = 'password'; document.querySelector( '#loginform' ).submit(); true` );
-	await sleep( 3000 );
+	// To open the next page before the answer is there would cancel the login. Between two pages there is nothing to ask.
+	for ( let tries = 0; tries < 240 && ! ( await chrome.run( `! location.pathname.includes( 'wp-login' ) && document.readyState === 'complete'` ).catch( () => false ) ); tries++ ) {
+		await sleep( 500 );
+	}
 	await chrome.go( `${ site }/wp-admin/post-new.php` );
-	for ( let tries = 0; tries < 60 && ! ( await chrome.run( `Boolean( window.wp?.blocks?.getBlockType( 'core/group' ) )` ) ); tries++ ) {
+	for ( let tries = 0; ! ( await chrome.run( `Boolean( window.wp?.apiFetch && window.wp.blocks?.getBlockType( 'core/group' ) )` ) ); tries++ ) {
+		if ( tries === 240 ) {
+			throw new Error( `the block editor of ${ site } did not load in two minutes: run the command again` );
+		}
 		await sleep( 500 );
 	}
 }
@@ -1701,13 +1779,14 @@ async function check() {
 	const jobs = [ blocks, ...[ 1200, 390, 320 ].flatMap( ( width ) => views.filter( ( view ) => width > 320 || view !== 'notfound' ).map( ( view ) => ( chrome ) => look( chrome, view, width ) ) ) ];
 	const [ editor, ...looks ] = await together( jobs );
 	const reported = new Set();
-	let invalid = editor.invalid, large = 0;
+	const first = [];
+	let invalid = editor.invalid;
 	for ( const { view, width, from, to, lines } of views.flatMap( ( name ) => looks.filter( ( item ) => item.view === name && item.width > 320 ) ) ) {
 		if ( ! from ) {
 			console.log( `\n== ${ view } at ${ width }, the theme alone: ${ shot( `${ view }-${ width }` ) }` );
 			continue;
 		}
-		const changes = differences( from, to );
+		const { lines: changes, seen } = differences( from, to );
 		console.log( `\n== ${ view } at ${ width }: ${ shot( `${ view }-${ width }` ) }` );
 		from.hidden.forEach( ( line ) => console.log( line ) );
 		console.log( `   height ${ from.height } -> ${ to.height }${ to.overflow > 0 ? `; OVERFLOWS sideways by ${ to.overflow }px (original ${ from.overflow }px)` : '' }` );
@@ -1716,8 +1795,17 @@ async function check() {
 		if ( desktopOnly ) {
 			console.log( '   the original has no phone layout: its half of this picture is a cropped desktop page. Judge the theme\'s half alone.' );
 		}
-		// WordPress words the titles of its tag and search pages itself.
-		large += desktopOnly ? 0 : fresh.filter( ( line ) => ! [ 'tag', 'search' ].includes( view ) || ! line.includes( 'not on the page' ) ).filter( ( line ) => /not on the page|[+-]\d{2,}px below/.test( line ) && ! /[+-][1-3]\dpx below/.test( line ) ).length;
+		// The other views have the same parts, and titles that WordPress words itself.
+		if ( [ 'index', 'single', 'photo', 'page' ].includes( view ) && ! desktopOnly ) {
+			for ( const { name, amount, what } of seen.filter( ( item ) => ! first.some( ( other ) => other.width === width && other.names.includes( item.name ) && other.kind === item.what.replace( /[\d.]+/g, '' ) ) ) ) {
+				const same = first.find( ( other ) => other.width === width && other.what === what && ( other.view === view || what.includes( 'where the original' ) ) );
+				if ( same ) {
+					same.names.push( name );
+				} else {
+					first.push( { view, width, amount, what, kind: what.replace( /[\d.]+/g, '' ), names: [ name ] } );
+				}
+			}
+		}
 		const lost = width === 1200 && [ 'index', 'single' ].includes( view ) ? fresh.filter( ( line ) => line.endsWith( '": not on the page' ) && isContent( line.slice( 1, line.lastIndexOf( '"' ) ) ) ) : [];
 		invalid += lost.length;
 		lost.forEach( ( line ) => console.log( `   FAIL ${ line.replace( /not on the page$/, 'a post says this in the original, and the theme hides it' ) }` ) );
@@ -1771,7 +1859,11 @@ async function check() {
 	const broken = lint( facts.theme );
 	invalid += broken.length;
 	console.log( broken.length ? broken.map( ( problem ) => `   FAIL ${ problem }` ).join( '\n' ) : '   ok' );
-	console.log( `\nTUMBLR_CHECKED problems=${ invalid } large-differences=${ large } compare=${ shots } site=${ site }` );
+	if ( first.length ) {
+		console.log( '\n== What a person would notice, the largest first' );
+		first.sort( ( one, two ) => two.amount - one.amount ).slice( 0, 25 ).forEach( ( { view, width, what, names } ) => console.log( `   ${ view } at ${ width }: ${ names.slice( 0, 4 ).join( ', ' ) }${ names.length > 4 ? ` and ${ names.length - 4 } more` : '' }: ${ what }` ) );
+	}
+	console.log( `\nTUMBLR_CHECKED problems=${ invalid } large-differences=${ first.length } compare=${ shots } site=${ site }` );
 	process.exit( invalid ? 1 : 0 );
 }
 

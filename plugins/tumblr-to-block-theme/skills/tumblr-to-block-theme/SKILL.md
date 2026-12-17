@@ -66,9 +66,9 @@ Work from what the CSS computes to, not from its class names. Remove starter blo
 <tool> check --out <dir>
 ```
 
-For every view at 1200 and 390 pixels it saves a picture (original left, theme right) and lists the text that moved or is set differently. It names pictures and menu items of the original that the theme has nowhere: build them, or name them as dropped. It copies pictures that the theme names from `<dir>/images/`. Then come the block editor's verdict on every template and pattern, the same once more with the plugins switched on, and the rules that were broken. `problems=0` says the blocks are sound, not that the theme looks right: `large-differences` counts the text that is missing or moved by 40 pixels or more, and the pictures show the rest.
+For every view at 1200 and 390 pixels it saves a picture (original left, theme right) and lists the text that moved or is set differently. It names pictures and menu items of the original that the theme has nowhere: build them, or name them as dropped. It copies pictures that the theme names from `<dir>/images/`. Then come the block editor's verdict on every template and pattern, the same once more with the plugins switched on, and the rules that were broken. `problems=0` says the blocks are sound, not that the theme looks right. For that, read the list at the end, **What a person would notice**: text, players, pictures and the search field that are missing, misplaced or the wrong size, in pixels, with the largest first. `large-differences` is its length, and the pictures show the rest.
 
-Look at the pictures of `index` at both widths, of `single` and of `notfound`, and of the open menu (`menu-*.png`) and the load-more button (`with-plugins/more-*.png`, and `loaded-*.png` after it was used) if there is one; open others where the list is long. Fix everything under `FAIL`, every sideways overflow, and the differences a person would notice, all in one edit. Run `check` again, with `--only index,single` if nothing else changed. Open the pictures of `index` at both widths and of `single` again before handing over, since a fix can break what was right. If something is broken, fix that and no more.
+Look at the pictures of `index` at both widths, of `single` and of `notfound`, and of the open menu (`menu-*.png`) and the load-more button (`with-plugins/more-*.png`, and `loaded-*.png` after it was used) if there is one; open others where the list is long. Fix everything under `FAIL`, every sideways overflow, and the list of what a person would notice, from the top, all in one edit. One cause often explains several lines: a picture that is too tall moves what is below it. What stays on the list, name in the summary, with the reason. Run `check` again, with `--only index,single` if nothing else changed. Open the pictures of `index` at both widths and of `single` again before handing over, since a fix can break what was right. If something is broken, fix that and no more.
 
 Press what can be pressed, at both widths: menus, buttons, keys, and `hover:` where the original changes under the pointer. `try` does it step by step and ends with a picture of the screen, so a menu that is open shows:
 
@@ -80,7 +80,7 @@ Press what can be pressed, at both widths: menus, buttons, keys, and `hover:` wh
 
 To see what the theme itself computes to, give `measure` the flag `--theme` and block selectors, and the port if `serve` has one: `<tool> measure --out <dir> --theme .wp-block-post-title`.
 
-Expected differences need no fix: sample dates, WordPress's comments and their form, tags in alphabetical order, WordPress's wording on tag and search pages, a feature that was dropped.
+Expected differences need no fix: sample dates, WordPress's comments and their form, tags in alphabetical order, WordPress's wording on tag and search pages, a feature that was dropped, a post that masonry puts in another column because the heights above it differ.
 
 ## 4. Hand over
 
