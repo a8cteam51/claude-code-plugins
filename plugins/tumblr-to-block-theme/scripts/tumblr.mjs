@@ -409,7 +409,7 @@ async function fetchText( url ) {
 }
 
 /** Downloads the Latin files of a Google Fonts stylesheet, and returns theme.json fontFace entries by family. */
-async function localFonts( url, directory, families ) {
+async function localFonts( url, directory, families, failed ) {
 	const css = await fetchText( url );
 	const subsets = [ ...css.matchAll( /(?:\/\*\s*([\w-]+)\s*\*\/\s*)?@font-face\s*\{([^}]*)\}/g ) ].filter( ( [ , subset ] ) => ! subset || subset === 'latin' );
 	for ( const [ , , rule ] of subsets ) {
@@ -417,10 +417,11 @@ async function localFonts( url, directory, families ) {
 		const family = get( 'font-family' );
 		const face = { fontFamily: family, fontStyle: get( 'font-style' ) ?? 'normal', fontWeight: get( 'font-weight' ) ?? '400' };
 		const file = `${ family }-${ face.fontWeight }-${ face.fontStyle }`.toLowerCase().replace( /[^a-z0-9]+/g, '-' ) + '.woff2';
-		const response = await fetch( rule.match( /url\(["']?([^"')]+)/ )[ 1 ] );
-		mkdirSync( directory, { recursive: true } );
-		writeFileSync( join( directory, file ), Buffer.from( await response.arrayBuffer() ) );
-		( families[ family ] ??= [] ).push( { ...face, src: [ `file:./assets/fonts/${ file }` ] } );
+		const source = rule.match( /url\(["']?([^"')]+)/ )[ 1 ];
+		await download( source, join( directory, file ) ).then(
+			() => ( families[ family ] ??= [] ).push( { ...face, src: [ `file:./assets/fonts/${ file }` ] } ),
+			( error ) => failed.push( `${ source } (${ error.message })` )
+		);
 	}
 }
 
@@ -519,7 +520,7 @@ async function prepare() {
 		}
 		try {
 			if ( /fonts\.googleapis\.com/.test( href ) ) {
-				await localFonts( href.replace( /^http:/, 'https:' ), join( written && ! drafted ? join( out, 'fonts' ) : theme, 'assets/fonts' ), fonts );
+				await localFonts( href.replace( /^http:/, 'https:' ), join( written && ! drafted ? join( out, 'fonts' ) : theme, 'assets/fonts' ), fonts, failed );
 				continue;
 			}
 			const css = await fetchText( href );
@@ -536,7 +537,7 @@ async function prepare() {
 		const url = unescape( href ).replace( /^(https?:)?\/\//, 'https://' );
 		if ( ! imported.has( url ) ) {
 			imported.add( url );
-			await localFonts( url, join( written && ! drafted ? join( out, 'fonts' ) : theme, 'assets/fonts' ), fonts ).catch( ( error ) => failed.push( `${ url } (${ error.message })` ) );
+			await localFonts( url, join( written && ! drafted ? join( out, 'fonts' ) : theme, 'assets/fonts' ), fonts, failed ).catch( ( error ) => failed.push( `${ url } (${ error.message })` ) );
 		}
 	}
 	// Scripts are kept beside the render, to read and to run in it. They never go into the theme.
@@ -611,17 +612,17 @@ async function prepare() {
 	const css = [ everything, ...stylesheets.map( ( { file } ) => readFileSync( join( out, file ), 'utf8' ) ) ].join( '\n' );
 	const fontSources = await otherFonts( css, join( written && ! drafted ? join( out, 'fonts' ) : theme, 'assets/fonts' ), fonts, failed );
 	const images = {};
-	for ( const url of new Set( css.replace( /@font-face\s*\{[^}]*\}/g, '' ).replace( script, '' ).match( /(?:https?:)?\/\/[^\s"'()<>?,]+\.(?:png|jpe?g|gif|svg|webp)\b/gi ) ?? [] ) ) {
+	for ( const url of new Map( ( css.replace( /@font-face\s*\{[^}]*\}/g, '' ).replace( script, '' ).match( /(?:https?:)?\/\/[^\s"'()<>?,]+\.(?:png|jpe?g|gif|svg|webp)\b/gi ) ?? [] ).map( ( address ) => [ address.replace( /^(https?:)?\/\//i, '' ), address.replace( /^\/\//, 'https://' ) ] ) ).values() ) {
 		if ( SERVICES.test( url ) ) {
 			continue;
 		}
 		const name = basename( new URL( url, 'https://example.com' ).pathname ).replace( /[^\w.-]/g, '' );
 		const file = `images/${ Object.values( images ).includes( `images/${ name }` ) ? `${ Object.keys( images ).length }-` : '' }${ name }`;
-		await download( url.replace( /^\/\//, 'https://' ), join( out, file ) ).then( () => ( images[ url ] = file ), ( error ) => failed.push( `${ url } (${ error.message })` ) );
+		await download( url, join( out, file ) ).then( () => ( images[ url ] = file ), ( error ) => failed.push( `${ url } (${ error.message })` ) );
 	}
-	// A server that refuses sends one notice for every picture.
+	// A server that refuses sends one notice for every picture. One name on two hosts is the same picture.
 	for ( const same of Map.groupBy( Object.entries( images ), ( [ , file ] ) => readFileSync( join( out, file ) ).toString( 'base64' ) ).values() ) {
-		if ( same.length > 1 ) {
+		if ( new Set( same.map( ( [ url ] ) => basename( url ) ) ).size > 1 ) {
 			same.forEach( ( [ url, file ] ) => {
 				delete images[ url ];
 				failed.push( `${ url } (the same picture as at another address, so maybe a notice: look at ${ file })` );
@@ -1779,7 +1780,7 @@ async function attempt() {
 	if ( ! inputs.length ) {
 		fail( 'usage: tumblr.mjs try --out <dir> [--view single] [--width 390] [--with-plugins] click:<selector> hover:<selector> type:<text> key:Escape drag:<selector>:80,40 scroll:<selector or pixels> wait:500 read:<selector> count:<selector> shot:<name>' );
 	}
-	const width = parseInt( flags.width ) === 300 ? 1200 : parseInt( flags.width );
+	const width = process.argv.some( ( item ) => item.startsWith( '--width' ) ) ? parseInt( flags.width ) : 1200;
 	const shots = join( resolve( flags.out ), 'compare' );
 	mkdirSync( shots, { recursive: true } );
 	const chrome = await openChrome();
