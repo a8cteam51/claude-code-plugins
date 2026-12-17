@@ -76,9 +76,10 @@ Settle every visual detail on the lowest rung that does it:
 - The menu that opens is no wider than `wideSize`. `check` pictures it as `menu-1200.png` and `menu-390.png` where there is a menu button. A small drop-down in the original becomes a full window here: for a short menu on a wide screen, showing the links is often better.
 - A style on a paragraph or heading goes in the block's attributes as well as in its HTML. With the HTML alone the editor calls the block valid and then breaks it when it saves.
 - Text set with `writing-mode: vertical-rl` turns its logical properties with it: `inset-inline-end` is then its bottom. Use `right` and `left`.
+- The links of a menu take the colour of their text: `styles.blocks.core/navigation.color.text`. A link colour under `elements.link` there does nothing.
 - Navigation collapses to a button below 600px unless it says `"overlayMenu":"never"`.
 - `core/post-template` is a `ul`, and each post an `li` in it. A list in a post's content is then a nested one: the starter's `core-list.css` gives it its disc back.
-- A flex layout sets its children's margins to 0 with `.is-layout-flex > :is(*, div)`. A margin in a stylesheet needs two classes to beat it.
+- Every layout, flex, constrained or flow, sets the margins of its children, so `.wp-block-post-title { margin-bottom: … }` does nothing. A margin in a stylesheet needs two classes: `.wp-block-group > .wp-block-post-title`.
 - Not every block takes a margin: Navigation does not. Put the space on its neighbour.
 - The Previous and Next links of a list take no border or padding; those of a single post (`core/post-navigation-link`) do. `layouts.md` has the CSS for the first.
 - A template part cannot be sticky, and a sticky group inside one only sticks within it.

@@ -74,6 +74,7 @@ Press what can be pressed, at both widths: menus, buttons, keys, and `hover:` wh
 
 ```bash
 <tool> try --out <dir> 'click:summary' 'read:details[open]' key:Escape 'count:details[open]'
+<tool> try --out <dir> 'click:[type=search]' type:garden key:Enter wait:2000
 <tool> try --out <dir> --width 390 'drag:.wp-block-post article@100,8:80,40'
 ```
 
@@ -92,7 +93,7 @@ Keep the site running and say:
 - each font and picture that is not from Google, with its source;
 - each CSS file with one line on why it is there;
 - the pages to make, such as `/archive/` and `/ask/`. A link in the theme to a page that does not exist yet is right: say that it leads nowhere until then;
-- the licence terms, where they restrict anything, and the credit;
+- the licence terms and the credit. `style.css` gets a `License:` line only for terms the theme itself states: without one, say that its licence is not known;
 - what still differs, and what was not checked.
 
 Say how to keep it: copy the folder to `wp-content/themes/`, or zip it and upload it. The site is thrown away when `serve` stops.

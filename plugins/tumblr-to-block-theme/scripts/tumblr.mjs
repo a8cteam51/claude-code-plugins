@@ -11,7 +11,7 @@
  *   tumblr.mjs block   [--port 9480] '<!-- wp:name {…} /-->'
  *   tumblr.mjs measure --out <dir> [--view index] [--theme [--port 9480]] <selector>…
  *   tumblr.mjs check   --out <dir> [--port 9480] [--only index,single,…]
- *   tumblr.mjs try     --out <dir> [--port 9480] [--view single] [--width 390] [--with-plugins] click:<selector> key:Escape drag:<selector>:80,40 …
+ *   tumblr.mjs try     --out <dir> [--port 9480] [--view single] [--width 390] [--with-plugins] click:<selector> type:<text> key:Escape drag:<selector>:80,40 …
  *
  * prepare renders the Tumblr theme with the sample posts into <out>/original/, writes what the
  * theme holds to <out>/facts.json, and copies the starter theme to <out>/<slug>/ with the fonts.
@@ -1777,7 +1777,7 @@ async function check() {
 async function attempt() {
 	readFacts();
 	if ( ! inputs.length ) {
-		fail( 'usage: tumblr.mjs try --out <dir> [--view single] [--width 390] [--with-plugins] click:<selector> hover:<selector> key:Escape drag:<selector>:80,40 scroll:<selector or pixels> wait:500 read:<selector> count:<selector> shot:<name>' );
+		fail( 'usage: tumblr.mjs try --out <dir> [--view single] [--width 390] [--with-plugins] click:<selector> hover:<selector> type:<text> key:Escape drag:<selector>:80,40 scroll:<selector or pixels> wait:500 read:<selector> count:<selector> shot:<name>' );
 	}
 	const width = parseInt( flags.width ) === 300 ? 1200 : parseInt( flags.width );
 	const shots = join( resolve( flags.out ), 'compare' );
@@ -1819,8 +1819,10 @@ async function attempt() {
 				}
 				await mouse( 'mouseReleased', [ at[ 0 ] + Number( x ), at[ 1 ] + Number( y ) ], 0 );
 				said = `${ before } -> ${ await chrome.run( place ) }`;
+			} else if ( what === 'type' ) {
+				await chrome.send( 'Input.insertText', { text: rest } );
 			} else if ( what === 'key' ) {
-				const code = { key: rest, windowsVirtualKeyCode: keys[ rest ] ?? rest.toUpperCase().charCodeAt( 0 ), ...( rest.length === 1 && { text: rest } ) };
+				const code = { key: rest, windowsVirtualKeyCode: keys[ rest ] ?? rest.toUpperCase().charCodeAt( 0 ), ...( ( rest.length === 1 || rest === 'Enter' ) && { text: rest === 'Enter' ? '\r' : rest } ) };
 				await chrome.send( 'Input.dispatchKeyEvent', { type: 'keyDown', ...code } );
 				await chrome.send( 'Input.dispatchKeyEvent', { type: 'keyUp', ...code, text: undefined } );
 			} else if ( what === 'scroll' ) {
