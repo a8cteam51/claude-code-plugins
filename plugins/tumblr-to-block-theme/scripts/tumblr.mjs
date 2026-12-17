@@ -666,7 +666,9 @@ async function prepare() {
 }
 
 /** An address without a protocol, //host/path, leads nowhere in a page that is opened from disk. */
-const withProtocol = ( code ) => code.replace( /((?:href|src|srcset|poster)\s*=\s*["']?|url\(\s*["']?|@import\s+["'])\/\/(?=[\w-]+\.)/gi, '$1https://' );
+const withProtocol = ( code ) => code
+	.replace( /((?:href|src|poster)\s*=\s*["']?|url\(\s*["']?|@import\s+["'])\/\/(?=[\w-]+\.)/gi, '$1https://' )
+	.replace( /srcset\s*=\s*("[^"]*"|'[^']*')/gi, ( list ) => list.replace( /(["',]\s*)\/\/(?=[\w-]+\.)/g, '$1https://' ) );
 
 const DATES = {
 	dayofmonth: 'j', dayofmonthwithzero: 'd', dayofmonthsuffix: 'S', dayofweek: 'l', shortdayofweek: 'D', dayofweeknumber: 'N', dayofyear: 'z', weekofyear: 'W', month: 'F', shortmonth: 'M', monthnumber: 'n', monthnumberwithzero: 'm',
@@ -1082,7 +1084,7 @@ add_filter( 'render_block', '${ prefix }_behaviour_scripts', 10, 2 );
 `;
 		}
 		if ( ! own && existsSync( filter ) ) {
-			php = `${ php.trimEnd() }\n\n${ readFileSync( filter, 'utf8' ).replaceAll( '__PREFIX__', () => prefix ).replaceAll( '__SLUG__', () => slug ) }`;
+			php = `${ php.trimEnd() }\n\n${ readFileSync( filter, 'utf8' ).replace( '<?php\n', '' ).replaceAll( '__PREFIX__', () => prefix ).replaceAll( '__SLUG__', () => slug ) }`;
 		}
 		const styles = Object.entries( behaviour.styles );
 		php = php.replace( `function ${ prefix }_behaviours() {\n`, ( start ) => start + styles.map( ( [ style, label ] ) => `\tregister_block_style(\n\t\t'${ behaviour.block }',\n\t\tarray(\n\t\t\t'name'  => '${ style }',\n\t\t\t'label' => __( '${ label }', '${ slug }' ),\n\t\t)\n\t);\n` ).join( '' ) )
