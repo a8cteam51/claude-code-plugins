@@ -1317,7 +1317,8 @@ const MEASURE = `( () => {
 		const style = getComputedStyle( element );
 		let block = element;
 		while ( getComputedStyle( block ).display === 'inline' ) block = block.parentElement;
-		found[ text ] = { room: Math.round( block.getBoundingClientRect().width ), x: Math.round( box.left ), right: Math.round( box.right ), y: Math.round( box.top + box.height / 2 + scrollY ), size: style.fontSize, weight: style.fontWeight, style: style.fontStyle, color: style.color, family: style.fontFamily.split( ',' )[ 0 ].replace( /['"]/g, '' ), transform: style.textTransform };
+		const around = block.getBoundingClientRect();
+		found[ text ] = { block: [ Math.round( around.left ), Math.round( around.right ) ], x: Math.round( box.left ), right: Math.round( box.right ), y: Math.round( box.top + box.height / 2 + scrollY ), size: style.fontSize, weight: style.fontWeight, style: style.fontStyle, color: style.color, family: style.fontFamily.split( ',' )[ 0 ].replace( /['"]/g, '' ), transform: style.textTransform };
 	}
 	// What stands in a closed menu, the pictures in view, and every word there is.
 	const shows = ( element ) => element.checkVisibility( { opacityProperty: true, visibilityProperty: true } );
@@ -1835,10 +1836,9 @@ async function check() {
 	const reported = new Set();
 	const first = [];
 	// A desktop page either runs out of a phone's window or squeezes its posts into what the rest leaves.
-	const squeezed = looks.some( ( { width, from } ) => {
-		const rooms = width === 390 && from ? Object.entries( from.found ).filter( ( [ text ] ) => isContent( text ) ).map( ( [ , { room } ] ) => room ) : [];
-		return rooms.length > 0 && Math.max( ...rooms ) < 195;
-	} );
+	// Posts that stand side by side are narrow too, but reach across the window, and so does a single post.
+	const spans = looks.filter( ( { width, from } ) => width === 390 && from ).map( ( { from } ) => Object.keys( from.found ).filter( isContent ).map( ( text ) => from.found[ text ].block ) ).filter( ( blocks ) => blocks.length );
+	const squeezed = spans.length > 0 && spans.every( ( blocks ) => Math.max( ...blocks.map( ( [ , right ] ) => right ) ) - Math.min( ...blocks.map( ( [ left ] ) => left ) ) < 195 );
 	let invalid = editor.invalid;
 	for ( const { view, width, from, to, lines, column } of views.flatMap( ( name ) => looks.filter( ( item ) => item.view === name && item.width > 320 ) ) ) {
 		if ( ! from ) {
