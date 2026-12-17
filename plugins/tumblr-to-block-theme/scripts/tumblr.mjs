@@ -1304,7 +1304,8 @@ const MEASURE = `( () => {
 		boxes[ key ] = { x: Math.round( left ), y: Math.round( top + scrollY ), width: Math.round( right - left ), height: Math.round( bottom - top ), cut };
 	}
 	const comments = document.querySelector( '.wp-block-comments' )?.getBoundingClientRect();
-	return { found, boxes, comments: comments ? Math.round( comments.bottom + scrollY ) : 0, shut: [ ...new Set( shut ) ], pictures: [ ...new Set( pictures ) ], words, all: all.join( ' ' ).toLowerCase().replace( /\\s+/g, ' ' ).replace( /(\\d+) notes?\\b/g, ( _, count ) => count + ( count === '1' ? ' comment' : ' comments' ) ).replace( /[^\\p{L}\\p{N}]+/gu, '' ), overflow: document.documentElement.scrollWidth - innerWidth, height: document.documentElement.scrollHeight };
+	const column = document.querySelector( 'main > *' )?.getBoundingClientRect();
+	return { found, boxes, column: column && { x: Math.round( column.left ), width: Math.round( column.width ) }, comments: comments ? Math.round( comments.bottom + scrollY ) : 0, shut: [ ...new Set( shut ) ], pictures: [ ...new Set( pictures ) ], words, all: all.join( ' ' ).toLowerCase().replace( /\\s+/g, ' ' ).replace( /(\\d+) notes?\\b/g, ( _, count ) => count + ( count === '1' ? ' comment' : ' comments' ) ).replace( /[^\\p{L}\\p{N}]+/gu, '' ), overflow: document.documentElement.scrollWidth - innerWidth, height: document.documentElement.scrollHeight };
 } )()`;
 
 /** Sample text of the original that no visitor could see without the theme's scripts, by what hides it. */
@@ -1384,7 +1385,7 @@ const isContent = ( text ) => letters( text ).length > 10 && WORDS.includes( let
  * What is not where the original has it, or set differently: a line for each text, and apart from those what a person
  * would notice, with how much of it there is.
  */
-function differences( original, theme ) {
+function differences( original, theme, width ) {
 	const lines = [], seen = [];
 	const notice = ( name, amount, what ) => seen.push( { name, amount: Math.abs( amount ), what } );
 	const sideways = ( name, move ) => Math.abs( move ) >= 15 && notice( name, move, `${ Math.abs( move ) }px too far ${ move > 0 ? 'right' : 'left' }` );
@@ -1458,6 +1459,13 @@ function differences( original, theme ) {
 	}
 	for ( const [ name, from ] of Object.entries( original.boxes ) ) {
 		const to = theme.boxes[ name ];
+		// How far it runs out is a fault of the original. That it fills the window up to that edge is how it looks.
+		if ( to && from.cut && from.x < width && from.x + from.width > 0 ) {
+			const short = Math.max( from.x < 0 ? to.x : 0, from.x + from.width > width ? width - to.x - to.width : 0 );
+			if ( short >= 15 ) {
+				notice( name, short, `${ short }px short of the edge of the window, where the original runs up to it` );
+			}
+		}
 		if ( ! to || faults.some( ( y ) => Math.abs( y - from.y ) < 9 ) ) {
 			continue;
 		}
@@ -1692,8 +1700,9 @@ async function check() {
 		if ( view === 'notfound' ) {
 			await chrome.width( width );
 			await chrome.go( site + VIEWS[ view ] );
+			const { column } = await chrome.run( MEASURE );
 			await chrome.shoot( shot( `${ view }-${ width }` ), width );
-			return { view, width };
+			return { view, width, column };
 		}
 		const from = await capture( chrome, out, view, width );
 		await chrome.width( width );
@@ -1781,12 +1790,18 @@ async function check() {
 	const reported = new Set();
 	const first = [];
 	let invalid = editor.invalid;
-	for ( const { view, width, from, to, lines } of views.flatMap( ( name ) => looks.filter( ( item ) => item.view === name && item.width > 320 ) ) ) {
+	for ( const { view, width, from, to, lines, column } of views.flatMap( ( name ) => looks.filter( ( item ) => item.view === name && item.width > 320 ) ) ) {
 		if ( ! from ) {
 			console.log( `\n== ${ view } at ${ width }, the theme alone: ${ shot( `${ view }-${ width }` ) }` );
+			// Nothing of the original to hold it against, so it stands where the theme's own pages do.
+			const page = looks.find( ( item ) => item.view === 'page' && item.width === width )?.to.column;
+			const amount = page && column ? Math.max( Math.abs( column.width - page.width ), Math.abs( column.x - page.x ) ) : 0;
+			if ( amount >= 15 ) {
+				first.push( { view, width, amount, what: `${ column.width }px wide from x ${ column.x }, where page.html has ${ page.width }px from x ${ page.x }`, kind: 'column', names: [ 'the column of 404.html' ] } );
+			}
 			continue;
 		}
-		const { lines: changes, seen } = differences( from, to );
+		const { lines: changes, seen } = differences( from, to, width );
 		console.log( `\n== ${ view } at ${ width }: ${ shot( `${ view }-${ width }` ) }` );
 		from.hidden.forEach( ( line ) => console.log( line ) );
 		console.log( `   height ${ from.height } -> ${ to.height }${ to.overflow > 0 ? `; OVERFLOWS sideways by ${ to.overflow }px (original ${ from.overflow }px)` : '' }` );

@@ -1,6 +1,6 @@
 {
   "name": "tumblr-to-block-theme",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Turn a Tumblr theme's HTML into a WordPress block theme in one quick pass. It renders the theme with sample posts, starts from a small starter theme, maps Tumblr's tags to core blocks with no Custom HTML, and compares the result with the original on a throwaway WordPress Playground site. No connection to Tumblr.",
   "author": {
     "name": "Automattic Special Projects"

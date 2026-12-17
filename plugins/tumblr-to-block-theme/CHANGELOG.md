@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.1] - 2026-12-17
+
+### Added
+- `check` says when a picture stops short of the window's edge and the original's runs up to it, and when the column of `404.html` is not where the theme's pages have it.
+
+### Changed
+- The search field of the starter's `404.html` has no button, so it looks like the one in the header.
+
 ## [0.1.0] - 2026-12-16
 
 ### Added

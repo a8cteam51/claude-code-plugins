@@ -15,7 +15,7 @@ Every post, page, comment area and "nothing found" message is a group with the b
 }
 ```
 
-- **Photos that run to the post's edges, text that does not:** the space beside the text is `settings.custom.post.gutter` in `theme.json`, and the post has no side padding. The post, its content and its media all read the gutter: text keeps it, and the first photo, gallery, player or video of those post types ignores it. It is one value for both sides. One that shrinks on phones is a `clamp()`: `clamp(16px, 5vw, 50px)`.
+- **Photos that run to the post's edges, text that does not:** the space beside the text is `settings.custom.post.gutter` in `theme.json`, and the post has no side padding. The post, its content and its media all read the gutter: text keeps it, and the first photo, gallery, player or video of those post types ignores it. Where they run to the window's edge on a phone, the root padding in `theme.json` is `0` and the gutter alone keeps the text off it. It is one value for both sides. One that shrinks on phones is a `clamp()`: `clamp(16px, 5vw, 50px)`.
 - **Photos that line up with the text:** the gutter stays `0px`, as the starter has it, and any space around the two is padding in `post.json`, as on any box.
 - `settings.layout.contentSize` is the width of the post, edge to edge, not of its text.
 - Text narrower than its post and at its left: padding in `post.json`, and on the post `"contentSize":"700px","justifyContent":"left"` in place of the starter's `contentSize`. Its post content then loses `"align":"full"` and its own `contentSize`.
