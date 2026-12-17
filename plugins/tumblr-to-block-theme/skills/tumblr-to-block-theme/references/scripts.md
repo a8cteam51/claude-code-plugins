@@ -10,12 +10,13 @@ Read the theme's own scripts (`<dir>/original/scripts/`, listed in `facts.json` 
 4. **A behaviour of this skill**, tested and wired in by one command:
 
    ```bash
-   <tool> add --out <dir> masonry keys
+   <tool> add --out <dir> masonry photosets keys
    ```
 
    | Name | Class to give | Does |
    |---|---|---|
    | `masonry` | `is-style-masonry` on a `core/post-template` with a grid layout | closes up the rows: each post goes to the shortest column, in order. Holds posts that span two columns |
+   | `photosets` | `is-style-photosets` on `core/post-content`, in `parts/posts.html` and `single.html` | crops each row of a gallery to its shortest photo, as Tumblr and the photoset-grid libraries do |
    | `keys` | `is-style-keys` on `core/query`, in its attributes and its HTML | J goes to the next post, K to the one before |
 
 5. **A script of the theme**, for what is left: a clock, windows that drag, a full-screen button, a custom cursor.

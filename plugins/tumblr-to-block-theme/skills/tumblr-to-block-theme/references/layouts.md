@@ -268,6 +268,8 @@ None of these has a setting. Copy what applies, into the stylesheet of the block
 	width: 100%;
 }
 
+/* Rows cropped to their shortest photo, where core takes the tallest: no CSS, but the photosets behaviour in scripts.md */
+
 /* core-gallery.css: photos in their own shape, not cropped to equal tiles */
 .wp-block-post-content .wp-block-gallery.has-nested-images.is-cropped .wp-block-image:not(#individual-image) {
 	align-self: flex-start;

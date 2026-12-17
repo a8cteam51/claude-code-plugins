@@ -4,7 +4,7 @@
  *
  *   tumblr.mjs prepare <theme.html> --name "<Theme name>" --out <dir> [--background #fff] [--title-color #222] [--accent #0c7db7] [--css '<rules>']
  *   tumblr.mjs sidebar --out <dir> left|right [--width 300px] [--gap 40px] [--band] [--edge [--inset 40px]] [--at middle|bottom] [--static] [--only single]
- *   tumblr.mjs add     --out <dir> masonry|keys
+ *   tumblr.mjs add     --out <dir> masonry|photosets|keys
  *   tumblr.mjs add     --out <dir> <new-name> --block core/group [--label "Snow"] [--style]
  *   tumblr.mjs crop    <picture> --out <dir> --box <left>,<top>,<width>,<height> --to <name>.png
  *   tumblr.mjs serve   --out <dir> [--port 9480] [--plugins jetpack,blocks/modal]
@@ -482,7 +482,7 @@ const SERVICES = /google-analytics|googletagmanager|_gaq|gtag\(|facebook|twitter
 // What core or a behaviour of this plugin does in place of a library.
 const REPLACED_BY = [
 	[ /infinite|pagination/i, 'Query Loop Load More, in plugins.md' ], [ /masonry|isotope|packery|freetile|wookmark/i, 'the masonry behaviour' ], [ /flexslider|slick|swiper|cycle|carousel|slides?how|nivo/i, 'a slideshow, in plugins.md' ],
-	[ /lightbox|fancybox|colorbox|magnific|photoswipe/i, 'the image block\'s lightbox' ], [ /fitvids|photoset|pxu/i, 'core\'s embeds and gallery' ],
+	[ /lightbox|fancybox|colorbox|magnific|photoswipe/i, 'the image block\'s lightbox' ], [ /photoset|pxu/i, 'core\'s gallery, and the photosets behaviour where rows are cropped to the shortest photo' ], [ /fitvids/i, 'core\'s embeds' ],
 	[ /jquery|imagesloaded|modernizr|bootstrap|html5shiv|respond|mousewheel|polyfill/i, 'nothing: a helper of other scripts' ],
 ];
 
@@ -991,6 +991,7 @@ ${ indent( indent( input === 'left' ? `${ side }\n\n${ content }` : `${ content 
 
 const BEHAVIOURS = {
 	masonry: { block: 'core/post-template', styles: { masonry: 'Masonry' } },
+	photosets: { block: 'core/post-content', styles: { photosets: 'Photosets' } },
 	keys: { block: 'core/query', styles: { keys: 'Keyboard shortcuts' } },
 };
 

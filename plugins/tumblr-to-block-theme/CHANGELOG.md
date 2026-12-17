@@ -10,5 +10,5 @@
 - A small starter theme, after the one in `a8csp-project-template`, without a build step. The look of a post is one block style that every template uses.
 - `references/layouts.md`: tested markup and CSS for the layouts Tumblr themes use most, which are sidebars, bands, grids, tiles, masonry and details beside the post.
 - `references/plugins.md`: which plugin to recommend for likes, share buttons, forms, load more, slideshows, pop-ups and the like, Jetpack first. The theme leaves a place for each and works without it. `prepare` finds which ones the theme has a use for, `serve` installs them switched off, and `check` looks at the theme without them and with them in one run. `block` prints a block's markup as the editor saves it.
-- Two small scripts behind block styles, masonry and J/K keys. `references/scripts.md` says how to port the rest.
+- Three small scripts behind block styles: masonry, photosets cropped to the shortest photo of a row, and J/K keys. `references/scripts.md` says how to port the rest.
 - The block rules of `html-to-block-theme` that matter most here, and a map of every tag and block that Automattic's Tumblr Theme Garden knows to WordPress 7.2 blocks.

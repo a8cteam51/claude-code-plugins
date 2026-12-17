@@ -1,0 +1,4 @@
+.wp-block-post-content.is-style-photosets .wp-block-gallery.is-cropped .wp-block-image:not(#individual-image)[style*="aspect-ratio"],
+.wp-block-post-content.is-style-photosets .wp-block-gallery.is-cropped .wp-block-image:not(#individual-image)[style*="aspect-ratio"] :is(a, img) {
+	min-height: 0;
+}
