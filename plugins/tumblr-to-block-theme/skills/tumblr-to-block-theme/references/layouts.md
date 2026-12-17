@@ -278,10 +278,12 @@ None of these has a setting. Copy what applies, into the stylesheet of the block
 	object-fit: contain;
 }
 
-/* core-gallery.css: a photoset that stays in one row on phones. Core drops to two columns there */
-.wp-block-post-content .wp-block-gallery.has-nested-images .wp-block-image:not(#individual-image):nth-child(n) {
-	width: calc((100% - 2 * var(--wp--style--unstable-gallery-gap, 16px)) / 3);
-	flex-grow: 1;
+/* core-gallery.css: a set of three photos that stays in one row on phones. Core makes two rows of it there, and needs no help with other numbers */
+@media (width < 600px) {
+	.wp-block-post-content .wp-block-gallery.has-nested-images .wp-block-image:not(#individual-image):first-child:nth-last-child(3),
+	.wp-block-post-content .wp-block-gallery.has-nested-images .wp-block-image:not(#individual-image):first-child:nth-last-child(3) ~ .wp-block-image {
+		width: calc((100% - 2 * var(--wp--style--unstable-gallery-gap, 16px)) / 3);
+	}
 }
 
 /* core-navigation.css: links as buttons, with "buttons" registered for core/navigation */

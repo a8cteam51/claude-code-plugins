@@ -88,5 +88,6 @@ Settle every visual detail on the lowest rung that does it:
 - `"borderColor"` beside `"border":{"top":…}` draws all four sides. Put the colour inside the side: `"border":{"top":{"width":"1px","style":"solid","color":"#ccc"}}`.
 - `core/column` adds its padding to its width, and so does a paragraph in a constrained group. Pad a group around it.
 - A font size preset in a block's attributes beats any stylesheet. Where a post format has another size, leave the preset out and set both sizes in the block's CSS.
-- A gallery is cropped to equal tiles and drops to two columns on phones, unless its CSS says otherwise.
+- A gallery is cropped to equal tiles and drops to two columns on phones, unless its CSS says otherwise. The space between its photos is `styles.blocks.core/gallery.spacing.blockGap` in `theme.json`. `--wp--style--gallery-gap-default` alone changes the widths and not the gap, so the last photo wraps.
+- `var:custom|post|gutter` in a block's attributes prints nothing. Write `var(--wp--custom--post--gutter)`. Only presets have the short form.
 - Core styles some blocks: `core/quote` gets a margin, `cite` a size, buttons a fill. Look before adding a rule, and undo it in `theme.json` where it has the property.
