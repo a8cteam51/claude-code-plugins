@@ -470,6 +470,30 @@ packaged index, with `{{OPTIONS}}` hrefs pointing at the sibling
 Same template either way — the point is that a teammate opening this folder
 and a partner opening the published link see an identical page.
 
+That includes the "Side by side" section, which shows each direction's full
+page in a scroll window. It is part of the page whenever the run has 2 to 6
+directions, with no question to the user; with one direction, or more than
+6, `{{COMPARE}}` is empty. Before filling the template, run the capture
+script on `directions/`, naming the directions in the index's order:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/capture-compare.mjs" \
+  --root <project>/directions --section <scratchpad>/compare-section.html \
+  "Direction name=01-slug.html" "Second direction=02-slug.html"
+```
+
+It writes two full-page screenshots per direction into
+`directions/assets/compare/` and the section's markup to `--section`, a
+scratchpad file outside `directions/`. It never changes a direction's own
+file. On `COMPARE_OK`, substitute that file's contents for `{{COMPARE}}`
+unescaped and unedited, and add a `Screenshots` pair with the capture time
+to `{{PROVENANCE}}`. On `COMPARE_SKIP` or `COMPARE_FAIL`, write the index
+with `{{COMPARE}}` empty and tell the user the section is missing and why:
+never write it by hand, and never hold up the run for it. The contract is in
+`../publish-design-options/templates/MANIFEST.md` § The "Side by side"
+section. Run it after the directions' last revision, so the pictures are of
+what was built.
+
 When the run produced options for side-by-side review, offer
 `/publish-design-options` — it packages them behind one private shareable link.
 Do not publish without being asked.

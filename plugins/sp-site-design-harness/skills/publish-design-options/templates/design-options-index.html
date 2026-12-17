@@ -101,6 +101,34 @@
     .toc a:hover .toc__note{color:rgba(255,255,255,.9)}
   }
 
+  /* ---- Side by side: full pages in scroll windows ---- */
+  .compare{padding:clamp(3.5rem,11vh,9rem) var(--rail) clamp(3rem,8vh,6rem)}
+  .compare h2{
+    margin:0;
+    font-size:clamp(.75rem,1.1vw,.9rem);font-weight:700;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--quiet);
+  }
+  .compare__top{display:flex;flex-wrap:wrap;gap:1.25rem 2rem;align-items:end;justify-content:space-between;margin-bottom:clamp(2rem,5vh,3.5rem)}
+  .compare__lede{margin:1rem 0 0;max-width:60ch;font-size:clamp(.95rem,1.5vw,1.125rem);line-height:1.4;color:var(--quiet)}
+  /* Three across by default; five and six wrap to a second row of three */
+  .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(2.5rem,6vh,4rem) clamp(1rem,2.5vw,2.5rem);border-top:1px solid var(--rule);padding-top:clamp(1.5rem,4vh,2.5rem)}
+  .cols--two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cols--four{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .col{display:flex;flex-direction:column;min-width:0}
+  .col__head{display:grid;grid-template-columns:auto 1fr;gap:.25rem .9rem;align-items:baseline;padding-bottom:1rem}
+  .col__num,.col h3{margin:0;font-size:clamp(1.5rem,2.4vw,2.25rem);font-weight:500;line-height:1}
+  .win{height:50vh;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--rule);background:#f4f4f4}
+  .win--tall{height:70vh}
+  .win img{display:block;width:100%;height:auto}
+  .col__open{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;margin-top:.5rem;font-weight:500;text-underline-offset:.2em}
+  @media (hover:hover){.col__open:hover{color:var(--blue)}}
+  @media (max-width:75rem){
+    .cols--four{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:48rem){
+    .cols,.cols--two,.cols--four{grid-template-columns:1fr;gap:3rem}
+  }
+
   /* ---- Provenance ---- */
   .prov{
     padding:clamp(2rem,6vh,4rem) var(--rail) clamp(2.5rem,7vh,5rem);
@@ -121,7 +149,7 @@
     .prov dl{grid-template-columns:1fr;gap:.15rem}
     .prov dt{margin-top:.6rem}
   }
-  @media print{.cover{min-height:auto}.toc a{padding-block:1rem}}
+  @media print{.cover{min-height:auto}.toc a{padding-block:1rem}.compare{display:none}}
 </style>
 </head>
 <body>
@@ -147,6 +175,8 @@
 {{OPTIONS}}
   </ol>
 </main>
+
+{{COMPARE}}
 
 <footer class="prov">
   <h2>Provenance</h2>
