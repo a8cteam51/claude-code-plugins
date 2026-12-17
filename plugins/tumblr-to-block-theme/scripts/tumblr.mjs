@@ -1108,8 +1108,8 @@ async function serve() {
 	const facts = readFacts();
 	const out = resolve( flags.out );
 	const blueprint = join( out, 'blueprint.json' );
-	// The site gets a logo only where the theme shows the blog's avatar.
-	const logo = [ 'index', 'single' ].some( ( view ) => /avatar\.png/.test( readFileSync( join( out, 'original', `${ view }.html` ), 'utf8' ).replace( /<head[\s\S]*?<\/head>|<ol class="notes">[\s\S]*?<\/ol>/gi, '' ) ) ) ? 1 : 0;
+	// The site gets a logo only where the theme shows the blog's avatar, as a picture or from its CSS. The icon in the head is not one.
+	const logo = [ 'index', 'single' ].some( ( view ) => /avatar\.png/.test( readFileSync( join( out, 'original', `${ view }.html` ), 'utf8' ).replace( /<(?:link|meta)\b[^>]*>|<ol class="notes">[\s\S]*?<\/ol>/gi, '' ) ) ) ? 1 : 0;
 	// Installed and switched off: check switches them on for a second look, and off again.
 	const names = [ ...new Set( [ ...facts.plugins ?? [], ...flags.plugins.split( ',' ).filter( Boolean ) ] ) ];
 	const plugins = ( await Promise.all( names.map( pluginSource ) ) ).map( ( pluginData ) => ( { step: 'installPlugin', pluginData, options: { activate: false } } ) );

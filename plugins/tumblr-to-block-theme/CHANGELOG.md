@@ -5,6 +5,9 @@
 ### Added
 - `check` says when a picture stops short of the window's edge and the original's runs up to it, and when the column of `404.html` is not where the theme's pages have it.
 
+### Fixed
+- The sample site has a logo where the Tumblr theme draws the avatar from its CSS.
+
 ### Changed
 - The search field of the starter's `404.html` has no button, so it looks like the one in the header.
 
