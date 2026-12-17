@@ -1305,7 +1305,8 @@ const MEASURE = `( () => {
 		boxes[ key ] = { x: Math.round( left ), y: Math.round( top + scrollY ), width: Math.round( right - left ), height: Math.round( bottom - top ), cut };
 	}
 	const comments = document.querySelector( '.wp-block-comments' )?.getBoundingClientRect();
-	const column = document.querySelector( 'main > *' )?.getBoundingClientRect();
+	// Where the text of a page stands, and the search field of 404.html. The groups around them may be wider.
+	const column = document.querySelector( 'main .wp-block-post-content > p, main .wp-block-search' )?.getBoundingClientRect();
 	return { found, boxes, column: column && { x: Math.round( column.left ), width: Math.round( column.width ) }, comments: comments ? Math.round( comments.bottom + scrollY ) : 0, shut: [ ...new Set( shut ) ], pictures: [ ...new Set( pictures ) ], words, all: all.join( ' ' ).toLowerCase().replace( /\\s+/g, ' ' ).replace( /(\\d+) notes?\\b/g, ( _, count ) => count + ( count === '1' ? ' comment' : ' comments' ) ).replace( /[^\\p{L}\\p{N}]+/gu, '' ), overflow: document.documentElement.scrollWidth - innerWidth, height: document.documentElement.scrollHeight };
 } )()`;
 
@@ -1799,9 +1800,9 @@ async function check() {
 			if ( ! page ) {
 				console.log( '   not compared: 404.html is held against page.html, so name both in --only' );
 			}
-			const amount = page && column ? Math.max( Math.abs( column.width - page.width ), Math.abs( column.x - page.x ) ) : 0;
+			const amount = page && column ? Math.max( column.x + column.width - page.x - page.width, page.x - column.x ) : 0;
 			if ( amount >= 15 ) {
-				first.push( { view, width, amount, what: `${ column.width }px wide from x ${ column.x }, where page.html has ${ page.width }px from x ${ page.x }`, kind: 'column', names: [ 'the column of 404.html' ] } );
+				first.push( { view, width, amount, what: `${ column.width }px wide from x ${ column.x }, where the text of page.html is ${ page.width }px from x ${ page.x }`, kind: 'column', names: [ 'the search field of 404.html' ] } );
 			}
 			continue;
 		}

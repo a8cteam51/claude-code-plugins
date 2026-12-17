@@ -3,7 +3,7 @@
 ## [0.1.1] - 2026-12-17
 
 ### Added
-- `check` says when a picture stops short of the window's edge and the original's runs up to it, and when the column of `404.html` is not where the theme's pages have it.
+- `check` says when a picture stops short of the window's edge and the original's runs up to it, and when the search field of `404.html` is wider than the text of the theme's pages.
 
 ### Fixed
 - The sample site has a logo where the Tumblr theme draws the avatar from its CSS.
