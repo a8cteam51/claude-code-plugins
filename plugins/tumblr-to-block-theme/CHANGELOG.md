@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.4] - 2026-12-17
+
+### Fixed
+- The sample avatar has the size that the theme asks for. `{PortraitURL-128}` got a picture of 256 pixels, which covered what stands beside it.
+- The sample audio player is at least 250 pixels wide. In a box that fits its contents it had no width.
+- `check` sees that an original has no phone layout when the page squeezes its posts into a narrow strip, not only when it runs out of the window.
+- `check` no longer counts the space taken by a post that the original shows nothing of against the text below it.
+- The block rules name `has-link-color`, which a block with its own link colour needs.
+
 ## [0.1.3] - 2026-12-17
 
 ### Fixed
