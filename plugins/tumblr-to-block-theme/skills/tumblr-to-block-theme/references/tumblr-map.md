@@ -41,7 +41,7 @@ Every tag and block that Automattic's Tumblr Theme Garden plugin knows, as WordP
 | `{block:HasFeaturedTags}`, `{block:FeaturedTags}`, `{block:HasRelatedTags}`, `{block:RelatedTags}` | `core/tag-cloud`: the most used tags |
 | `{block:HasHighlightedPosts}`, `{block:HighlightedPosts}` | a `core/query` with `"sticky":"only"` |
 | `{RSS}`, `/random` | links to `/feed/` and `/random/`, which WordPress 7.2 has itself |
-| `/archive` | a page with `core/archives`, for the user to make: name it in the summary. Beside a `core/page-list` that page shows twice: link to it once |
+| `/archive` | a page with `core/archives`, for the user to make: name it in the summary. Where the menu has a `core/page-list`, that list shows the page once it is made: no link of its own then, and say so |
 | `/ask`, `/submit`, `{AskLabel}`, `{SubmitLabel}`, `{block:AskEnabled}`, `{block:SubmissionsEnabled}`, `{block:SubmitEnabled}` | a link to a page with Jetpack's Form: name it in the summary |
 | `{CopyrightYears}`, "Powered by Tumblr" | leave out, or the site title |
 | The designer's credit | keep it, as a paragraph in the footer. One that is only in an HTML comment goes into the header of `style.css`, unless its terms ask for a link |
@@ -57,7 +57,7 @@ Post types are post formats. Each post in a loop has the class `format-<name>`, 
 | `{block:Text}`, `{block:Regular}` | none | `{Title}` is `core/post-title`, `{Body}` is `core/post-content` |
 | `{block:Photo}`, `{block:Panorama}` | `image` | the first image block; `{Caption}` is what follows |
 | `{block:Photoset}`, `{block:Photos}`, `{Photoset…}`, `{PhotoCount}` | `gallery` | the first gallery block |
-| `{block:Quote}`, `{Quote}` | `quote` | the first quote block; `{Source}` is its `cite`. `{Length}`, a size by the quote's length, has no counterpart: use the medium one |
+| `{block:Quote}`, `{Quote}` | `quote` | the first quote block; `{Source}` is its `cite`. `{Length}`, a size by the quote's length, has no counterpart: use the short one, which is what the sample shows |
 | `{block:Link}` | `link` | the title, linked to the first address in the content by the starter's `functions.php`; `{Description}` is the content. `{Host}`, `{Author}` and `{Excerpt}` have no counterpart; `{block:Thumbnail}` and `{Thumbnail…}` are `core/post-featured-image` |
 | `{block:Chat}`, `{block:Conversation}`, `{block:Lines}` | `chat` | a paragraph per `{Line}`, its `{Label}` or `{Name}` in `strong`. `{Alt}` and `{UserNumber}` are `:nth-child()` on `.format-chat .wp-block-post-content > p` |
 | `{block:Audio}`, `{block:AudioPlayer}`, `{block:AudioEmbed}`, `{AudioPlayer…}`, `{AudioEmbed…}`, `{RawAudioURL}`, `{ExternalAudioURL}`, `{block:ExternalAudio}` | `audio` | the first audio block |
@@ -105,7 +105,7 @@ Tumblr shows no title on a photo, photoset, quote, audio or video post. The star
 | `{Month}`, `{ShortMonth}` | `F`, `M` | `{Beats}`, `{Timestamp}` | `B`, `U` |
 | `{MonthNumber}`, `{MonthNumberWithZero}` | `n`, `m` | `{TimeAgo}` | `human-diff`, alone |
 
-Parts of a date in different places or styles are one `core/post-date` each.
+Parts of a date in different places or styles are one `core/post-date` each. `{TimeAgo}`, "2 days ago", is `"format":"human-diff"`, which core has: it needs no PHP.
 
 ## Between posts and pages
 

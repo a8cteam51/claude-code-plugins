@@ -31,16 +31,21 @@ Most Tumblr themes have one. Run this **before** editing the templates, with the
 <tool> sidebar --out <dir> left --width 300px --gap 20px
 <tool> sidebar --out <dir> right --width 300px --gap 40px --band
 <tool> sidebar --out <dir> left --width 300px --gap 0px --edge
+<tool> sidebar --out <dir> left --width 120px --gap 40px --edge --inset 40px --at middle
 <tool> sidebar --out <dir> right --width 220px --gap 20px --band --only single
 ```
 
 It puts every template in columns. Without `--band` the header part is the sidebar (title, avatar, description and menu in one box, the usual case), and the footer comes under the posts. With `--band` the header stays across the top, and a new `parts/sidebar.html` is the sidebar.
 
-- `--edge`: the sidebar stands at the edge of the window, and the posts start beside it. Without it, sidebar and posts are centred together.
+- `--edge`: the sidebar stands at the edge of the window, and the posts start beside it. Without it, sidebar and posts are centred together. `--inset` is the space between the window's edge and the sidebar: the root padding of `theme.json` does not reach it.
+- `--at middle` or `--at bottom`: where the sidebar stands in the window. Without it, at the top. For one that ends a little above the bottom, pad the group in the part.
 - `--static`: the sidebar scrolls away with the page. Without it, it stays in view, as `position: fixed` or `sticky` does.
 - `--only`: the templates that get it, for a theme with a sidebar on some views. With `--band`, so that the header stays where it is.
 - `parts/sidebar.html` starts with a tagline, a menu and a search. Replace them with what the original's sidebar holds.
 - A sidebar on each side: run it for one, then add a third `core/column` to each template.
+- A credit or other footer line that the original has in its sidebar goes at the end of the header part. The footer part then goes, with its line in every template and its entry in `theme.json`.
+- The header part keeps the padding of a header: take it out.
+- The columns stack below 782px. `sidebar` sets the theme's phone width to that, so that `@mobile` starts there too.
 - On phones the columns stack in order: a left sidebar comes above the posts, a right one below.
 - `core/column` adds its padding to its width. Padding goes on a group inside the column.
 - For a box around the sidebar, add `"className":"is-style-post"` to the group in the part, or give it its own colours.
@@ -92,7 +97,7 @@ header.wp-block-template-part {
 
 ## A grid
 
-Posts in rows, each row as tall as its tallest post. The columns drop in number where one would be narrower than the minimum:
+Posts in rows, each row as tall as its tallest post. `prepare` sets this up where the original has a grid. The columns drop in number where one would be narrower than the minimum:
 
 ```html
 <!-- wp:post-template {"style":{"spacing":{"blockGap":"20px"}},"layout":{"type":"grid","columnCount":3,"minimumColumnWidth":"260px"}} -->
@@ -100,7 +105,15 @@ Posts in rows, each row as tall as its tallest post. The columns drop in number 
 
 `settings.layout.contentSize` is then the width of the whole grid. `single.html` and `page.html` want one post's width: put `"contentSize"` in the layout of their `main`.
 
-**Masonry**, where posts of different heights close up, is the same grid with a behaviour: `<tool> add --out <dir> masonry`, and `"className":"is-style-masonry"` on the post template. Without its script the rows do not close up, and nothing else changes.
+A grid with columns of one fixed width, as many as fit, is `"layout":{"type":"grid","minimumColumnWidth":"400px"}` with this in `core-post-template.css`:
+
+```css
+.wp-block-post-template.is-layout-grid {
+	grid-template-columns: repeat(auto-fill, min(100%, 400px));
+}
+```
+
+**Masonry**, where posts of different heights close up, is the same grid with a behaviour: `<tool> add --out <dir> masonry`, and `"className":"is-style-masonry"` on the post template. Each post goes to the shortest column, in order, as the Masonry library does it. Without its script the rows do not close up, and nothing else changes.
 
 A post two columns wide, in either, is `core-post-template.css`:
 
@@ -216,7 +229,7 @@ A menu bar, an icon column or a box that stays where it is while the posts scrol
 
 ## CSS most themes need
 
-None of these has a setting. Copy what applies, into the stylesheet of the block it names.
+None of these has a setting. Copy what applies, into the stylesheet of the block it names. `line` is a colour for borders that the starter does not have: add it to the palette where the theme has one.
 
 ```css
 /* core-quote.css: a quote post, set larger than a quote in a text post */
@@ -245,7 +258,7 @@ None of these has a setting. Copy what applies, into the stylesheet of the block
 	border-bottom: 1px solid var(--wp--preset--color--line);
 }
 
-/* core-post-content.css: photos, players and videos without their captions in a list */
+/* core-post-content.css: photos, players and videos without their captions in a list. Only where the original hides them */
 .wp-block-post:is(.format-image, .format-gallery, .format-audio, .format-video) .wp-block-post-content > :not(:first-child) {
 	display: none;
 }
@@ -263,6 +276,12 @@ None of these has a setting. Copy what applies, into the stylesheet of the block
 .wp-block-post-content .wp-block-gallery.has-nested-images.is-cropped .wp-block-image:not(#individual-image) img {
 	height: auto;
 	object-fit: contain;
+}
+
+/* core-gallery.css: a photoset that stays in one row on phones. Core drops to two columns there */
+.wp-block-post-content .wp-block-gallery.has-nested-images .wp-block-image:not(#individual-image):nth-child(n) {
+	width: calc((100% - 2 * var(--wp--style--unstable-gallery-gap, 16px)) / 3);
+	flex-grow: 1;
 }
 
 /* core-navigation.css: links as buttons, with "buttons" registered for core/navigation */

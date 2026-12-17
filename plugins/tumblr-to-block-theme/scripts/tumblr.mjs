@@ -3,7 +3,7 @@
  * Tumblr theme HTML in, a starting point for a block theme out.
  *
  *   tumblr.mjs prepare <theme.html> --name "<Theme name>" --out <dir> [--background #fff] [--title-color #222] [--accent #0c7db7] [--css '<rules>']
- *   tumblr.mjs sidebar --out <dir> left|right [--width 300px] [--gap 40px] [--band] [--edge] [--static] [--only single]
+ *   tumblr.mjs sidebar --out <dir> left|right [--width 300px] [--gap 40px] [--band] [--edge [--inset 40px]] [--at middle|bottom] [--static] [--only single]
  *   tumblr.mjs add     --out <dir> masonry|keys
  *   tumblr.mjs add     --out <dir> <new-name> --block core/group [--label "Snow"] [--style]
  *   tumblr.mjs crop    <picture> --out <dir> --box <left>,<top>,<width>,<height> --to <name>.png
@@ -11,7 +11,7 @@
  *   tumblr.mjs block   [--port 9480] '<!-- wp:name {…} /-->'
  *   tumblr.mjs measure --out <dir> [--view index] [--theme [--port 9480]] <selector>…
  *   tumblr.mjs check   --out <dir> [--port 9480] [--only index,single,…]
- *   tumblr.mjs try     --out <dir> [--port 9480] [--view single] [--width 390] click:<selector> key:Escape drag:<selector>:80,40 …
+ *   tumblr.mjs try     --out <dir> [--port 9480] [--view single] [--width 390] [--with-plugins] click:<selector> key:Escape drag:<selector>:80,40 …
  *
  * prepare renders the Tumblr theme with the sample posts into <out>/original/, writes what the
  * theme holds to <out>/facts.json, and copies the starter theme to <out>/<slug>/ with the fonts.
@@ -20,7 +20,8 @@
  * styles/blocks/post.json, and lists the theme's own tags with their blocks in <out>/tags.md.
  * sidebar rewrites the starter's templates to a sidebar beside the posts: the header part goes in it, or
  * with --band stays on top, across the page, and a new sidebar part goes in it. With --edge the sidebar stands
- * at the edge of the window, not beside a centred column. With --static it scrolls away with the page. --only
+ * at the edge of the window, not beside a centred column, and --inset is the space left there. --at stands what it
+ * holds in the middle or at the bottom of the window. With --static it scrolls away with the page. --only
  * names the templates that get it.
  * add copies a behaviour into the theme, as a script and a block style of its block. A new name with --block gets an
  * empty script and an empty rule, wired in the same way. With --style it gets the rule alone.
@@ -32,8 +33,9 @@
  * measure prints the boxes and type of the original's elements or, with --theme, of the block theme's.
  * check compares the two in Chrome and validates every template, part and pattern in the block editor, then switches
  * the plugins on, looks once more, and switches them off. It copies pictures that the theme names from <out>/images/.
- * try does what a visitor does, step by step: click, key, drag (drag:<selector>@<left>,<top>:<x>,<y> takes hold of it
- * at that spot), scroll, wait, read, count and shot. It ends with a picture of the screen.
+ * try does what a visitor does, step by step: click, hover, key, drag (drag:<selector>@<left>,<top>:<x>,<y> takes hold of it
+ * at that spot), scroll, wait, read, count and shot. It ends with a picture of the screen. --with-plugins
+ * switches the installed plugins on meanwhile.
  *
  * How a tag or a block resolves follows Automattic/tumblr-theme-garden.
  */
@@ -66,7 +68,7 @@ const POSTS_PER_PAGE = 8;
 
 const { values: flags, positionals } = parseArgs( {
 	allowPositionals: true,
-	options: { name: { type: 'string' }, box: { type: 'string' }, to: { type: 'string' }, style: { type: 'boolean' }, out: { type: 'string' }, port: { type: 'string', default: '9480' }, only: { type: 'string' }, view: { type: 'string', default: 'index' },
+	options: { name: { type: 'string' }, box: { type: 'string' }, to: { type: 'string' }, style: { type: 'boolean' }, 'with-plugins': { type: 'boolean' }, at: { type: 'string' }, inset: { type: 'string' }, out: { type: 'string' }, port: { type: 'string', default: '9480' }, only: { type: 'string' }, view: { type: 'string', default: 'index' },
 		background: { type: 'string', default: '#ffffff' }, 'title-color': { type: 'string', default: '#222222' }, accent: { type: 'string', default: '#0c7db7' }, css: { type: 'string', default: '' }, theme: { type: 'boolean' }, width: { type: 'string', default: '300px' }, gap: { type: 'string', default: '40px' }, band: { type: 'boolean' }, edge: { type: 'boolean' }, static: { type: 'boolean' }, plugins: { type: 'string', default: '' }, block: { type: 'string' }, label: { type: 'string' }, help: { type: 'boolean' } },
 } );
 const [ command, ...inputs ] = positionals;
@@ -225,6 +227,7 @@ const BLOG = {
 /* ---------------------------------------------------------------- rendering */
 
 function renderView( tree, view, options, seen ) {
+	const hasPlayer = /"audioplayer/i.test( JSON.stringify( tree ) );
 	const query = view === 'empty' ? 'nothingmatchesthis' : 'sample';
 	const listing = LISTINGS.includes( view );
 	const permalink = [ 'single', 'photo', 'page' ].includes( view );
@@ -271,7 +274,9 @@ function renderView( tree, view, options, seen ) {
 			case 'trackname': case 'artist': case 'album': return Boolean( post?.[ name ] );
 			case 'description': return Boolean( post ? post.description : sample.description );
 			case 'label': return Boolean( context.label );
-			case 'audioplayer': case 'audioembed': return post?.type === 'audio';
+			case 'audioplayer': return post?.type === 'audio';
+			// Tumblr shows the embed for what is hosted elsewhere. The sample is not.
+			case 'audioembed': return post?.type === 'audio' && ! hasPlayer;
 			case 'videothumbnail': case 'videothumbnails': return post?.type === 'video';
 			case 'currentpage': return context.page === 1;
 			case 'jumppage': return context.page > 1;
@@ -379,10 +384,24 @@ function renderView( tree, view, options, seen ) {
 	return render( tree, {} );
 }
 
+/** Fetches, and tries again when the connection fails. An answer, whatever it says, is final. */
+async function request( url ) {
+	for ( let tries = 1; ; tries++ ) {
+		try {
+			return await fetch( url, { headers: { 'User-Agent': BROWSER_UA }, signal: AbortSignal.timeout( 20000 ) } );
+		} catch ( error ) {
+			if ( tries === 3 ) {
+				throw error;
+			}
+			await sleep( 1000 * tries );
+		}
+	}
+}
+
 /* ---------------------------------------------------------------- prepare */
 
 async function fetchText( url ) {
-	const response = await fetch( url, { headers: { 'User-Agent': BROWSER_UA }, signal: AbortSignal.timeout( 20000 ) } );
+	const response = await request( url );
 	if ( ! response.ok ) {
 		throw new Error( `${ response.status }` );
 	}
@@ -449,7 +468,7 @@ async function otherFonts( css, directory, families, failed ) {
 const FONT_AWESOME = 'https://netdna.bootstrapcdn.com/font-awesome/4.7.0/fonts/fontawesome-webfont.woff';
 
 async function download( url, file ) {
-	const response = await fetch( url, { headers: { 'User-Agent': BROWSER_UA }, signal: AbortSignal.timeout( 20000 ) } );
+	const response = await request( url );
 	if ( ! response.ok || /text\/html/.test( response.headers.get( 'content-type' ) ) ) {
 		throw new Error( response.ok ? 'a web page' : `${ response.status }` );
 	}
@@ -634,6 +653,10 @@ async function prepare() {
 	console.log( `\n== The design, measured on the original${ written && ! drafted ? '' : ' and written into the theme' }: look at the pictures, and correct what is wrong` );
 	draft( drawn, facts, ! written || drafted ).forEach( ( line ) => console.log( `   ${ line }` ) );
 	console.log( `\n   pictures of the original: ${ join( out, 'original/captures' ) }/{index,single,page,…}-{1200,390}.png\n   the theme's tags and their blocks: ${ tags }` );
+	const unstyled = failed.filter( ( line ) => [ ...raw.matchAll( /<link\b[^>]*stylesheet[^>]*>/gi ) ].some( ( [ link ] ) => link.includes( line.split( ' (' )[ 0 ].replace( /^https?:/, '' ) ) ) );
+	if ( unstyled.length ) {
+		console.log( `\n   A STYLESHEET IS MISSING, so the original may look wrong: ${ unstyled.join( '; ' ) }. Without a status such as 404 it was the connection: run prepare again` );
+	}
 	console.log( `TUMBLR_PREPARED theme=${ theme }${ written ? ' (kept as it was)' : '' } original=${ join( out, 'original' ) } facts=${ join( out, 'facts.json' ) }` );
 }
 
@@ -646,14 +669,17 @@ const DATES = {
 function readDates( raw ) {
 	const tag = `\\{(?:${ Object.keys( DATES ).join( '|' ) })\\}`;
 	const runs = raw.match( new RegExp( `${ tag }(?:[^<>{}]{0,12}${ tag })*`, 'gi' ) ) ?? [];
-	return Object.fromEntries( [ ...new Set( runs ) ].map( ( run ) => [ run, run.replace( /\{(\w+)\}|([a-z\\])/gi, ( _, name, letter ) => ( name ? DATES[ name.toLowerCase() ] : `\\${ letter }` ) ).replace( /&nbsp;|\s+/g, ' ' ) ] ) );
+	const ago = /\{TimeAgo\}/i.test( raw ) ? { '{TimeAgo}': 'human-diff' } : {};
+	return Object.assign( ago, Object.fromEntries( [ ...new Set( runs ) ].map( ( run ) => [ run, run.replace( /\{(\w+)\}|([a-z\\])/gi, ( _, name, letter ) => ( name ? DATES[ name.toLowerCase() ] : `\\${ letter }` ) ).replace( /&nbsp;|\s+/g, ' ' ) ] ) ) );
 }
 
 /** The rows of tumblr-map.md for the tags this theme uses, with what is said around its tables. */
 function tagRows( raw ) {
 	const used = new Set( [ ...raw.matchAll( /\{\/?((?:block:)?[a-z0-9]+)[^{}\n]*\}/gi ) ].flatMap( ( [ , name ] ) => [ name, name.replace( /^(RGB|JSPlaintext|JS|Plaintext|URLEncoded)(?=[A-Z])/, '' ), name.replace( /^block:/i, '' ) ] ).map( ( name ) => name.toLowerCase() ) );
 	const uses = ( row ) => {
-		const cell = row.split( '|' )[ 1 ];
+		// The table of dates has two pairs of columns.
+		const cells = row.split( '|' );
+		const cell = cells.length > 5 ? cells[ 1 ] + cells[ 3 ] : cells[ 1 ];
 		const names = [ ...cell.matchAll( /\{([^{}]+)\}/g ) ].map( ( [ , name ] ) => name.toLowerCase() );
 		const paths = [ ...cell.matchAll( /`(\/\w+)`/g ) ].map( ( [ , path ] ) => path );
 		return ! names.length && ! paths.length || names.some( ( name ) => ( name.endsWith( '…' ) ? [ ...used ].some( ( item ) => item.startsWith( name.slice( 0, -1 ) ) ) : used.has( name ) ) ) || paths.some( ( path ) => new RegExp( `["'/]${ path.slice( 1 ) }\\b` ).test( raw ) );
@@ -713,27 +739,57 @@ const DESIGN = `( () => {
 	return {
 		background, picture: page.some( ( style ) => style.backgroundImage !== 'none' ),
 		body: type( text ), width: Math.round( at( text ).width ), link: type( text.querySelector( 'a' ) ), title: type( holding( 'A sample text post' ) ), heading: type( heading ), site: type( holding( 'Sample Blog' ) ), small: type( holding( 'garden', post ) ?? holding( '#garden', post ) ),
-		grid: following && Math.round( at( following.parentElement ).width ),
+		grid: following && ( () => {
+			// The columns, from where the posts stand.
+			const wide = at( parents.at( -1 ) ).width;
+			const inner = box ? at( box ).width : wide;
+			const lefts = [ ...new Set( [ ...following.parentElement.children ].filter( ( element ) => Math.abs( at( element ).width - wide ) < 2 ).map( ( element ) => Math.round( at( element ).left ) ) ) ].sort( ( one, two ) => one - two );
+			const style = getComputedStyle( parents.at( -1 ) );
+			const padding = box && box !== parents.at( -1 ) ? 0 : parseFloat( style.paddingLeft ) + parseFloat( style.paddingRight );
+			const column = Math.round( box ? inner : wide - padding );
+			return lefts.length > 1 ? { count: lefts.length, column, gap: Math.max( 0, lefts[ 1 ] - lefts[ 0 ] - column ) } : null;
+		} )(),
 		gap: following && Math.round( at( following ).top - at( post ).bottom ), below: following && at( following ).left < at( post ).right && at( following ).top > at( post ).top + 20,
 		box: box && { width: Math.round( at( box ).width ), left: Math.round( at( text ).left - at( box ).left ), background: look.backgroundColor, picture: look.backgroundImage !== 'none', radius: look.borderRadius, shadow: look.boxShadow, padding: [ look.paddingTop, look.paddingBottom ], border: Object.fromEntries( [ 'Top', 'Right', 'Bottom', 'Left' ].map( ( side ) => [ side.toLowerCase(), parseFloat( look[ 'border' + side + 'Width' ] ) && look[ 'border' + side + 'Style' ] !== 'none' ? [ look[ 'border' + side + 'Width' ], look[ 'border' + side + 'Style' ], look[ 'border' + side + 'Color' ] ] : null ] ) ) },
 	};
 } )()`;
 
+/** The glyphs of icon fonts in view: what each stands beside, its code and its font. */
+const ICONS = `( () => {
+	const icons = {};
+	for ( const element of document.querySelectorAll( 'body *' ) ) {
+		if ( ! element.checkVisibility( { opacityProperty: true, visibilityProperty: true } ) ) continue;
+		for ( const part of [ '::before', '::after', '' ] ) {
+			const style = getComputedStyle( element, part || null );
+			const text = part ? style.content : [ ...element.childNodes ].filter( ( node ) => node.nodeType === 3 ).map( ( node ) => node.textContent ).join( '' );
+			const glyph = text.match( /[\\uE000-\\uF8FF]/ )?.[ 0 ];
+			if ( ! glyph || ( part && style.display === 'none' ) ) continue;
+			const name = element.tagName.toLowerCase() + ( element.id && '#' + element.id ) + [ ...element.classList ].slice( 0, 2 ).map( ( item ) => '.' + item ).join( '' ) + part;
+			const key = glyph.codePointAt( 0 ).toString( 16 ) + style.fontFamily.split( ',' )[ 0 ];
+			icons[ key ] ??= '\\\\' + glyph.codePointAt( 0 ).toString( 16 ) + ' of ' + style.fontFamily.split( ',' )[ 0 ] + ', ' + style.fontSize + ' ' + style.color + ', on ' + name + ' in ' + ( element.parentElement.className || element.parentElement.tagName.toLowerCase() ).toString().trim().split( /\\s+/ )[ 0 ] + ( element.textContent.trim() ? ' ("' + element.textContent.trim().replace( /\\s+/g, ' ' ).slice( 0, 30 ) + '")' : '' );
+		}
+	}
+	return Object.values( icons );
+} )()`;
+
 async function readDesign( chrome, out ) {
+	const icons = new Set();
 	const read = async ( view ) => {
 		await chrome.width( 1200 );
 		await chrome.go( pathToFileURL( join( out, 'original', `${ view }.html` ) ).href );
+		( await chrome.run( ICONS ) ).forEach( ( icon ) => icons.add( icon ) );
 		return chrome.run( DESIGN );
 	};
 	const index = await read( 'index' );
 	// A grid of tiles shows no text on its front page. How a post is set is then on its own page.
-	return index.body ? index : { ...await read( 'single' ), box: null, gap: null, tiles: true };
+	const single = await read( 'single' );
+	return { ...( index.body ? index : { ...single, box: null, gap: null, tiles: true } ), icons: [ ...icons ], single };
 }
 
 /** Puts the measured values into the starter's theme.json and post style, and returns a line on each. */
 function draft( design, facts, write ) {
 	if ( ! design.body ) {
-		return [ 'nothing could be measured: the sample text is not on the index or the single view' ];
+		return [ ...design.icons.map( ( icon ) => `icon: ${ icon }` ), 'nothing could be measured: the sample text is not on the index or the single view' ];
 	}
 	const { body, link, title, site, small, box } = design;
 	const lines = [];
@@ -747,14 +803,27 @@ function draft( design, facts, write ) {
 	const palette = { base: hex( design.background ), contrast: hex( body.color ), accent: hex( link?.color ?? body.color ) };
 	json.settings.color.palette.forEach( ( item ) => ( item.color = palette[ item.slug ] ) );
 	lines.push( `colours: page ${ palette.base }${ design.picture ? ', with a background picture, which is not set' : '' }, text ${ palette.contrast }, links ${ palette.accent }${ link && ! link.decoration.includes( 'underline' ) ? ', not underlined' : '' }` );
+	// The theme's own colour options, by their names. A theme with dozens of them has them for parts of the page.
+	const named = facts.options.filter( ( { name } ) => name.startsWith( 'color:' ) ).map( ( { name, default: color } ) => [ name.slice( 6 ).trim(), color.trim().toLowerCase() ] ).filter( ( [ , color ] ) => /^#[0-9a-f]{6}$/.test( color ) );
+	if ( named.length <= 12 ) {
+		for ( const [ name, color ] of named ) {
+			let slug = name.toLowerCase().replace( /[^a-z0-9]+/g, '-' ).replace( /^-|-$/g, '' );
+			slug = [ 'text', 'link', 'border', 'base', 'contrast', 'accent' ].includes( slug ) ? `theme-${ slug }` : slug;
+			if ( slug && ! json.settings.color.palette.some( ( item ) => item.color === color || item.slug === slug ) ) {
+				json.settings.color.palette.push( { slug, name, color } );
+			}
+		}
+		const added = json.settings.color.palette.slice( 3 );
+		lines.push( ...( added.length ? [ `the theme's other colour options, in the palette: ${ added.map( ( item ) => `${ item.slug } ${ item.color }` ).join( ', ' ) }. Take out what nothing uses` ] : [] ) );
+	}
 	if ( link && ! link.decoration.includes( 'underline' ) ) {
 		json.styles.elements.link.typography = { textDecoration: 'none' };
 	}
 
-	const sizes = { small: small?.size, medium: body.size, large: title?.size, 'x-large': site?.size };
+	const sizes = { small: small?.size, medium: body.size, large: title?.size, 'x-large': site?.size > ( title?.size ?? body.size ) ? site.size : undefined };
 	json.settings.typography.fontSizes.forEach( ( item ) => ( item.size = sizes[ item.slug ] ? `${ Math.round( sizes[ item.slug ] ) }px` : item.size ) );
 	json.styles.typography.lineHeight = body.line ? String( Math.round( body.line / body.size * 100 ) / 100 ) : 'normal';
-	lines.push( `sizes: text ${ Math.round( body.size ) }px/${ json.styles.typography.lineHeight } (medium), post title ${ title ? `${ Math.round( title.size ) }px` : 'not found' } (large), blog title ${ site ? `${ Math.round( site.size ) }px` : 'not found' } (x-large), tags ${ small ? `${ Math.round( small.size ) }px` : 'not found' } (small)` );
+	lines.push( `sizes: text ${ Math.round( body.size ) }px/${ json.styles.typography.lineHeight } (medium), post title ${ title ? `${ Math.round( title.size ) }px` : 'not found' } (large), blog title ${ site ? `${ Math.round( site.size ) }px${ sizes[ 'x-large' ] ? ' (x-large)' : '' }` : 'not found' }, tags ${ small ? `${ Math.round( small.size ) }px` : 'not found' } (small)` );
 
 	const families = [ [ 'body', 'Body', body.family ], ...( title && title.family !== body.family ? [ [ 'heading', 'Headings', title.family ] ] : [] ), ...( site && ! [ body.family, title?.family ].includes( site.family ) ? [ [ 'blog-title', 'Blog title', site.family ] ] : [] ) ];
 	json.settings.typography.fontFamilies = families.map( ( [ slug, name, fontFamily ] ) => {
@@ -769,12 +838,13 @@ function draft( design, facts, write ) {
 		lines.push( `post title: weight ${ title.weight }, ${ hex( title.color ) }${ title.transform === 'none' ? '' : `, ${ title.transform }` }. The headings have its weight${ design.heading && Math.abs( design.heading.size - title.size ) > 1 ? `; one inside a post is ${ Math.round( design.heading.size ) }px` : '' }` );
 	}
 	if ( site ) {
-		Object.assign( json.styles.blocks[ 'core/site-title' ].typography, { fontWeight: site.weight, ...( families.some( ( [ slug ] ) => slug === 'blog-title' ) && { fontFamily: 'var:preset|font-family|blog-title' } ) } );
+		const size = Object.entries( sizes ).find( ( [ , value ] ) => value && Math.round( value ) === Math.round( site.size ) )?.[ 0 ];
+		Object.assign( json.styles.blocks[ 'core/site-title' ].typography, { fontSize: size ? `var:preset|font-size|${ size }` : `${ Math.round( site.size ) }px`, fontWeight: site.weight, ...( families.some( ( [ slug ] ) => slug === 'blog-title' ) && { fontFamily: 'var:preset|font-family|blog-title' } ) } );
 		lines.push( `blog title: weight ${ site.weight }, ${ hex( site.color ) }` );
 	}
 
-	const grid = design.gap !== null && design.grid && ! design.below;
-	const width = grid ? design.grid : box ? box.width : design.width;
+	const grid = design.gap !== null && ! design.below && design.grid;
+	const width = grid ? grid.count * grid.column + ( grid.count - 1 ) * grid.gap : box ? box.width : design.width;
 	json.settings.layout = { contentSize: `${ width }px`, wideSize: `${ width }px` };
 	lines.push( `width of ${ grid ? 'the grid' : 'a post' }: ${ width }px. wideSize is the same: set it to the width of the header or of posts and sidebar together` );
 	if ( box ) {
@@ -803,8 +873,17 @@ function draft( design, facts, write ) {
 			writeFileSync( posts, readFileSync( posts, 'utf8' ).replace( /(<!-- wp:post-template \{"style":\{"spacing":\{"blockGap":)"[^"]*"/, `$1"${ design.gap }px"` ) );
 		}
 	} else if ( design.gap !== null && ! design.below ) {
-		lines.push( 'the posts stand beside each other: a grid, see layouts.md' );
+		const posts = join( facts.theme, 'parts/posts.html' );
+		lines.push( `the posts stand beside each other${ grid ? `: ${ grid.count } columns of ${ grid.column }px, ${ grid.gap }px apart, set in parts/posts.html. Where they close up, add the masonry behaviour` : ': a grid' }. See layouts.md` );
+		if ( write && grid ) {
+			writeFileSync( posts, readFileSync( posts, 'utf8' ).replace( /<!-- wp:post-template \{.*\} -->/, `<!-- wp:post-template {"style":{"spacing":{"blockGap":"${ grid.gap }px"}},"layout":{"type":"grid","columnCount":${ grid.count },"minimumColumnWidth":"${ Math.min( 260, grid.column ) }px"}} -->` ) );
+		}
 	}
+	const alone = design.single?.body;
+	if ( alone && ! design.tiles && ( Math.abs( alone.size - body.size ) >= 1 || Math.abs( design.single.width - design.width ) > 10 ) ) {
+		lines.push( `a post on its own page is different: its text is ${ design.single.width }px wide, ${ Math.round( alone.size ) }px/${ Math.round( alone.line / alone.size * 100 ) / 100 }${ design.single.title ? `, its title ${ Math.round( design.single.title.size ) }px` : '' }. That goes into single.html` );
+	}
+	design.icons.forEach( ( icon ) => lines.push( `icon: ${ icon }` ) );
 	if ( write ) {
 		writeFileSync( path, JSON.stringify( json, null, '\t' ) + '\n' );
 		writeFileSync( join( facts.theme, '../draft.json' ), JSON.stringify( json, null, '\t' ) + '\n' );
@@ -838,17 +917,23 @@ const SIDEBAR_PART = `<!-- wp:group {"metadata":{"name":"Sidebar"},"layout":{"ty
 function sidebar() {
 	const { theme } = readFacts();
 	if ( ! [ 'left', 'right' ].includes( input ) ) {
-		fail( 'usage: tumblr.mjs sidebar --out <dir> left|right [--width 300px] [--gap 40px] [--band] [--edge] [--static] [--only single]' );
+		fail( 'usage: tumblr.mjs sidebar --out <dir> left|right [--width 300px] [--gap 40px] [--band] [--edge [--inset 40px]] [--at middle|bottom] [--static] [--only single]' );
 	}
-	const indent = ( markup ) => markup.trim().replace( /^(?=.)/gm, '\t' );
+	const indent = ( markup ) => markup.replace( /^\n+|\s+$/g, '' ).replace( /^(?=.)/gm, '\t' );
 	const header = '<!-- wp:template-part {"slug":"header","tagName":"header","area":"header"} /-->';
 	const footer = '<!-- wp:template-part {"slug":"footer","tagName":"footer","area":"footer"} /-->';
 	const part = flags.band ? '<!-- wp:template-part {"slug":"sidebar","tagName":"aside"} /-->' : header;
+	// In the middle or at the bottom of the window, the group is as tall as the window and lines up what it holds.
+	const at = { middle: 'center', bottom: 'bottom' }[ flags.at ];
+	if ( flags.at && ! at ) {
+		fail( '--at is middle or bottom. Without it the sidebar is at the top' );
+	}
+	const place = [ ...( flags.static ? [] : [ '"position":{"type":"sticky","top":"0px"}' ] ), ...( at ? [ '"dimensions":{"minHeight":"100vh"},"@mobile":{"dimensions":{"minHeight":"0px"}}' ] : [] ) ].join( ',' );
 	// A part's wrapper is as tall as what it holds, so the group that sticks stands around the part, in the column.
 	const side = `<!-- wp:column {"width":"${ flags.width }"} -->
 <div class="wp-block-column" style="flex-basis:${ flags.width }">
-	<!-- wp:group {"metadata":{"name":"Sidebar"},${ flags.static ? '' : '"style":{"position":{"type":"sticky","top":"0px"}},' }"layout":{"type":"default"}} -->
-	<div class="wp-block-group">
+	<!-- wp:group {"metadata":{"name":"Sidebar"},${ place && `"style":{${ place }},` }"layout":${ at ? `{"type":"flex","orientation":"vertical","flexWrap":"nowrap","justifyContent":"stretch","verticalAlignment":"${ at }"}` : '{"type":"default"}' }} -->
+	<div class="wp-block-group"${ at ? ' style="min-height:100vh"' : '' }>
 		${ part }
 	</div>
 	<!-- /wp:group -->
@@ -876,8 +961,8 @@ function sidebar() {
 ${ indent( flags.band ? main : `${ main }\n\n${ footer }` ) }
 </div>
 <!-- /wp:column -->`;
-		const page = `<!-- wp:group {"metadata":{"name":"Page"},"style":{"spacing":{"margin":{"top":"0"}}},"layout":${ layout }} -->
-<div class="wp-block-group" style="margin-top:0">
+		const page = `<!-- wp:group {"metadata":{"name":"Page"},"style":{"spacing":{"margin":{"top":"0"}${ flags.inset ? `,"padding":{"right":"${ flags.inset }","left":"${ flags.inset }"}},"@mobile":{"spacing":{"padding":{"right":"20px","left":"20px"}}` : '' }}},"layout":${ layout }} -->
+<div class="wp-block-group" style="margin-top:0${ flags.inset ? `;padding-right:${ flags.inset };padding-left:${ flags.inset }` : '' }">
 	<!-- wp:columns {"style":{"spacing":{"blockGap":{"top":"var:preset|spacing|40","left":"${ flags.gap }"}}}} -->
 	<div class="wp-block-columns">
 ${ indent( indent( input === 'left' ? `${ side }\n\n${ content }` : `${ content }\n\n${ side }` ) ) }
@@ -897,7 +982,10 @@ ${ indent( indent( input === 'left' ? `${ side }\n\n${ content }` : `${ content 
 		const json = join( theme, 'theme.json' );
 		writeFileSync( json, readFileSync( json, 'utf8' ).replace( /("templateParts":\s*\[)/, '$1\n\t\t{ "name": "sidebar", "title": "Sidebar", "area": "uncategorized" },' ) );
 	}
-	console.log( `TUMBLR_SIDEBAR ${ input }, ${ flags.width }: ${ files.length } templates rewritten; the sidebar is parts/${ flags.band ? 'sidebar' : 'header' }.html` );
+	// Core stacks columns below 782px: what is set for phones starts there too.
+	const settings = join( theme, 'theme.json' );
+	writeFileSync( settings, readFileSync( settings, 'utf8' ).replace( /("mobile":\s*)"600px"/, '$1"781px"' ) );
+	console.log( `TUMBLR_SIDEBAR ${ input }, ${ flags.width }: ${ files.length } templates rewritten; the sidebar is parts/${ flags.band ? 'sidebar' : 'header' }.html${ flags.band ? '' : ', which still has the padding of a header: take it out' }` );
 }
 
 const BEHAVIOURS = {
@@ -1004,7 +1092,7 @@ async function pluginSource( name ) {
 		return { resource: 'url', url: `https://github.com/${ name }/releases/latest/download/${ repo }.zip` };
 	}
 	for ( let page = 1; page < 4; page++ ) {
-		const response = await fetch( `https://api.github.com/repos/${ BLOCKS }/releases?per_page=100&page=${ page }` );
+		const response = await request( `https://api.github.com/repos/${ BLOCKS }/releases?per_page=100&page=${ page }` );
 		const releases = response.ok ? await response.json() : fail( `GitHub answered ${ response.status } for the releases of ${ BLOCKS }` );
 		const asset = releases.filter( ( { tag_name: tag } ) => tag.startsWith( `${ repo }@` ) ).flatMap( ( { assets } ) => assets ).find( ( item ) => item.name === `${ repo }.zip` );
 		if ( asset ) {
@@ -1035,11 +1123,24 @@ async function serve() {
 	// Several npx launches at once break each other: PLAYGROUND_CLI names an installed wp-playground-cli to run instead.
 	// Socket Firewall screens the download where it is installed.
 	const line = process.env.PLAYGROUND_CLI ? [ process.env.PLAYGROUND_CLI, ...server ] : [ ...( spawnSync( 'sfw', [ '--version' ] ).error ? [] : [ 'sfw' ] ), 'npx', '-y', PLAYGROUND, ...server ];
-	const site = spawn( line[ 0 ], line.slice( 1 ), { stdio: 'inherit' } ).on( 'exit', ( code ) => process.exit( code ?? 1 ) );
+	// It downloads WordPress as it starts. One dropped connection ends it, so it gets three tries.
+	let site, stopping = false;
+	const start = ( tries ) => {
+		const began = Date.now();
+		site = spawn( line[ 0 ], line.slice( 1 ), { stdio: 'inherit' } ).on( 'exit', ( code ) => {
+			if ( ! code || stopping || tries === 3 || Date.now() - began > 120000 ) {
+				process.exit( code ?? 1 );
+			}
+			console.log( `TUMBLR_SERVE it stopped while starting. Try ${ tries + 1 } of 3` );
+			setTimeout( start, 2000, tries + 1 );
+		} );
+	};
+	start( 1 );
 	// A stop meant for this script alone would leave the site running without it, and sfw passes no signal on.
 	const family = ( pid ) => [ pid, ...spawnSync( 'pgrep', [ '-P', pid ], { encoding: 'utf8' } ).stdout.split( '\n' ).filter( Boolean ).flatMap( family ) ];
 	for ( const signal of [ 'SIGINT', 'SIGTERM', 'SIGHUP' ] ) {
 		process.on( signal, () => {
+			stopping = true;
 			for ( const pid of family( site.pid ) ) {
 				try {
 					process.kill( pid, 'SIGTERM' );
@@ -1247,6 +1348,12 @@ async function together( jobs ) {
 	return done;
 }
 
+const letters = ( text ) => text.replace( /<[^>]*>/g, '' ).toLowerCase().replace( /[^\p{L}\p{N}]+/gu, '' );
+
+/** What the sample posts say. A theme that loses any of it hides what people wrote. */
+const WORDS = letters( JSON.stringify( sample.posts ) );
+const isContent = ( text ) => letters( text ).length > 10 && WORDS.includes( letters( text ) );
+
 function differences( original, theme ) {
 	const lines = [];
 	let drift = 0;
@@ -1307,9 +1414,9 @@ function missing( original, theme, facts, out ) {
 /** Copies the pictures that the theme names, and does not have yet, from those that prepare downloaded. */
 function takePictures( theme, out ) {
 	const files = readdirSync( theme, { recursive: true } ).filter( ( name ) => /\.(php|css|html|json)$/.test( name ) );
-	for ( const [ , name ] of files.map( ( file ) => readFileSync( join( theme, file ), 'utf8' ) ).join( '\n' ).matchAll( /assets\/images\/([\w.-]+)|(?<=images\/)([\w.-]+\.(?:png|jpe?g|gif|svg|webp))/g ) ) {
-		const from = name && join( out, 'images', name ), to = name && join( theme, 'assets/images', name );
-		if ( name && existsSync( from ) && ! existsSync( to ) ) {
+	for ( const [ , name ] of files.map( ( file ) => readFileSync( join( theme, file ), 'utf8' ) ).join( '\n' ).matchAll( /images\/([\w.-]+\.(?:png|jpe?g|gif|svg|webp))/gi ) ) {
+		const from = join( out, 'images', name ), to = join( theme, 'assets/images', name );
+		if ( existsSync( from ) && ! existsSync( to ) ) {
 			mkdirSync( dirname( to ), { recursive: true } );
 			cpSync( from, to );
 			console.log( `copied images/${ name } into the theme, which names it` );
@@ -1325,7 +1432,9 @@ function lint( theme ) {
 	const functions = read( 'functions.php' );
 	const code = files.filter( ( name ) => /\.(php|css|html|json|js)$/.test( name ) ).map( read ).join( '\n' );
 	for ( const file of files.filter( ( name ) => /^assets\/(fonts|images|icons|js)\/.+\.\w+$/.test( name ) ) ) {
-		if ( ! code.includes( basename( file ) ) && ! ( file.startsWith( 'assets/js/' ) && functions.includes( `'${ basename( file, '.js' ) }'` ) ) ) {
+		// A pattern may build the name of a picture from parts.
+		const built = /^assets\/images\//.test( file ) && new RegExp( `['"/]${ basename( file ).replace( /\.\w+$/, '' ).replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ) }['"]` ).test( code );
+		if ( ! built && ! code.includes( basename( file ) ) && ! ( file.startsWith( 'assets/js/' ) && functions.includes( `'${ basename( file, '.js' ) }'` ) ) ) {
 			problems.push( `${ file } is not used: delete it` );
 		}
 		if ( /\.js$/.test( file ) && /\bjQuery\b|\$\(|innerHTML|\beval\(|https?:\/\/(?!www\.w3\.org)/.test( read( file ) ) ) {
@@ -1543,7 +1652,9 @@ async function check() {
 					await chrome.run( `document.querySelector( '.wp-load-more__button' )?.click()` );
 					await sleep( 2500 );
 				}
-				say( `   load more: ${ before } -> ${ await chrome.run( count ) } posts, button in ${ join( shots, `more-${ width }.png` ) }` );
+				const after = await chrome.run( count );
+				await chrome.shoot( join( shots, `loaded-${ width }.png` ), width );
+				say( `   load more: ${ before } -> ${ after } posts. Before: ${ join( shots, `more-${ width }.png` ) }, after: ${ join( shots, `loaded-${ width }.png` ) }` );
 			}
 		}
 		return { view, width, from, to, lines };
@@ -1603,8 +1714,12 @@ async function check() {
 		if ( desktopOnly ) {
 			console.log( '   the original has no phone layout: its half of this picture is a cropped desktop page. Judge the theme\'s half alone.' );
 		}
-		large += desktopOnly ? 0 : fresh.filter( ( line ) => /not on the page|[+-]\d{2,}px below/.test( line ) && ! /[+-][1-3]\dpx below/.test( line ) ).length;
-		fresh.slice( 0, 40 ).forEach( ( line ) => console.log( `   ${ line }` ) );
+		// WordPress words the titles of its tag and search pages itself.
+		large += desktopOnly ? 0 : fresh.filter( ( line ) => ! [ 'tag', 'search' ].includes( view ) || ! line.includes( 'not on the page' ) ).filter( ( line ) => /not on the page|[+-]\d{2,}px below/.test( line ) && ! /[+-][1-3]\dpx below/.test( line ) ).length;
+		const lost = width === 1200 && [ 'index', 'single' ].includes( view ) ? fresh.filter( ( line ) => line.endsWith( '": not on the page' ) && isContent( line.slice( 1, line.lastIndexOf( '"' ) ) ) ) : [];
+		invalid += lost.length;
+		lost.forEach( ( line ) => console.log( `   FAIL ${ line.replace( /not on the page$/, 'a post says this in the original, and the theme hides it' ) }` ) );
+		fresh.filter( ( line ) => ! lost.includes( line ) ).slice( 0, 40 ).forEach( ( line ) => console.log( `   ${ line }` ) );
 		if ( fresh.length < changes.length ) {
 			console.log( `   and ${ changes.length - fresh.length } already listed for an earlier view` );
 		}
@@ -1662,7 +1777,7 @@ async function check() {
 async function attempt() {
 	readFacts();
 	if ( ! inputs.length ) {
-		fail( 'usage: tumblr.mjs try --out <dir> [--view single] [--width 390] click:<selector> key:Escape drag:<selector>:80,40 scroll:<selector> wait:500 read:<selector> count:<selector> shot:<name>' );
+		fail( 'usage: tumblr.mjs try --out <dir> [--view single] [--width 390] [--with-plugins] click:<selector> hover:<selector> key:Escape drag:<selector>:80,40 scroll:<selector or pixels> wait:500 read:<selector> count:<selector> shot:<name>' );
 	}
 	const width = parseInt( flags.width ) === 300 ? 1200 : parseInt( flags.width );
 	const shots = join( resolve( flags.out ), 'compare' );
@@ -1677,13 +1792,15 @@ async function attempt() {
 	};
 	const centre = async ( selector ) => await chrome.run( `( () => { const element = [ ...document.querySelectorAll( ${ JSON.stringify( selector ) } ) ].find( ( item ) => item.getClientRects().length ); if ( ! element ) return null; element.scrollIntoView( { block: 'nearest' } ); const box = element.getBoundingClientRect(); const at = [ box.left + box.width / 2, box.top + Math.min( box.height / 2, 400 ) ]; const top = document.elementFromPoint( ...at ); return { at, covered: top && ! element.contains( top ) && ! top.contains( element ) && top.outerHTML.slice( 0, 80 ) }; } )()` ) ?? Promise.reject( new Error( `nothing visible matches ${ selector }` ) );
 	const mouse = ( type, [ x, y ], buttons = 1 ) => chrome.send( 'Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons, clickCount: 1 } );
-	try {
+	const steps = async () => {
 		await chrome.width( width );
 		await chrome.go( `http://127.0.0.1:${ flags.port }${ VIEWS[ flags.view ] }` );
 		for ( const step of inputs ) {
 			const [ , what, rest ] = step.match( /^(\w+):([\s\S]*)$/ ) ?? fail( `${ step } is no step: write click:<selector>` );
 			let said = '';
-			if ( what === 'click' ) {
+			if ( what === 'hover' ) {
+				await mouse( 'mouseMoved', ( await centre( rest ) ).at, 0 );
+			} else if ( what === 'click' ) {
 				const { at, covered } = await centre( rest );
 				await mouse( 'mousePressed', at );
 				await mouse( 'mouseReleased', at, 0 );
@@ -1707,7 +1824,7 @@ async function attempt() {
 				await chrome.send( 'Input.dispatchKeyEvent', { type: 'keyDown', ...code } );
 				await chrome.send( 'Input.dispatchKeyEvent', { type: 'keyUp', ...code, text: undefined } );
 			} else if ( what === 'scroll' ) {
-				await centre( rest );
+				await ( /^-?\d+$/.test( rest ) ? chrome.run( `scrollBy( 0, ${ rest } )` ) : centre( rest ) );
 			} else if ( what === 'wait' ) {
 				await sleep( Number( rest ) );
 			} else if ( what === 'read' ) {
@@ -1724,10 +1841,19 @@ async function attempt() {
 		}
 		await screen( `try-${ flags.view }-${ width }` );
 		console.log( `   ${ chrome.errors.size ? `SCRIPT ERRORS: ${ [ ...chrome.errors ].join( '; ' ) }` : 'no script errors' }; ended at ${ await chrome.run( 'location.href' ) }` );
+	};
+	const admin = flags[ 'with-plugins' ] && await openChrome();
+	try {
+		if ( admin ) {
+			await openEditor( admin, `http://127.0.0.1:${ flags.port }` );
+			await withPlugins( admin, steps );
+		} else {
+			await steps();
+		}
 	} catch ( error ) {
 		problem = error.message.split( '\n' )[ 0 ];
 	} finally {
-		await chrome.close();
+		await Promise.all( [ chrome, admin ].filter( Boolean ).map( ( browser ) => browser.close() ) );
 	}
 	if ( problem ) {
 		fail( problem );

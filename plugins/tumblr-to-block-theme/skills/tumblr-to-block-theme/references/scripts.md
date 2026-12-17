@@ -15,7 +15,7 @@ Read the theme's own scripts (`<dir>/original/scripts/`, listed in `facts.json` 
 
    | Name | Class to give | Does |
    |---|---|---|
-   | `masonry` | `is-style-masonry` on a `core/post-template` with a grid layout | closes up the rows; holds posts that span two columns. A later post may move up into a gap |
+   | `masonry` | `is-style-masonry` on a `core/post-template` with a grid layout | closes up the rows: each post goes to the shortest column, in order. Holds posts that span two columns |
    | `keys` | `is-style-keys` on `core/query`, in its attributes and its HTML | J goes to the next post, K to the one before |
 
 5. **A script of the theme**, for what is left: a clock, windows that drag, a full-screen button, a custom cursor.
@@ -26,7 +26,7 @@ Read the theme's own scripts (`<dir>/original/scripts/`, listed in `facts.json` 
 
    This registers the block style, loads `assets/js/clock.js` on pages that use it, and puts an empty rule in the block's stylesheet. You write both. With `--style` there is no script: that is how to register any block style with CSS.
 
-A button that runs a script is `core/button` as a real button: `<!-- wp:button {"tagName":"button","className":"is-style-drag"} --><div class="wp-block-button is-style-drag"><button type="button" class="wp-block-button__link wp-element-button">Allow dragging</button></div><!-- /wp:button -->`. The class is on the wrapper.
+A button that runs a script is `core/button` as a real button: `<!-- wp:button {"tagName":"button","className":"is-style-drag"} --><div class="wp-block-button is-style-drag"><button type="button" class="wp-block-button__link wp-element-button">Allow dragging</button></div><!-- /wp:button -->`. The class is on the wrapper. A script that works on several elements finds each by its own block style: register the others with `--style`.
 
 One file can hold several scripts, and a copy of a library or two before them. A script in `failed` is gone: say so, and do not guess what it did.
 
@@ -47,7 +47,7 @@ Name in the summary what was ported, with what, and what was not.
 
 ## Icons
 
-An icon font is downloaded with the other fonts. Use it as the original does, in `::before` on the block it decorates, with `font-family: FontAwesome` and the same code. Icons by post type go under the post format class:
+An icon font is downloaded with the other fonts, and `prepare` prints each icon in view: its code, font, size, colour and what it stands on. Keep them: they are much of a theme's look. Use the font as the original does, in `::before` on the block it decorates, with `font-family: FontAwesome` and the same code. Icons by post type go under the post format class:
 
 ```css
 .format-quote .wp-block-post-date::before {
@@ -69,7 +69,7 @@ The `/ ""` keeps screen readers from reading the glyph. Declare the font in `the
   <tool> crop <dir>/images/sprite.png --out <dir> --box 0,36,536,22 --to title-bar.png
   ```
 
-- **A window or frame drawn with pictures** has a fixed width in the original, and must shrink on a phone. One picture of the whole frame is `border-image` on the post: `border: 22px solid; border-image: url(../../images/frame.png) 22 fill / 22px stretch`, where the numbers are the width of its edges. A title bar with buttons at its ends is three backgrounds on one box, each from its own piece: the left end, the right end, and the middle with `repeat-x` behind them.
+- **A window or frame drawn with pictures** has a fixed width in the original, and must shrink on a phone. One picture of the whole frame is `border-image` on the post: `border: 22px solid; border-image: url(../../images/frame.png) 22 fill / 22px stretch`, where the numbers are the width of its edges. `crop` writes the piece into the theme's `assets/images/`. A title bar with buttons at its ends is three backgrounds on one box, each from its own piece: the left end, the right end, and the middle with `repeat-x` behind them. Words that are part of the picture are a piece of their own, centred on top: better real text, where the font allows.
 - In a template or part, which are plain HTML and cannot name a theme file: a pattern holds the block, and the template names the pattern, `<!-- wp:pattern {"slug":"<slug>/slides"} /-->`. `patterns/slides.php`:
 
   ```php

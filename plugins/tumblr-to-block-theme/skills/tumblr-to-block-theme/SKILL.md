@@ -58,7 +58,7 @@ Then edit the starter in this order:
 6. **`templates/`**: what changed in the post's title, details and order goes into `single.html` too. The others seldom need an edit.
 7. **`assets/css/blocks/`**: only what is left. Most themes need a few short files: a quote, a chat line, a gallery.
 
-Work from what the CSS computes to, not from its class names. Remove starter blocks the theme does not have, except comments on `single.html`, whatever the theme's notes option says, and the search on `404.html`. A theme with no footer loses the part, its line in every template and its entry in `theme.json`. Remove too every file in `assets/` that nothing uses ✓.
+Work from what the CSS computes to, not from its class names. Remove starter blocks the theme does not have, except comments on `single.html`, whatever the theme's notes option says, and the search on `404.html`. A theme with no footer loses the part, its line in every template and its entry in `theme.json`. Delete every file in `assets/` that nothing uses ✓.
 
 ## 3. Compare, and fix once
 
@@ -68,9 +68,9 @@ Work from what the CSS computes to, not from its class names. Remove starter blo
 
 For every view at 1200 and 390 pixels it saves a picture (original left, theme right) and lists the text that moved or is set differently. It names pictures and menu items of the original that the theme has nowhere: build them, or name them as dropped. It copies pictures that the theme names from `<dir>/images/`. Then come the block editor's verdict on every template and pattern, the same once more with the plugins switched on, and the rules that were broken. `problems=0` says the blocks are sound, not that the theme looks right: `large-differences` counts the text that is missing or moved by 40 pixels or more, and the pictures show the rest.
 
-Look at the pictures of `index` at both widths, of `single` and of `notfound`, and of the open menu (`menu-*.png`) and the load-more button (`with-plugins/more-*.png`) if there is one; open others where the list is long. Fix everything under `FAIL`, every sideways overflow, and the differences a person would notice, all in one edit. Run `check` again, with `--only index,single` if nothing else changed. Open the pictures of `index` at both widths and of `single` again before handing over, since a fix can break what was right. If something is broken, fix that and no more.
+Look at the pictures of `index` at both widths, of `single` and of `notfound`, and of the open menu (`menu-*.png`) and the load-more button (`with-plugins/more-*.png`, and `loaded-*.png` after it was used) if there is one; open others where the list is long. Fix everything under `FAIL`, every sideways overflow, and the differences a person would notice, all in one edit. Run `check` again, with `--only index,single` if nothing else changed. Open the pictures of `index` at both widths and of `single` again before handing over, since a fix can break what was right. If something is broken, fix that and no more.
 
-Press what can be pressed, at both widths: menus, buttons, keys. `try` does it step by step and ends with a picture of the screen, so a menu that is open shows:
+Press what can be pressed, at both widths: menus, buttons, keys, and `hover:` where the original changes under the pointer. `try` does it step by step and ends with a picture of the screen, so a menu that is open shows:
 
 ```bash
 <tool> try --out <dir> 'click:summary' 'read:details[open]' key:Escape 'count:details[open]'
@@ -91,7 +91,7 @@ Keep the site running and say:
 - the plugins to install, each with what it brings and where it comes from;
 - each font and picture that is not from Google, with its source;
 - each CSS file with one line on why it is there;
-- the pages to make, such as `/archive/` and `/ask/`: links to them lead nowhere until then;
+- the pages to make, such as `/archive/` and `/ask/`. A link in the theme to a page that does not exist yet is right: say that it leads nowhere until then;
 - the licence terms, where they restrict anything, and the credit;
 - what still differs, and what was not checked.
 

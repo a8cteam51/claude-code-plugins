@@ -3,7 +3,6 @@
 }
 
 .wp-block-post-template.is-style-masonry.is-packed {
-	grid-auto-flow: row dense;
 	grid-auto-rows: 1px;
 	row-gap: 0;
 }

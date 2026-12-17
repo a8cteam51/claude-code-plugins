@@ -40,6 +40,7 @@ Settle every visual detail on the lowest rung that does it:
 ## Responsive
 
 - There are two breakpoints. An original with more keeps the two that change its layout, and the summary names the rest. `settings.viewport` in `theme.json` sets them: `{"mobile":"600px","tablet":"900px"}`. `@mobile` is up to the first, `@tablet` between the two.
+- A part that stands beside the posts by `position: fixed` may need a width of its own to stop at: a media query in its stylesheet, as in `layouts.md`.
 - On a block, the state stands in `style`, and holds what `style` itself holds:
 
   ```json
