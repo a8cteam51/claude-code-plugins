@@ -7,6 +7,7 @@
 
 ### Fixed
 - The sample site has a logo where the Tumblr theme draws the avatar from its CSS.
+- `check` loads every picture before it measures. A photoset far down the page was measured with one photo of three.
 
 ### Changed
 - The search field of the starter's `404.html` has no button, so it looks like the one in the header.

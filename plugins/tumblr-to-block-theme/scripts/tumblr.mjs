@@ -1217,13 +1217,16 @@ async function openChrome() {
 			return result.value;
 		},
 		width: ( width ) => send( 'Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false } ),
-		async shoot( file, width, tall = 7000 ) {
-			// WordPress loads images below the first screen lazily: load them all.
+		/** Loads every image: WordPress loads those below the first screen lazily, and until then they have no height. */
+		async pictures() {
 			await this.run( `[ ...document.images ].forEach( ( image ) => { image.loading = 'eager'; image.decoding = 'sync'; } )` );
 			for ( let tries = 0; tries < 40 && ! ( await this.run( `[ ...document.images ].every( ( image ) => image.complete )` ) ); tries++ ) {
 				await sleep( 250 );
 			}
 			await this.run( `Promise.allSettled( [ ...document.images ].map( ( image ) => image.decode() ) ).then( () => new Promise( ( done ) => requestAnimationFrame( () => requestAnimationFrame( () => done( true ) ) ) ) )` );
+		},
+		async shoot( file, width, tall = 7000 ) {
+			await this.pictures();
 			// A fixed background covers the first screen alone in a picture of the whole page. One that is sized to the screen stays.
 			await this.run( `[ document.documentElement, document.body ].forEach( ( element ) => { if ( ! /cover|contain/.test( getComputedStyle( element ).backgroundSize ) ) element.style.backgroundAttachment = 'scroll'; } )` );
 			const height = Math.min( tall, await this.run( 'document.documentElement.scrollHeight' ) );
@@ -1351,6 +1354,7 @@ async function capture( chrome, out, view, width ) {
 	mkdirSync( dirname( file ), { recursive: true } );
 	await chrome.width( width );
 	await chrome.go( pathToFileURL( page ).href );
+	await chrome.pictures();
 	const side = { key, ...await chrome.run( MEASURE ), hidden: width === 1200 && [ 'index', 'single' ].includes( view ) ? await readHidden( chrome ) : [] };
 	if ( width > 320 ) {
 		await chrome.shoot( `${ file }.png`, width );
@@ -1709,6 +1713,7 @@ async function check() {
 		const from = await capture( chrome, out, view, width );
 		await chrome.width( width );
 		await chrome.go( site + VIEWS[ view ] );
+		await chrome.pictures();
 		const to = await chrome.run( MEASURE );
 		if ( width === 320 ) {
 			return { view, width, from, to };
