@@ -16,6 +16,7 @@ Every post, page, comment area and "nothing found" message is a group with the b
 ```
 
 - **Photos that run to the post's edges, text that does not:** the space beside the text is `settings.custom.post.gutter` in `theme.json`, and the post has no side padding. The post, its content and its media all read the gutter: text keeps it, and the first photo, gallery, player or video of those post types ignores it. Where they run to the window's edge on a phone, the root padding in `theme.json` is `0` and the gutter alone keeps the text off it. It is one value for both sides. One that shrinks on phones is a `clamp()`: `clamp(16px, 5vw, 50px)`.
+- **Photos wider than a narrow column of text**, as in many photo themes: `settings.layout.contentSize` is the width of the photos, and the gutter what is left beside the text. With text of 600px: `"gutter": "max(0px, calc((100% - 600px) / 2))"`. It is `0px` on phones by itself. A post type that stays as wide as the text, such as photosets, comes out of the list in `core-post-content.css`. No negative margins and no `transform`.
 - **Photos that line up with the text:** the gutter stays `0px`, as the starter has it, and any space around the two is padding in `post.json`, as on any box.
 - `settings.layout.contentSize` is the width of the post, edge to edge, not of its text.
 - Text narrower than its post and at its left: padding in `post.json`, and on the post `"contentSize":"700px","justifyContent":"left"` in place of the starter's `contentSize`. Its post content then loses `"align":"full"` and its own `contentSize`.
@@ -232,7 +233,7 @@ A menu bar, an icon column or a box that stays where it is while the posts scrol
 None of these has a setting. Copy what applies, into the stylesheet of the block it names. `line` is a colour for borders that the starter does not have: add it to the palette where the theme has one.
 
 ```css
-/* core-quote.css: a quote post, set larger than a quote in a text post */
+/* core-quote.css: a quote post, set larger than a quote in a text post. The quotation marks and the dash only where the original has them */
 :is(.format-quote, .single-format-quote) .wp-block-post-content > .wp-block-quote {
 	border: 0;
 	padding: 0;
@@ -258,7 +259,7 @@ None of these has a setting. Copy what applies, into the stylesheet of the block
 	border-bottom: 1px solid var(--wp--preset--color--line);
 }
 
-/* core-paragraph.css: quotation marks around what is said in a chat. The margin takes back the space after the name: -0.6em in a monospaced font */
+/* core-paragraph.css: quotation marks around what is said in a chat, where the original has them. The margin takes back the space after the name: -0.6em in a monospaced font */
 :is(.format-chat, .single-format-chat) .wp-block-post-content > p > strong:first-child::after {
 	content: "\00a0\201c";
 	margin-inline-end: -0.25em;

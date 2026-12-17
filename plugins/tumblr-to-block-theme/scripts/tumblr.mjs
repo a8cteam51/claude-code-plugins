@@ -195,7 +195,10 @@ function postData( post, index ) {
 	return {
 		index, type: post.type, images, lines: post.lines ?? [], tags: post.type === 'page' ? [] : sample.tags, isPage: post.type === 'page',
 		title: post.title, posttitle: post.title, postsummary: post.title, tweetsummary: post.title, mailsummary: post.title, sharestring: post.title,
-		body: content, caption: content, description: content, excerpt: 'A sample excerpt.', posttype: post.type, posttypenoun: post.type.replace( /^./, ( first ) => first.toUpperCase() ), postid: String( 100 - index ),
+		body: content, description: content,
+		// The other types have none: a theme with one caption block for all types relies on it.
+		caption: [ 'photo', 'photoset', 'audio', 'video' ].includes( post.type ) ? content : '',
+		excerpt: 'A sample excerpt.', posttype: post.type, posttypenoun: post.type.replace( /^./, ( first ) => first.toUpperCase() ), postid: String( 100 - index ),
 		permalink: 'single.html', relativepermalink: 'single.html', shorturl: 'single.html', tagsasclasses: sample.tags.join( ' ' ),
 		timeago: index >= 6 ? '1 week ago' : index ? `${ index + 1 } days ago` : '1 day ago', notecount: '2', notecountwithlabel: '2 notes', formattednotecount: '2 notes',
 		dayofmonth: String( date.getDate() ), dayofmonthwithzero: two( date.getDate() ), dayofmonthsuffix: 'th', dayofweek: part( { weekday: 'long' } ),
@@ -217,7 +220,7 @@ function postData( post, index ) {
 }
 
 const BLOG = {
-	title: sample.title, description: sample.description, metadescription: sample.description, name: 'sample', blogurl: 'https://example.com/', rss: '#', favicon: media( 'avatar.png' ),
+	title: sample.title, description: sample.description, metadescription: sample.description, name: 'sampleblog', blogurl: 'https://example.com/', rss: '#', favicon: media( 'avatar.png' ),
 	headerimage: '', backgroundcolor: flags.background, titlecolor: flags[ 'title-color' ], accentcolor: flags.accent, titlefont: 'Georgia', titlefontweight: 'bold', bodyfont: 'Helvetica Neue', avatarshape: 'circle',
 	copyrightyears: String( new Date().getFullYear() ), currentpage: '1', totalpages: '2', nextpage: '#', previouspage: '#', previouspost: '#', nextpost: '#',
 	searchresultcount: String( sample.posts.length ), tag: 'sample', urlsafetag: 'sample', tagurl: 'tag.html', tagurlchrono: 'tag.html', tagresultcount: String( sample.posts.length ),
@@ -525,7 +528,7 @@ async function prepare() {
 			}
 			const css = await fetchText( href );
 			const file = `assets/${ stylesheets.length + 1 }-${ basename( new URL( href ).pathname ).replace( /[^\w.-]/g, '' ).replace( /(\.css)?$/, '.css' ) }`;
-			writeFileSync( join( out, 'original', file ), css.replace( /url\(\s*(["']?)(?!data:|https?:|\/\/|#)([^"')]+)\1\s*\)/g, ( _, quote, path ) => `url(${ new URL( path, href ) })` ) );
+			writeFileSync( join( out, 'original', file ), withProtocol( css ).replace( /url\(\s*(["']?)(?!data:|https?:|\/\/|#)([^"')]+)\1\s*\)/g, ( _, quote, path ) => `url(${ new URL( path, href ) })` ) );
 			stylesheets.push( { href, file: `original/${ file }` } );
 			const media = link.match( /\smedia\s*=\s*("[^"]*"|'[^']*')/i )?.[ 1 ];
 			replaced.set( link, `<link rel="stylesheet" href="${ file }"${ media ? ` media=${ media }` : '' }>` );
@@ -589,6 +592,7 @@ async function prepare() {
 			return flags.static ? '' : locals.get( src || body ) ?? '';
 		} ).replace( /<iframe\b[^>]*src=["'](?:["']|[^"']*tumblr\.com)[^>]*>(?:\s*<\/iframe>)?/gi, '' );
 		replaced.forEach( ( to, from ) => ( page = page.replaceAll( from, to ) ) );
+		page = withProtocol( page );
 		// What a script puts there from Tumblr itself is no part of the design.
 		page += '\n<style>iframe[src*="tumblr.com"]{display:none!important}</style>\n';
 		page += flags.css && `\n<style>${ flags.css }</style>\n`;
@@ -660,6 +664,9 @@ async function prepare() {
 	}
 	console.log( `TUMBLR_PREPARED theme=${ theme }${ written ? ' (kept as it was)' : '' } original=${ join( out, 'original' ) } facts=${ join( out, 'facts.json' ) }` );
 }
+
+/** An address without a protocol, //host/path, leads nowhere in a page that is opened from disk. */
+const withProtocol = ( code ) => code.replace( /((?:href|src|srcset|poster)\s*=\s*["']?|url\(\s*["']?|@import\s+["'])\/\/(?=[\w-]+\.)/gi, '$1https://' );
 
 const DATES = {
 	dayofmonth: 'j', dayofmonthwithzero: 'd', dayofmonthsuffix: 'S', dayofweek: 'l', shortdayofweek: 'D', dayofweeknumber: 'N', dayofyear: 'z', weekofyear: 'W', month: 'F', shortmonth: 'M', monthnumber: 'n', monthnumberwithzero: 'm',
@@ -1289,7 +1296,8 @@ const MEASURE = `( () => {
 		range.selectNodeContents( walker.currentNode );
 		const box = range.getClientRects()[ 0 ];
 		if ( box && element.checkVisibility( { opacityProperty: true, visibilityProperty: true } ) ) all.push( walker.currentNode.textContent );
-		if ( text.length < 3 || text in found || ! box || box.width < 2 || ! element.checkVisibility( { opacityProperty: true, visibilityProperty: true } ) ) continue;
+		// Tumblr's list of notes became WordPress's comments, which look their own way.
+		if ( text.length < 3 || text in found || element.closest( '.notes' ) || ! box || box.width < 2 || ! element.checkVisibility( { opacityProperty: true, visibilityProperty: true } ) ) continue;
 		const style = getComputedStyle( element );
 		found[ text ] = { x: Math.round( box.left ), right: Math.round( box.right ), y: Math.round( box.top + box.height / 2 + scrollY ), size: style.fontSize, weight: style.fontWeight, style: style.fontStyle, color: style.color, family: style.fontFamily.split( ',' )[ 0 ].replace( /['"]/g, '' ), transform: style.textTransform };
 	}
@@ -1409,9 +1417,10 @@ function differences( original, theme, width ) {
 	// What runs out of the window is a fault of the original, and nothing beside or under it has a place to copy.
 	const faults = Object.values( original.boxes ).filter( ( { cut } ) => cut ).map( ( { y } ) => y );
 	let drift = 0, above;
-	// A column that moved as a whole is one difference, not one for every line in it.
-	const moves = Object.keys( original.found ).filter( ( text ) => theme.found[ text ] ).map( ( text ) => theme.found[ text ].x - original.found[ text ].x );
-	const usual = moves.find( ( move ) => moves.filter( ( other ) => other === move ).length > moves.length / 2 ) ?? 0;
+	// A column that moved as a whole is one difference, not one for every line in it. Centred lines are a pixel or two off.
+	const moves = Object.keys( original.found ).filter( ( text ) => theme.found[ text ] ).map( ( text ) => theme.found[ text ].x - original.found[ text ].x ).sort( ( one, two ) => one - two );
+	const middle = moves[ Math.floor( moves.length / 2 ) ];
+	const usual = moves.filter( ( move ) => Math.abs( move - middle ) <= 2 ).length > moves.length / 2 ? middle : 0;
 	if ( Math.abs( usual ) > 3 ) {
 		lines.push( `most of the text: ${ usual > 0 ? '+' : '' }${ usual }px sideways, left out below` );
 		sideways( 'most of the text', usual );

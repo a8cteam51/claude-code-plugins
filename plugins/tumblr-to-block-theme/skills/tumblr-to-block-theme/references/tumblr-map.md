@@ -28,6 +28,7 @@ Every tag and block that Automattic's Tumblr Theme Garden plugin knows, as WordP
 | Tumblr | Block |
 |---|---|
 | `{Title}` outside a post, `{block:ShowTitle}`, `{block:HideTitle}`, `{BlogURL}` | `core/site-title`, which links to the front page |
+| `{Name}` outside a post, the blog's username | no counterpart: the site title. An `@` before it stays off |
 | `{Description}` outside a post, `{block:ShowDescription}`, `{block:HideDescription}` | `core/site-tagline` |
 | `{PortraitURL…}`, `{block:ShowAvatar}`, `{block:HideAvatar}`, `{AvatarShape}` | `core/site-logo`; a round one gets its radius in `theme.json` |
 | `{HeaderImage}`, `{block:ShowHeaderImage}`, `{block:HideHeaderImage}`, `{block:StretchHeaderImage}`, `{block:NoStretchHeaderImage}` | `core/cover`, or a group's background image |
@@ -44,7 +45,7 @@ Every tag and block that Automattic's Tumblr Theme Garden plugin knows, as WordP
 | `/archive` | a page with `core/archives`, for the user to make: name it in the summary. Where the menu has a `core/page-list`, that list shows the page once it is made: no link of its own then, and say so |
 | `/ask`, `/submit`, `{AskLabel}`, `{SubmitLabel}`, `{block:AskEnabled}`, `{block:SubmissionsEnabled}`, `{block:SubmitEnabled}` | a link to a page with Jetpack's Form: name it in the summary |
 | `{CopyrightYears}`, "Powered by Tumblr" | leave out, or the site title |
-| The designer's credit | keep it, as a paragraph in the footer. One that is only in an HTML comment goes into the header of `style.css`, unless its terms ask for a link |
+| The designer's credit | keep it, as a paragraph in the footer. One that does not show with the options in their default, or is only in an HTML comment, goes into the header of `style.css`, unless its terms ask for a link |
 | `{lang:…}`, `{block:English}`, `{block:NotEnglish}` and the same for other languages | the English words |
 | `{Favicon}`, `{MetaDescription}`, `{CustomCSS}`, `{MobileAppHeaders}`, `{block:HideFromSearchEnabled}` | nothing: WordPress and its settings do these |
 
@@ -75,7 +76,7 @@ Tumblr shows no title on a photo, photoset, quote, audio or video post. The star
 | `{block:NewDayDate}`, `{block:SameDayDate}` | `core/post-date` on every post |
 | `{PostType}`, `{PostTypeNoun}` as a word | `core/post-terms` with `"term":"post_format"`. A text post has none |
 | `{PostType}`, `{TagsAsClasses}`, `{PostID}` in a class or an id | `format-<name>`, `tag-<slug>` and `post-<id>`, which WordPress puts on each post in a loop |
-| `{block:HasTags}`, `{block:Tags}`, `{TagURL}`, `{TagURLChrono}`, `{URLSafeTag}` | `core/post-terms` with `"term":"post_tag"`; `prefix` and `separator` are attributes. A `#` on every tag: `"prefix":"#","separator":" #"` |
+| `{block:HasTags}`, `{block:Tags}`, `{TagURL}`, `{TagURLChrono}`, `{URLSafeTag}` | `core/post-terms` with `"term":"post_tag"`; `prefix` and `separator` are attributes. A `#` on every tag: `"prefix":"#","separator":" #"`. More than one space between tags is `\u00a0` in the separator |
 | `{NoteCount}`, `{block:NoteCount}`, `{FormattedNoteCount}` | `core/post-comments-count`: the number alone |
 | `{NoteCountWithLabel}` | a row of `core/post-comments-count` and a paragraph, "notes", which is not a link; or `core/post-comments-link`, which says "2 comments" |
 | `{PostNotes…}`, `{block:PostNotes}`, `{PostNotesURL}` | `core/comments` |
