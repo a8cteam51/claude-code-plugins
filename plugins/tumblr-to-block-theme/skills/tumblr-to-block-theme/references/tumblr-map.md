@@ -28,6 +28,7 @@ Every tag and block that Automattic's Tumblr Theme Garden plugin knows, as WordP
 | Tumblr | Block |
 |---|---|
 | `{Title}` outside a post, `{block:ShowTitle}`, `{block:HideTitle}`, `{BlogURL}` | `core/site-title`, which links to the front page |
+| `{Name}` outside a post, the blog's username | no counterpart: the site title. An `@` before it stays off |
 | `{Description}` outside a post, `{block:ShowDescription}`, `{block:HideDescription}` | `core/site-tagline` |
 | `{PortraitURL…}`, `{block:ShowAvatar}`, `{block:HideAvatar}`, `{AvatarShape}` | `core/site-logo`; a round one gets its radius in `theme.json` |
 | `{HeaderImage}`, `{block:ShowHeaderImage}`, `{block:HideHeaderImage}`, `{block:StretchHeaderImage}`, `{block:NoStretchHeaderImage}` | `core/cover`, or a group's background image |
@@ -44,7 +45,7 @@ Every tag and block that Automattic's Tumblr Theme Garden plugin knows, as WordP
 | `/archive` | a page with `core/archives`, for the user to make: name it in the summary. Where the menu has a `core/page-list`, that list shows the page once it is made: no link of its own then, and say so |
 | `/ask`, `/submit`, `{AskLabel}`, `{SubmitLabel}`, `{block:AskEnabled}`, `{block:SubmissionsEnabled}`, `{block:SubmitEnabled}` | a link to a page with Jetpack's Form: name it in the summary |
 | `{CopyrightYears}`, "Powered by Tumblr" | leave out, or the site title |
-| The designer's credit | keep it, as a paragraph in the footer. One that is only in an HTML comment goes into the header of `style.css`, unless its terms ask for a link |
+| The designer's credit | keep it, as a paragraph in the footer. One that does not show with the options in their default, or is only in an HTML comment, goes into the header of `style.css`, unless its terms ask for a link |
 | `{lang:…}`, `{block:English}`, `{block:NotEnglish}` and the same for other languages | the English words |
 | `{Favicon}`, `{MetaDescription}`, `{CustomCSS}`, `{MobileAppHeaders}`, `{block:HideFromSearchEnabled}` | nothing: WordPress and its settings do these |
 
@@ -59,7 +60,7 @@ Post types are post formats. Each post in a loop has the class `format-<name>`, 
 | `{block:Photoset}`, `{block:Photos}`, `{Photoset…}`, `{PhotoCount}` | `gallery` | the first gallery block |
 | `{block:Quote}`, `{Quote}` | `quote` | the first quote block; `{Source}` is its `cite`. `{Length}`, a size by the quote's length, has no counterpart: use the short one, which is what the sample shows |
 | `{block:Link}` | `link` | the title, linked to the first address in the content by the starter's `functions.php`; `{Description}` is the content. `{Host}`, `{Author}` and `{Excerpt}` have no counterpart; `{block:Thumbnail}` and `{Thumbnail…}` are `core/post-featured-image` |
-| `{block:Chat}`, `{block:Conversation}`, `{block:Lines}` | `chat` | a paragraph per `{Line}`, its `{Label}` or `{Name}` in `strong`. `{Alt}` and `{UserNumber}` are `:nth-child()` on `.format-chat .wp-block-post-content > p` |
+| `{block:Chat}`, `{block:Conversation}`, `{block:Lines}` | `chat` | a paragraph per `{Line}`, its `{Label}` or `{Name}` in `strong`. Quotation marks around the line are CSS, in `layouts.md`. `{Alt}` and `{UserNumber}` are `:nth-child()` on `.format-chat .wp-block-post-content > p` |
 | `{block:Audio}`, `{block:AudioPlayer}`, `{block:AudioEmbed}`, `{AudioPlayer…}`, `{AudioEmbed…}`, `{RawAudioURL}`, `{ExternalAudioURL}`, `{block:ExternalAudio}` | `audio` | the first audio block |
 | `{TrackName}`, `{Artist}`, `{Album}`, `{AlbumArtURL}`, `{block:AlbumArt}` | `audio` | a `core/playlist` in the post shows these, if the author uses one |
 | `{block:Video}`, `{Video…}`, `{VideoEmbed…}`, `{block:VideoThumbnail}`, `{block:VideoThumbnails}`, `{VideoThumbnailURL}` | `video` | the first video or embed block |
@@ -75,7 +76,7 @@ Tumblr shows no title on a photo, photoset, quote, audio or video post. The star
 | `{block:NewDayDate}`, `{block:SameDayDate}` | `core/post-date` on every post |
 | `{PostType}`, `{PostTypeNoun}` as a word | `core/post-terms` with `"term":"post_format"`. A text post has none |
 | `{PostType}`, `{TagsAsClasses}`, `{PostID}` in a class or an id | `format-<name>`, `tag-<slug>` and `post-<id>`, which WordPress puts on each post in a loop |
-| `{block:HasTags}`, `{block:Tags}`, `{TagURL}`, `{TagURLChrono}`, `{URLSafeTag}` | `core/post-terms` with `"term":"post_tag"`; `prefix` and `separator` are attributes. A `#` on every tag: `"prefix":"#","separator":" #"` |
+| `{block:HasTags}`, `{block:Tags}`, `{TagURL}`, `{TagURLChrono}`, `{URLSafeTag}` | `core/post-terms` with `"term":"post_tag"`; `prefix` and `separator` are attributes. A `#` on every tag: `"prefix":"#","separator":" #"`. More than one space between tags is `\u00a0` in the separator |
 | `{NoteCount}`, `{block:NoteCount}`, `{FormattedNoteCount}` | `core/post-comments-count`: the number alone |
 | `{NoteCountWithLabel}` | a row of `core/post-comments-count` and a paragraph, "notes", which is not a link; or `core/post-comments-link`, which says "2 comments" |
 | `{PostNotes…}`, `{block:PostNotes}`, `{PostNotesURL}` | `core/comments` |
@@ -114,7 +115,7 @@ Parts of a date in different places or styles are one `core/post-date` each. `{T
 | `{block:Pagination}` | `core/query-pagination` |
 | `{block:PreviousPage}`, `{block:NextPage}`, `{PreviousPage}`, `{NextPage}` | `core/query-pagination-previous` and `-next`; the wording is `label`. `"paginationArrow":"arrow"` on the pagination adds → and ←, `"chevron"` adds » and « |
 | `{block:JumpPagination}`, `{block:CurrentPage}`, `{block:JumpPage}`, `{PageNumber}` | `core/query-pagination-numbers` |
-| `{CurrentPage}`, `{TotalPages}` | "Page 1 of 2" has no counterpart. `core/query-total` with `"displayType":"range-display"` says which posts are shown |
+| `{CurrentPage}`, `{TotalPages}` | "Page 1 of 2" is `<!-- wp:query-pagination-numbers {"className":"is-style-page-count"} /-->` in the pagination, after `add page-count`. Change the wording in `functions.php` |
 | `{block:PermalinkPagination}`, `{block:PreviousPost}`, `{block:NextPost}`, `{PreviousPost}`, `{NextPost}` | `core/post-navigation-link` |
 
 ## Options

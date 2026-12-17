@@ -4,7 +4,7 @@
  *
  *   tumblr.mjs prepare <theme.html> --name "<Theme name>" --out <dir> [--background #fff] [--title-color #222] [--accent #0c7db7] [--css '<rules>']
  *   tumblr.mjs sidebar --out <dir> left|right [--width 300px] [--gap 40px] [--band] [--edge [--inset 40px]] [--at middle|bottom] [--static] [--only single]
- *   tumblr.mjs add     --out <dir> masonry|photosets|keys
+ *   tumblr.mjs add     --out <dir> masonry|photosets|keys|page-count
  *   tumblr.mjs add     --out <dir> <new-name> --block core/group [--label "Snow"] [--style]
  *   tumblr.mjs crop    <picture> --out <dir> --box <left>,<top>,<width>,<height> --to <name>.png
  *   tumblr.mjs serve   --out <dir> [--port 9480] [--plugins jetpack,blocks/modal]
@@ -23,7 +23,7 @@
  * at the edge of the window, not beside a centred column, and --inset is the space left there. --at stands what it
  * holds in the middle or at the bottom of the window. With --static it scrolls away with the page. --only
  * names the templates that get it.
- * add copies a behaviour into the theme, as a script and a block style of its block. A new name with --block gets an
+ * add copies a behaviour into the theme, as a script or a filter and a block style of its block. A new name with --block gets an
  * empty script and an empty rule, wired in the same way. With --style it gets the rule alone.
  * crop cuts one piece out of a picture, such as an icon out of a sprite, into the theme's assets/images/.
  * serve runs the theme in WordPress Playground with the same sample posts, and the plugins that prepare found a use
@@ -195,7 +195,10 @@ function postData( post, index ) {
 	return {
 		index, type: post.type, images, lines: post.lines ?? [], tags: post.type === 'page' ? [] : sample.tags, isPage: post.type === 'page',
 		title: post.title, posttitle: post.title, postsummary: post.title, tweetsummary: post.title, mailsummary: post.title, sharestring: post.title,
-		body: content, caption: content, description: content, excerpt: 'A sample excerpt.', posttype: post.type, posttypenoun: post.type.replace( /^./, ( first ) => first.toUpperCase() ), postid: String( 100 - index ),
+		body: content, description: content,
+		// The other types have none: a theme with one caption block for all types relies on it.
+		caption: [ 'photo', 'photoset', 'audio', 'video' ].includes( post.type ) ? content : '',
+		excerpt: 'A sample excerpt.', posttype: post.type, posttypenoun: post.type.replace( /^./, ( first ) => first.toUpperCase() ), postid: String( 100 - index ),
 		permalink: 'single.html', relativepermalink: 'single.html', shorturl: 'single.html', tagsasclasses: sample.tags.join( ' ' ),
 		timeago: index >= 6 ? '1 week ago' : index ? `${ index + 1 } days ago` : '1 day ago', notecount: '2', notecountwithlabel: '2 notes', formattednotecount: '2 notes',
 		dayofmonth: String( date.getDate() ), dayofmonthwithzero: two( date.getDate() ), dayofmonthsuffix: 'th', dayofweek: part( { weekday: 'long' } ),
@@ -217,7 +220,7 @@ function postData( post, index ) {
 }
 
 const BLOG = {
-	title: sample.title, description: sample.description, metadescription: sample.description, name: 'sample', blogurl: 'https://example.com/', rss: '#', favicon: media( 'avatar.png' ),
+	title: sample.title, description: sample.description, metadescription: sample.description, name: 'sampleblog', blogurl: 'https://example.com/', rss: '#', favicon: media( 'avatar.png' ),
 	headerimage: '', backgroundcolor: flags.background, titlecolor: flags[ 'title-color' ], accentcolor: flags.accent, titlefont: 'Georgia', titlefontweight: 'bold', bodyfont: 'Helvetica Neue', avatarshape: 'circle',
 	copyrightyears: String( new Date().getFullYear() ), currentpage: '1', totalpages: '2', nextpage: '#', previouspage: '#', previouspost: '#', nextpost: '#',
 	searchresultcount: String( sample.posts.length ), tag: 'sample', urlsafetag: 'sample', tagurl: 'tag.html', tagurlchrono: 'tag.html', tagresultcount: String( sample.posts.length ),
@@ -525,7 +528,7 @@ async function prepare() {
 			}
 			const css = await fetchText( href );
 			const file = `assets/${ stylesheets.length + 1 }-${ basename( new URL( href ).pathname ).replace( /[^\w.-]/g, '' ).replace( /(\.css)?$/, '.css' ) }`;
-			writeFileSync( join( out, 'original', file ), css.replace( /url\(\s*(["']?)(?!data:|https?:|\/\/|#)([^"')]+)\1\s*\)/g, ( _, quote, path ) => `url(${ new URL( path, href ) })` ) );
+			writeFileSync( join( out, 'original', file ), withProtocol( css ).replace( /url\(\s*(["']?)(?!data:|https?:|\/\/|#)([^"')]+)\1\s*\)/g, ( _, quote, path ) => `url(${ new URL( path, href ) })` ) );
 			stylesheets.push( { href, file: `original/${ file }` } );
 			const media = link.match( /\smedia\s*=\s*("[^"]*"|'[^']*')/i )?.[ 1 ];
 			replaced.set( link, `<link rel="stylesheet" href="${ file }"${ media ? ` media=${ media }` : '' }>` );
@@ -589,6 +592,7 @@ async function prepare() {
 			return flags.static ? '' : locals.get( src || body ) ?? '';
 		} ).replace( /<iframe\b[^>]*src=["'](?:["']|[^"']*tumblr\.com)[^>]*>(?:\s*<\/iframe>)?/gi, '' );
 		replaced.forEach( ( to, from ) => ( page = page.replaceAll( from, to ) ) );
+		page = withProtocol( page );
 		// What a script puts there from Tumblr itself is no part of the design.
 		page += '\n<style>iframe[src*="tumblr.com"]{display:none!important}</style>\n';
 		page += flags.css && `\n<style>${ flags.css }</style>\n`;
@@ -661,6 +665,11 @@ async function prepare() {
 	console.log( `TUMBLR_PREPARED theme=${ theme }${ written ? ' (kept as it was)' : '' } original=${ join( out, 'original' ) } facts=${ join( out, 'facts.json' ) }` );
 }
 
+/** An address without a protocol, //host/path, leads nowhere in a page that is opened from disk. */
+const withProtocol = ( code ) => code
+	.replace( /((?:href|src|poster)\s*=\s*["']?|url\(\s*["']?|@import\s+["'])\/\/(?=[\w-]+\.)/gi, '$1https://' )
+	.replace( /srcset\s*=\s*("[^"]*"|'[^']*')/gi, ( list ) => list.replace( /(["',]\s*)\/\/(?=[\w-]+\.)/g, '$1https://' ) );
+
 const DATES = {
 	dayofmonth: 'j', dayofmonthwithzero: 'd', dayofmonthsuffix: 'S', dayofweek: 'l', shortdayofweek: 'D', dayofweeknumber: 'N', dayofyear: 'z', weekofyear: 'W', month: 'F', shortmonth: 'M', monthnumber: 'n', monthnumberwithzero: 'm',
 	year: 'Y', shortyear: 'y', ampm: 'a', capitalampm: 'A', '12hour': 'g', '12hourwithzero': 'h', '24hour': 'G', '24hourwithzero': 'H', minutes: 'i', seconds: 's', beats: 'B', timestamp: 'U',
@@ -676,7 +685,9 @@ function readDates( raw ) {
 
 /** The rows of tumblr-map.md for the tags this theme uses, with what is said around its tables. */
 function tagRows( raw ) {
-	const used = new Set( [ ...raw.matchAll( /\{\/?((?:block:)?[a-z0-9]+)[^{}\n]*\}/gi ) ].flatMap( ( [ , name ] ) => [ name, name.replace( /^(RGB|JSPlaintext|JS|Plaintext|URLEncoded)(?=[A-Z])/, '' ), name.replace( /^block:/i, '' ) ] ).map( ( name ) => name.toLowerCase() ) );
+	// {lang:Page CurrentPage of TotalPages} holds two more tags.
+	const translated = [ ...raw.matchAll( /\{lang:([^{}\n]+)\}/gi ) ].flatMap( ( [ , words ] ) => words.split( /\W+/ ) ).filter( Boolean ).map( ( word ) => [ word, word ] );
+	const used = new Set( [ ...raw.matchAll( /\{\/?((?:block:)?[a-z0-9]+)[^{}\n]*\}/gi ), ...translated ].flatMap( ( [ , name ] ) => [ name, name.replace( /^(RGB|JSPlaintext|JS|Plaintext|URLEncoded)(?=[A-Z])/, '' ), name.replace( /^block:/i, '' ) ] ).map( ( name ) => name.toLowerCase() ) );
 	const uses = ( row ) => {
 		// The table of dates has two pairs of columns.
 		const cells = row.split( '|' );
@@ -993,6 +1004,7 @@ const BEHAVIOURS = {
 	masonry: { block: 'core/post-template', styles: { masonry: 'Masonry' } },
 	photosets: { block: 'core/post-content', styles: { photosets: 'Photosets' } },
 	keys: { block: 'core/query', styles: { keys: 'Keyboard shortcuts' } },
+	'page-count': { block: 'core/query-pagination-numbers', styles: { 'page-count': 'Page count' } },
 };
 
 function add() {
@@ -1006,19 +1018,22 @@ function add() {
 	for ( const name of inputs ) {
 		const own = flags.block && ! BEHAVIOURS[ name ];
 		const behaviour = own ? { block: flags.block, styles: { [ name ]: flags.label ?? name.replace( /-/g, ' ' ).replace( /^./, ( first ) => first.toUpperCase() ) } } : BEHAVIOURS[ name ] ?? fail( `there is no behaviour ${ name }: ${ Object.keys( BEHAVIOURS ).join( ', ' ) }. A new one needs --block` );
+		const filter = join( ROOT, `behaviours/${ name }.php` );
+		// What PHP does has no script, and neither has a style.
+		const still = flags.style || ( ! own && existsSync( filter ) );
 		if ( existsSync( join( theme, `assets/js/${ name }.js` ) ) ) {
 			fail( `the theme has ${ name } already` );
 		}
 		const list = php.match( /\$stylesheets = array\(\n([\s\S]*?)\t\);/ )?.[ 1 ] ?? fail( `${ path } has no $stylesheets list any more: add ${ name } by hand from ${ join( ROOT, 'behaviours' ) }` );
 		const file = `${ behaviour.block.replace( '/', '-' ) }.css`;
 		const sheet = join( theme, 'assets/css/blocks', file );
-		if ( own && php.includes( `'name'  => '${ name }'` ) ) {
+		if ( php.includes( `'name'  => '${ name }'` ) ) {
 			fail( `the theme has ${ name } already` );
 		}
-		if ( ! flags.style ) {
+		if ( ! still ) {
 			mkdirSync( join( theme, 'assets/js' ), { recursive: true } );
 		}
-		flags.style || writeFileSync( join( theme, `assets/js/${ name }.js` ), own ? `/**\n * Says what it does, and what the page does without it.\n */\nfor ( const block of document.querySelectorAll( '.is-style-${ name }' ) ) {\n}\n` : readFileSync( join( ROOT, `behaviours/${ name }.js` ), 'utf8' ) );
+		still || writeFileSync( join( theme, `assets/js/${ name }.js` ), own ? `/**\n * Says what it does, and what the page does without it.\n */\nfor ( const block of document.querySelectorAll( '.is-style-${ name }' ) ) {\n}\n` : readFileSync( join( ROOT, `behaviours/${ name }.js` ), 'utf8' ) );
 		const style = join( ROOT, `behaviours/${ name }.css` );
 		const styled = own || existsSync( style );
 		const selector = `.wp-block-${ behaviour.block.replace( /^core\//, '' ).replace( '/', '-' ) }.is-style-${ name }`;
@@ -1041,7 +1056,7 @@ function ${ prefix }_behaviours() {
 add_action( 'init', '${ prefix }_behaviours' );
 `;
 		}
-		if ( ! flags.style && ! php.includes( `${ prefix }_behaviour_scripts` ) ) {
+		if ( ! still && ! php.includes( `${ prefix }_behaviour_scripts` ) ) {
 			php = `${ php.trimEnd() }
 
 /**
@@ -1068,9 +1083,12 @@ function ${ prefix }_behaviour_scripts( $html, $block ) {
 add_filter( 'render_block', '${ prefix }_behaviour_scripts', 10, 2 );
 `;
 		}
+		if ( ! own && existsSync( filter ) ) {
+			php = `${ php.trimEnd() }\n\n${ readFileSync( filter, 'utf8' ).replace( '<?php\n', '' ).replaceAll( '__PREFIX__', () => prefix ).replaceAll( '__SLUG__', () => slug ) }`;
+		}
 		const styles = Object.entries( behaviour.styles );
 		php = php.replace( `function ${ prefix }_behaviours() {\n`, ( start ) => start + styles.map( ( [ style, label ] ) => `\tregister_block_style(\n\t\t'${ behaviour.block }',\n\t\tarray(\n\t\t\t'name'  => '${ style }',\n\t\t\t'label' => __( '${ label }', '${ slug }' ),\n\t\t)\n\t);\n` ).join( '' ) )
-			.replace( '\t$scripts = array(\n', ( start ) => start + ( flags.style ? [] : styles ).map( ( [ style ] ) => `\t\t'${ style }' => '${ name }',\n` ).join( '' ) );
+			.replace( '\t$scripts = array(\n', ( start ) => start + ( still ? [] : styles ).map( ( [ style ] ) => `\t\t'${ style }' => '${ name }',\n` ).join( '' ) );
 		console.log( `TUMBLR_ADDED ${ name }: give ${ behaviour.block } the class ${ styles.map( ( [ style ] ) => `is-style-${ style }` ).join( ' or ' ) }, in its attributes and its HTML${ own ? `. The style is registered. Write its CSS in assets/css/blocks/${ file }, where ${ selector } is waiting${ flags.style ? '' : `, and its script in assets/js/${ name }.js, which does nothing yet` }${ behaviour.block === 'core/button' ? '. On a button the class is on the wrapper: the link or button itself is .wp-block-button__link inside it' : '' }` : '' }` );
 	}
 	// One column of arrows in each list, as WordPress's coding standard has it.
@@ -1280,7 +1298,8 @@ const MEASURE = `( () => {
 		range.selectNodeContents( walker.currentNode );
 		const box = range.getClientRects()[ 0 ];
 		if ( box && element.checkVisibility( { opacityProperty: true, visibilityProperty: true } ) ) all.push( walker.currentNode.textContent );
-		if ( text.length < 3 || text in found || ! box || box.width < 2 || ! element.checkVisibility( { opacityProperty: true, visibilityProperty: true } ) ) continue;
+		// Tumblr's list of notes became WordPress's comments, which look their own way.
+		if ( text.length < 3 || text in found || element.closest( '.notes' ) || ! box || box.width < 2 || ! element.checkVisibility( { opacityProperty: true, visibilityProperty: true } ) ) continue;
 		const style = getComputedStyle( element );
 		found[ text ] = { x: Math.round( box.left ), right: Math.round( box.right ), y: Math.round( box.top + box.height / 2 + scrollY ), size: style.fontSize, weight: style.fontWeight, style: style.fontStyle, color: style.color, family: style.fontFamily.split( ',' )[ 0 ].replace( /['"]/g, '' ), transform: style.textTransform };
 	}
@@ -1400,9 +1419,10 @@ function differences( original, theme, width ) {
 	// What runs out of the window is a fault of the original, and nothing beside or under it has a place to copy.
 	const faults = Object.values( original.boxes ).filter( ( { cut } ) => cut ).map( ( { y } ) => y );
 	let drift = 0, above;
-	// A column that moved as a whole is one difference, not one for every line in it.
-	const moves = Object.keys( original.found ).filter( ( text ) => theme.found[ text ] ).map( ( text ) => theme.found[ text ].x - original.found[ text ].x );
-	const usual = moves.find( ( move ) => moves.filter( ( other ) => other === move ).length > moves.length / 2 ) ?? 0;
+	// A column that moved as a whole is one difference, not one for every line in it. Centred lines are a pixel or two off.
+	const moves = Object.keys( original.found ).filter( ( text ) => theme.found[ text ] ).map( ( text ) => theme.found[ text ].x - original.found[ text ].x ).sort( ( one, two ) => one - two );
+	const middle = moves[ Math.floor( moves.length / 2 ) ];
+	const usual = moves.filter( ( move ) => Math.abs( move - middle ) <= 2 ).length > moves.length / 2 ? middle : 0;
 	if ( Math.abs( usual ) > 3 ) {
 		lines.push( `most of the text: ${ usual > 0 ? '+' : '' }${ usual }px sideways, left out below` );
 		sideways( 'most of the text', usual );

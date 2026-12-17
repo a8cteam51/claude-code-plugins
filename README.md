@@ -621,6 +621,8 @@ For a design that is plain HTML, or a theme that must match to the pixel, use ht
 # > Convert ~/Downloads/theme.html from Tumblr to a WordPress block theme called "Garden".
 ```
 
+To run it on the model it was tuned for, Opus 5.5 at medium effort, type the skill's name: `/tumblr-to-block-theme:tumblr-to-block-theme ~/Downloads/theme.html`. Asked for in words, it runs on the model of your session.
+
 ## exposed-files
 
 Find files on Team51 sites that **anyone can download** and that may hold private data: database dumps, WordPress exports, backup and migration archives, plugin exports, copies of `wp-config.php`, spreadsheets and logs. The [team51 CLI](https://github.com/a8cteam51/team51-cli) does the scanning; the skill runs it, explains what was found and how serious it is, and walks through the cleanup.

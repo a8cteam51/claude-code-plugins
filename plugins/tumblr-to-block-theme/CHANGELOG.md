@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.2] - 2026-12-17
+
+### Added
+- `add page-count`: "Page 1 of 2" in place of the page numbers.
+- CSS for quotation marks around the lines of a chat, and for photosets that show each photo at its own width.
+- How to lay out photos that are wider than the column of text.
+- The skill asks for Opus 5.5 at medium effort. Claude Code applies the model when you type the skill's name; otherwise the session keeps its own.
+
+### Fixed
+- `tags.md` lists the tags inside Tumblr's translated strings, such as `{lang:Page CurrentPage of TotalPages}`.
+- The render of the original loads fonts, stylesheets and pictures whose address starts with `//`. Their fonts were missing from it, so `check` compared with the wrong type.
+- The render gives a caption to photos, photosets, audio and video alone, as Tumblr does. Some themes showed text posts twice.
+- `check` leaves out the text of Tumblr's list of notes, and reports a page that moved sideways as one difference.
+
+### Changed
+- The starter's text wraps as the original's does, without `text-wrap-style: pretty`.
+
 ## [0.1.1] - 2026-12-17
 
 ### Added
