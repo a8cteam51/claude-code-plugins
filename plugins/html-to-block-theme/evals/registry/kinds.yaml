@@ -105,6 +105,7 @@ files:
     sections:
       "WooCommerce guide": reference
       "Before building": environment
+      "The store's pages and their states": environment
       "Stylesheets: WooCommerce's print after the theme's": environment
       "Templates": environment
       "Products": environment

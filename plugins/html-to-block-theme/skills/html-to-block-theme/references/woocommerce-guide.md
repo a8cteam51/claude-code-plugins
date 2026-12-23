@@ -10,6 +10,29 @@ Each passage says what it was checked with. Passages without a version were chec
 - **The Studio validator does not register WooCommerce's blocks.** It skips them and everything inside them, and still reports the rest as all valid: a cart page validated `0/0`, and a `page-cart` template counted only its parts. Validate in the site's own block editor (`agents/section-builder.md` § Validate). **(7.1.4)**
 - **The account and checkout pages refuse to be framed from another origin.** WooCommerce sends `X-Frame-Options: SAMEORIGIN` and `Content-Security-Policy: frame-ancestors 'self'` there, so a harness served from the design server cannot frame them: `h2bt.ready()` rejects with a cross-origin `SecurityError`. Load the harness from the WordPress origin (`visual-refinement.md` § What the harness cannot show), and for a logged-out state use a page with an isolated context, which has no session. A filled cart needs the same, because its state is in a cookie. **(7.1.4)**
 
+## The store's pages and their states
+
+A store answers all of these, whatever the design draws. Each gets a row in the blueprint (`SKILL.md` Phase 1, step 5), with its states.
+
+| Page | Template | States |
+|---|---|---|
+| Shop, and the product category, tag, brand and attribute archives | `archive-product`, for all of them unless the theme has the archive's own (`taxonomy-product_cat`, say) | several products, one, none |
+| Product search | `product-search-results` | results, nothing found |
+| Product | `single-product` | simple, on sale, with choices, grouped, external, out of stock; with no image and with several |
+| Cart | `page-cart` | empty, filled |
+| Checkout | `page-checkout` | guest, logged in, with errors (§ Checkout) |
+| Order confirmation | `order-confirmation` | a guest's order in its first ten minutes; after that, a form that asks for the order's email address |
+| My Account | none of WooCommerce's: the page's own (`page`, or `singular`) | logged out; logged in: dashboard, orders (none and some), one order, addresses, account details |
+| Mini-Cart, when the header has one | the part `mini-cart` | empty, filled |
+| Paying for an existing order (`order-pay`) | the checkout page's | the classic form, in a block theme too |
+
+- **A template the theme lacks is WooCommerce's own,** with the theme's header and footer, except on the checkout (§ Templates).
+- **`archive-product` does not answer a product search.** A theme that restyles the shop's grid in `archive-product` alone shows WooCommerce's own grid for `?s=…&post_type=product`. Share the grid as a part or a pattern between the two.
+- **An empty checkout is no state:** it redirects to the cart.
+- `sample-content.sh` makes the products, the two product categories and the order that these states need (`visual-refinement.md` § Content the design does not show). To see the form that asks for the email address, set the sample order's date an hour back. The account's logged-in states need a customer: make one, record it under `temporary` in `run.json`, and delete it.
+
+Seen on a store with WooCommerce 11.4.1 on WordPress 7.2, by asking each address which template answered. The logged-in states of the account were not looked at.
+
 ## Stylesheets: WooCommerce's print after the theme's
 
 - **A theme rule needs strictly higher specificity than WooCommerce's.** WooCommerce's block and classic stylesheets print after the theme's on-demand block stylesheets, so a rule that ties loses. Its form fields reach 0,4,1, its product button 0,3,0, and the Mini-Cart drawer's rows 0,4,1 (`table.wc-block-cart-items .wc-block-cart-items__row …`). Scope a restyle through the same chain. On account pages, `.woocommerce-page form .form-row input.input-text` is 0,3,2 and `.woocommerce-account main .woocommerce` 0,2,1. **(7.1.4)**
@@ -88,6 +111,8 @@ Each passage says what it was checked with. Passages without a version were chec
 - **Spacing WooCommerce adds:** `.wc-block-checkout` has a 24px top padding and `.wc-block-checkout__actions` a 36px bottom margin. "You are currently checking out as a guest." prints whenever guest checkout is allowed (`checkoutAllowsGuest`), whatever the sign-up settings. **(7.1.4)**
 - **Measure after the Store API answers.** The checkout first renders skeleton summary lines and a loading payment step, and re-renders when the Store API answers, one to three seconds later: the summary card grew by 74px and the payment step by 31px. **(7.1.4)**
 - **The error state can be shown without placing an order:** `wp.data.dispatch( 'wc/store/validation' ).showAllValidationErrors()`. **(7.1.4)**
+
+- **WooPayments remembers how its card fields look, and a deploy does not make it forget.** The card fields are in a frame that the theme's CSS does not reach. WooPayments copies colours, type and borders from the checkout's own fields, and the visitor's browser keeps that copy under a version stored in the option `wcpay_styles_cache_version`. A new version is made when the theme is switched, when a template, a template part or the global styles are saved in the Site Editor, when the Customizer is saved, and when WooPayments is updated. Changed theme files are none of these. So after a deploy that changes the checkout's form fields, type or colours, a shopper who has been there before gets the new checkout with the old card fields. Renew it on each environment after the deploy: **WooCommerce → Status → Tools → Clear WooPayments calculated styles**, or `wp option delete wcpay_styles_cache_version`, which is what that button does. The pull request lists it as a step for after the deploy. Read in WooPayments 11.3.0's source; not seen in a browser.
 
 ## My Account
 

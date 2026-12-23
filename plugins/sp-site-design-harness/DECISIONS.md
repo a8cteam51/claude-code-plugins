@@ -437,3 +437,18 @@ in `directions/assets/compare/`, so the local `directions/index.html` can
 show a picture older than the page it opens. A publish is not affected: it
 captures from what it stages. Left out because L0 changes are meant to cost
 no screenshot; the `Screenshots` line in provenance is what shows the age.
+
+## 2026-12-23 — Ask which store pages are designed, and name the rest
+
+A shop was flagged as repeating content and drawn as one static sample. The
+other pages a store answers (product, product search, cart, checkout,
+account, order confirmation) were in no list, so the build met them with
+nothing to say whether they had been forgotten.
+
+- **Asked, not assumed.** Step 0 asks which of them to design, in the one
+  batched question. With no answer only the listing is designed.
+- **What is not designed is named** under Open items in `views.md`, which
+  html-to-block-theme reads: each gets a blueprint row there, as the shop
+  plugin's own page in the design's type and colours.
+- **No new view type.** A chosen page is a Page row, and its second state is
+  a state file like any other. Real listings stay in BACKLOG.

@@ -98,6 +98,18 @@
  *                                  fifty items, and counts gives the full numbers. For the
  *                                  first three, elements that are not rendered are read too:
  *                                  a closed menu's button needs its name once the menu opens.
+ *   h2bt.faults( index[, root] )   what is broken in one pane's page, with nothing to compare it
+ *                                  to: for content the design does not show. overflow and past
+ *                                  as in pages(), and four lists: overlaps (two texts, or a text
+ *                                  and a control, drawn over each other), cut (text that ends at
+ *                                  the edge of a box, or of the page, that hides the rest; how
+ *                                  says clipped, ellipsis or clamped), broken_words (a word
+ *                                  split over two lines with no hyphen) and empty (a block that
+ *                                  takes up room and shows nothing). Each list holds its first
+ *                                  twenty items, and counts gives the full numbers. What is
+ *                                  fixed or sticky, hidden, or for screen readers only is left
+ *                                  out of overlaps. It finds, and does not judge: a card that
+ *                                  cuts its excerpt on purpose is listed too.
  *   h2bt.weight( index[, options] )
  *                                  what one pane's page sends on a first load, and no loading
  *                                  time: kb by type (text as gzip would send it, which a local
@@ -621,6 +633,259 @@
 				empty_text: emptyText.slice( 0, SHOWN ),
 			};
 		},
+		faults: ( doc, win, options ) => {
+			const root = options.root ? doc.querySelector( options.root ) : doc.body;
+			if ( ! root ) {
+				return null;
+			}
+			const SHOWN = 20;
+			const SLACK = 2;
+			const FIELD = 'input, select, textarea';
+			const page = doc.documentElement;
+			const styles = new Map();
+			const styleOf = ( element ) => styles.get( element ) || ( styles.set( element, win.getComputedStyle( element ) ), styles.get( element ) );
+			const describe = ( element ) => element.tagName.toLowerCase()
+				+ ( element.id ? '#' + element.id : '' )
+				+ ( typeof element.className === 'string' && element.className.trim() ? '.' + element.className.trim().split( /\s+/ ).slice( 0, 2 ).join( '.' ) : '' );
+			const where = ( element ) => {
+				const anchor = element.id || element.className ? null : element.parentElement && element.parentElement.closest( '[id], [class]' );
+				return describe( element ) + ( anchor ? ' in ' + describe( anchor ) : '' );
+			};
+			const words = ( text ) => text.replace( /\s+/g, ' ' ).trim().slice( 0, 60 );
+			const meet = ( one, two ) => ( {
+				left: Math.max( one.left, two.left ),
+				right: Math.min( one.right, two.right ),
+				top: Math.max( one.top, two.top ),
+				bottom: Math.min( one.bottom, two.bottom ),
+			} );
+			const OPEN = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
+			// lost is what stays out of reach: a box that scrolls hides text only until it is scrolled.
+			const ALL = { ...OPEN, lost: { ...OPEN, by: {} } };
+			const seen = ( element ) => element.checkVisibility( { opacityProperty: true, visibilityProperty: true } );
+
+			// What the boxes around an element let through. An absolute element is held by the box it
+			// is placed in, not by those between, and a fixed one by none. body and html hand their
+			// overflow to the window, which is measured apart.
+			const held = new Map();
+			const outside = ( element ) => {
+				const position = styleOf( element ).position;
+				if ( position === 'fixed' ) {
+					return ALL;
+				}
+				let holder = element.parentElement;
+				while ( position === 'absolute' && holder && holder !== page && styleOf( holder ).position === 'static' && styleOf( holder ).transform === 'none' ) {
+					holder = holder.parentElement;
+				}
+				return holder ? inside( holder ) : ALL;
+			};
+			const inside = ( element ) => {
+				if ( element === doc.body || element === page ) {
+					return ALL;
+				}
+				if ( ! held.has( element ) ) {
+					const style = styleOf( element );
+					let clip = outside( element );
+					if ( style.display !== 'inline' && ( style.overflowX !== 'visible' || style.overflowY !== 'visible' ) ) {
+						const box = element.getBoundingClientRect();
+						const lost = { ...clip.lost, by: { ...clip.lost.by } };
+						// Each axis on its own: hidden sideways makes the other one compute to auto.
+						[ [ style.overflowX, 'left', 'right' ], [ style.overflowY, 'top', 'bottom' ] ].forEach( ( [ value, start, end ] ) => {
+							if ( value === 'auto' || value === 'scroll' ) {
+								lost[ start ] = -Infinity;
+								lost[ end ] = Infinity;
+							} else if ( value !== 'visible' ) {
+								if ( box[ start ] > lost[ start ] ) {
+									lost[ start ] = box[ start ];
+									lost.by[ start ] = element;
+								}
+								if ( box[ end ] < lost[ end ] ) {
+									lost[ end ] = box[ end ];
+									lost.by[ end ] = element;
+								}
+							}
+						} );
+						clip = { ...meet( clip, box ), lost };
+					}
+					held.set( element, clip );
+				}
+				return held.get( element );
+			};
+			// Text for screen readers only is in a box of one pixel, or cut to nothing.
+			const unread = ( element ) => {
+				for ( let one = element; one && one !== page; one = one.parentElement ) {
+					const style = styleOf( one );
+					if ( style.clipPath === 'inset(50%)' || ( style.position === 'absolute' && /^rect\(\s*[01]px,?\s*[01]px,?\s*[01]px,?\s*[01]px\s*\)$/.test( style.clip ) ) ) {
+						return true;
+					}
+					if ( style.overflowX !== 'visible' && one.offsetWidth <= 1 && one.offsetHeight <= 1 ) {
+						return true;
+					}
+				}
+				return false;
+			};
+			const floats = ( element ) => {
+				for ( let one = element; one && one !== page; one = one.parentElement ) {
+					if ( [ 'fixed', 'sticky' ].includes( styleOf( one ).position ) ) {
+						return true;
+					}
+				}
+				return false;
+			};
+			const blockOf = ( element ) => {
+				let block = element;
+				while ( block !== doc.body && styleOf( block ).display.startsWith( 'inline' ) ) {
+					block = block.parentElement;
+				}
+				return block;
+			};
+
+			const items = [];
+			const cut = new Map();
+			const brokenWords = [];
+			const walker = doc.createTreeWalker( root, NodeFilter.SHOW_TEXT );
+			const range = doc.createRange();
+			for ( let node = walker.nextNode(); node; node = walker.nextNode() ) {
+				const element = node.parentElement;
+				if ( ! node.nodeValue.trim() || element.closest( 'script, style, noscript, template, select, textarea' ) || ! seen( element ) || unread( element ) ) {
+					continue;
+				}
+				range.selectNodeContents( node );
+				const lines = [ ...range.getClientRects() ].filter( ( line ) => line.width > 0 && line.height > 0 );
+				if ( ! lines.length ) {
+					continue;
+				}
+				const clip = inside( element );
+				const block = blockOf( element );
+				const shown = [];
+				let kept = 0;
+				let edge = '';
+				lines.forEach( ( line ) => {
+					// A line's box is taller than its letters, so a tight frame may take some of it.
+					const visible = ( part ) => part.right - part.left > 0 && part.bottom - part.top >= line.height * 0.3;
+					const seenNow = meet( line, clip );
+					if ( visible( seenNow ) ) {
+						// The letters fill about the middle of the box.
+						shown.push( meet( seenNow, { ...OPEN, top: line.top + line.height * 0.2, bottom: line.bottom - line.height * 0.2 } ) );
+						if ( ! floats( element ) && seenNow.right > page.clientWidth + SLACK && seenNow.left < page.clientWidth && page.scrollWidth <= page.clientWidth ) {
+							edge = 'page';
+						}
+					}
+					const reachable = meet( line, clip.lost );
+					kept += visible( reachable ) ? 1 : 0;
+					if ( line.right > clip.lost.right + SLACK ) {
+						edge = edge || 'right';
+					} else if ( line.left < clip.lost.left - SLACK ) {
+						edge = edge || 'left';
+					} else if ( reachable.bottom - reachable.top < line.height * 0.7 ) {
+						edge = edge || ( line.bottom > clip.lost.bottom ? 'bottom' : 'top' );
+					}
+				} );
+				// None of it can be reached: a closed panel, a slide that is not up.
+				if ( ! kept ) {
+					continue;
+				}
+				if ( edge && ! cut.has( block ) ) {
+					const holder = clip.lost.by[ edge ] || block;
+					const clamp = [ block, holder ].some( ( one ) => styleOf( one ).webkitLineClamp !== 'none' );
+					const dots = [ block, holder ].some( ( one ) => styleOf( one ).textOverflow === 'ellipsis' );
+					cut.set( block, { el: where( block ), text: words( block.textContent ), how: edge === 'page' ? 'page edge' : ( clamp ? 'clamped' : ( dots ? 'ellipsis' : 'clipped' ) ), by: edge === 'page' ? 'the window' : where( holder ) } );
+				}
+				if ( lines.length > 1 && styleOf( element ).hyphens !== 'auto' ) {
+					for ( const { 0: word, index } of node.nodeValue.matchAll( /[^\s\-\u00AD\u200B\u2010-\u2014/?&=]{4,}/g ) ) {
+						// Written without spaces, these scripts break between any two characters.
+						if ( /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u.test( word ) ) {
+							continue;
+						}
+						range.setStart( node, index );
+						range.setEnd( node, index + word.length );
+						const parts = [ ...range.getClientRects() ].filter( ( part ) => part.width > 0 );
+						if ( parts.some( ( part ) => part.top > parts[ 0 ].top + parts[ 0 ].height / 2 ) ) {
+							brokenWords.push( { word: word.slice( 0, 60 ), el: where( block ) } );
+						}
+					}
+				}
+				if ( shown.length && ! floats( element ) ) {
+					// A badge covers what is under it with its background, not only with its letters.
+					const badge = styleOf( block ).position === 'absolute' && ! /^(transparent|rgba\(.*, 0\))$/.test( styleOf( block ).backgroundColor );
+					items.push( { element, block, text: words( node.nodeValue ), rects: badge ? [ meet( block.getBoundingClientRect(), outside( block ) ) ] : shown } );
+				}
+			}
+			[ ...root.querySelectorAll( 'button, [role="button"], .wp-element-button, ' + FIELD ) ].forEach( ( element ) => {
+				if ( element.type === 'hidden' || ! seen( element ) || unread( element ) || floats( element ) ) {
+					return;
+				}
+				const box = meet( element.getBoundingClientRect(), outside( element ) );
+				if ( box.right - box.left > SLACK && box.bottom - box.top > SLACK ) {
+					items.push( { element, control: true, field: element.matches( FIELD ), text: words( element.textContent || element.value || element.getAttribute( 'aria-label' ) || '' ), rects: [ box ] } );
+				}
+			} );
+
+			// What lies wholly in a form field belongs to it: its label, an icon, a button at its end.
+			const within = ( small, large ) => small.left >= large.left - SLACK && small.right <= large.right + SLACK && small.top >= large.top - SLACK && small.bottom <= large.bottom + SLACK;
+			const pieces = items.flatMap( ( item ) => item.rects.map( ( rect ) => ( { item, rect } ) ) ).sort( ( one, two ) => one.rect.top - two.rect.top );
+			const overlaps = new Map();
+			pieces.forEach( ( one, index ) => {
+				for ( let next = index + 1; next < pieces.length && pieces[ next ].rect.top < one.rect.bottom - SLACK; next++ ) {
+					const two = pieces[ next ];
+					const [ a, b ] = [ one.item, two.item ];
+					if ( a.element.contains( b.element ) || b.element.contains( a.element ) || ( a.block && a.block === b.block ) ) {
+						continue;
+					}
+					const both = meet( one.rect, two.rect );
+					if ( both.right - both.left <= SLACK || both.bottom - both.top <= SLACK ) {
+						continue;
+					}
+					if ( ( a.field && within( two.rect, one.rect ) ) || ( b.field && within( one.rect, two.rect ) ) ) {
+						continue;
+					}
+					// A label over its own field, and two texts of one pair of blocks, count once.
+					if ( [ [ a, b ], [ b, a ] ].some( ( [ field, other ] ) => field.field && field.element.labels && [ ...field.element.labels ].some( ( label ) => label.contains( other.element ) ) ) ) {
+						continue;
+					}
+					const key = [ a.block || a.element, b.block || b.element ];
+					const known = overlaps.get( key[ 0 ] ) || new Map();
+					if ( ! known.has( key[ 1 ] ) ) {
+						known.set( key[ 1 ], {
+							a: { el: where( key[ 0 ] ), text: a.text },
+							b: { el: where( key[ 1 ] ), text: b.text },
+							px: [ Math.round( both.right - both.left ), Math.round( both.bottom - both.top ) ],
+							at: Math.round( both.top + win.scrollY ),
+						} );
+						overlaps.set( key[ 0 ], known );
+					}
+				}
+			} );
+			const crossed = [ ...overlaps.values() ].flatMap( ( known ) => [ ...known.values() ] );
+
+			// A block that takes up room and shows nothing: a frame whose picture is missing, a list
+			// with no entries, a group kept open by its padding. Only the outermost one is named.
+			const SHOWS = 'img, svg, picture, video, audio, canvas, iframe, object, embed, hr, button, progress, meter, ' + FIELD;
+			const isEmpty = ( element ) => ! element.textContent.trim() && ! element.matches( SHOWS ) && ! element.querySelector( SHOWS );
+			const empty = [ ...root.querySelectorAll( '[class*="wp-block-"], [class*="wc-block-"]' ) ].filter( ( element ) => {
+				// One laid over the page (a layer for badges, a holder for notices) takes no room.
+				if ( element.closest( '.wp-block-spacer, .wp-block-separator, [aria-hidden="true"], svg' ) || [ 'absolute', 'fixed' ].includes( styleOf( element ).position ) || ! isEmpty( element ) || ! seen( element ) || unread( element ) ) {
+					return false;
+				}
+				const parent = element.parentElement.closest( '[class*="wp-block-"], [class*="wc-block-"]' );
+				return element.offsetWidth > 1 && element.offsetHeight > 1 && ! ( parent && root.contains( parent ) && isEmpty( parent ) );
+			} ).map( ( element ) => {
+				const drawn = [ element, ...element.querySelectorAll( '*' ) ].some( ( one ) => styleOf( one ).backgroundImage !== 'none' );
+				return { el: where( element ), size: [ element.offsetWidth, element.offsetHeight ], ...( drawn ? { background_image: true } : {} ) };
+			} );
+
+			const cutTexts = [ ...cut.values() ];
+			const overflow = page.scrollWidth - page.clientWidth;
+			return {
+				w: win.innerWidth,
+				overflow,
+				...( overflow > 0 ? { past: [ ...doc.body.querySelectorAll( '*' ) ].filter( ( element ) => element.getBoundingClientRect().right > page.clientWidth + 0.5 ).slice( 0, 8 ).map( describe ) } : {} ),
+				counts: { overlaps: crossed.length, cut: cutTexts.length, broken_words: brokenWords.length, empty: empty.length },
+				overlaps: crossed.slice( 0, SHOWN ),
+				cut: cutTexts.slice( 0, SHOWN ),
+				broken_words: brokenWords.slice( 0, SHOWN ),
+				empty: empty.slice( 0, SHOWN ),
+			};
+		},
 		weight: async ( doc, win, options ) => {
 			const density = options.density || ( win.innerWidth < 768 ? 2 : 1 );
 			const kb = ( bytes ) => Math.round( bytes / 1024 );
@@ -974,6 +1239,9 @@
 		},
 		domFacts( index, root ) {
 			return this.probe( index, 'domFacts', { root } );
+		},
+		faults( index, root ) {
+			return this.probe( index, 'faults', { root } );
 		},
 		weight( index, options ) {
 			return this.probe( index, 'weight', options );
