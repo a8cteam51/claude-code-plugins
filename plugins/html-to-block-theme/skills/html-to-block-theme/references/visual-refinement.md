@@ -41,6 +41,7 @@ Open one tab on the harness:
 | `await h2bt.compareText( options )` | Pairs the text of `a` and `b` (the first pane of each, in a strip too) and returns only the differences, text that only one pane has included (§ Compare text, not elements). |
 | `await h2bt.compareLayout( options )` | Says where the same words and pictures stand in `a` and `b`: what `moved` sideways, the `gaps` between neighbours that differ, the `types` that differ, and what only one page has (`only_a`, `only_b`). It pairs by content and not by order, and one cause is one entry with a `count`. For the block editor (§ The editor canvas). Options: `a`, `b` or `root` (selectors), `tolerance` (pixels, 8 by default), `types: false` to leave the type out. |
 | `await h2bt.domFacts( index[, root] )` | Lists what one pane's DOM says without judgement, as `duplicate_ids`, `unnamed`, `empty_links` and `empty_text`, each holding its first fifty items, with the full numbers in `counts`. § Checks to run before the final validation says what each holds. `index` is a number, or `'a'` or `'b'`; `root` is a selector that narrows it, such as `'main'`. |
+| `await h2bt.faults( index[, root] )` | Lists what is broken in one pane's page, with no original to compare it to: sideways `overflow`, `overlaps`, `cut` text, `broken_words` and `empty` blocks, each list holding its first twenty items, with the full numbers in `counts`. § Content the design does not show says how to read it. |
 | `await h2bt.weight( index[, options] )` | Says what one pane's page sends on a first load: `kb` by type, the five `largest` files, the `fonts`, the `failed` requests, and `oversized`, the images sent larger than they are drawn. It gives no loading time. Call it after `ready()` on a page loaded at the width in question, before `prepare()`, `resize()` or `sweep()`. § What a page sends says how to read it. |
 | `await h2bt.sweep( widths, task[, height] )` | Resizes to each width in turn and runs a task (§ Sweep widths in one call). |
 | `await h2bt.saveRendered( index, name )` | Stores one pane's page as the browser drew it, through the sink, for a mirrored page that its scripts draw (`live-site-guide.md`). After `ready()` and before `prepare()`. |
@@ -174,6 +175,47 @@ Each of these can require a markup change, so they belong before the last valida
 | `kb` | Goes in the report beside the design's, unjudged. Text is counted as gzip would send it. A build that sends more scripts or styles than its design says which block or plugin they come from. The design's images are the originals, so its `image` is no target, and its `oversized` is not read. |
 
 **Take no loading time from a local site, and fix nothing because of one.** Studio sends text uncompressed and has no page cache. On one build, over a throttled connection, the first screen's text was painted before the HTML of the picture above it had arrived, and then moved: a layout shift of 0.44, where 0.25 is already poor. With the same page sent through gzip it was 0.004. The loading times are measured on the host, after the site is delivered.
+
+## Content the design does not show
+
+A design shows its content at its best: short titles, a picture for each entry, a full list. The site's owner will add the rest. A comparison with the design cannot find what breaks then, because the design has nothing to compare with.
+
+1. **Add the samples,** once every view is built. Record them under `temporary` in `run.json` first.
+
+   ```bash
+   bash "<plugin-root>/scripts/sample-content.sh" add --site-path "<site-path>"
+   # VIEW post-long-title http://localhost:8881/…
+   # H2BT_SAMPLES_OK posts=3 products=7 orders=1 views=23
+   ```
+
+   It makes posts with a long title, no featured image and no excerpt, and a category with one entry and one with none. With WooCommerce active it also makes a product with a long name, six images and a long description, one on sale, out of stock, with no image, sold elsewhere, grouped, and with three attributes; a product category with one product and one with none; and a guest's order. It sends no mail, webhook or outside request, and schedules nothing that would.
+2. **Check each address it prints, and every other view that lists posts or products:** the homepage, the posts index, a related-entries row. The sample posts are the newest, and the sample products are featured and first in the default order, so such lists show them. Load the harness with the address as `a` and sweep the run's widths:
+
+   ```js
+   await h2bt.ready(); await h2bt.prepare();
+   await h2bt.sweep( [ 1440, 768, 390, 320 ], () => h2bt.faults( 'a' ) );
+   ```
+
+   In a store, load the harness from the WordPress origin in a context that is not logged in. Check `cart` first, while it is empty. Then open the two `cart-add-…` addresses in that same context, which fill it, and check `cart` again and `checkout`.
+3. **Look at each once,** at desktop and phone width. The harness does not judge a crop, a stretched picture or an awkward gap. The sample images have a frame and a cross, in six shapes, so that what a crop takes away shows.
+4. **Fix the theme, not the sample,** and check again.
+5. **Remove the samples.** It must end `left=0`. It finds them by a mark, so it also works after a run that was interrupted. In a store, WooCommerce has to be active.
+
+   ```bash
+   bash "<plugin-root>/scripts/sample-content.sh" remove --site-path "<site-path>"
+   ```
+
+| In the answer | What it is |
+|---|---|
+| `overflow`, `past` | The page is wider than the window, and the elements that reach past it. Always a fault. |
+| `overlaps` | Two texts, or a text and a control, drawn over each other: `a`, `b`, the size of the shared area in `px`, and how far down the page (`at`). A fault unless the design draws it so. What is fixed or sticky is left out, so look at a sticky bar yourself. |
+| `cut` | Text that ends at the edge of a box, or of the page, that hides the rest. `how` is `clipped`, `page edge`, `ellipsis` or `clamped`. The last two are often meant: a card that shows two lines of an excerpt. A title or a price that is cut is a fault. |
+| `broken_words` | A word split over two lines with no hyphen. In a narrow card or a large heading, reduce the size or widen the column before changing how words break. |
+| `empty` | A block that takes up room and shows nothing: the frame of a missing picture, a group kept open by its padding. `background_image` marks one that may be a picture. |
+
+A post type of the site's own gets no samples from the script. Make the same cases by hand for each one that a template lists or shows, record them under `temporary`, and delete them afterwards.
+
+Checked on WordPress 7.2 with WooCommerce 11.4.1 and Ipsum, a theme WordPress ships: a long category name, the gallery of a product with six images, the grouped product's table, the three-attribute form and the filled cart each ran off the page at 320px. No whole build has run with this step.
 
 ## The editor canvas
 

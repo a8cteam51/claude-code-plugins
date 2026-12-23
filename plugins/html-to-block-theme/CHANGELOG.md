@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.34.0] - 2026-12-23
+
+A build is checked with content its design does not show, and a store's pages are planned whether or not the design draws them. Until now a build was compared only with its design, so a long title, a missing picture or an empty list was first seen by the site's owner, and a store's undrawn pages were found at the end or not at all.
+
+### Added
+- **`sample-content.sh`** adds posts, products and one order that show the cases designs leave out, prints the addresses to look at, and removes all of it again. It sends no mail, webhook or outside request, and schedules nothing that would. It finds its samples by a mark, so it also cleans up after a run that was interrupted.
+- **`h2bt.faults()` in the comparison harness** says what is broken in a page with no original to compare it to: sideways overflow, texts and controls drawn over each other, cut text, words broken over two lines, and blocks that take up room and show nothing.
+- **Phase 4 uses both,** on every template that lists or shows posts or products, and the report says what broke (`visual-refinement.md` § Content the design does not show).
+- **Every page a store answers gets a blueprint row, with its states** (`woocommerce-guide.md` § The store's pages and their states): a stand-in, or WooCommerce's own template. The summary and the report name those with no design behind them.
+- **`store-inventory.sh`, for a live store:** what its extensions and its old theme print through the hooks of WooCommerce's classic templates, what becomes of each on block pages, and what each extension declares for the cart and checkout blocks (`live-site-guide.md` § A live store: what its extensions print). `store-inventory.php` can be run on a host as it is.
+- **WooPayments' card fields keep their old look after a deploy** for shoppers who come back. The WooCommerce guide says why and which button renews it, and `change-built-theme` sends a restyle there.
+
+### Checked
+- On a new site with WordPress 7.2, WooCommerce 11.4.1 and the Ipsum theme. Every address the script prints, and the cart both empty and filled, was checked at 1440, 390 and 320px in headless Chrome. The check found a long category name, a six-image gallery, a grouped product's table, a three-attribute form and the filled cart running off the page. Screenshots of three of the pages agreed with it.
+- On a page made for the purpose: all seven faults in it were reported, and none of ten lookalikes (tight headings, a label inside its field, a closed panel, a sideways scroller, hyphenated and Japanese text).
+- All 47 tables of the database, and the uploads folder, before the samples and after their removal: the same, but for one option that was written again with the same value.
+- With WooCommerce off, over leftovers of an earlier run, and with nothing to remove.
+- The inventory's verdicts, by printing a mark from every hook of the classic templates: none of the 64 it calls `gone` appeared on the block cart or checkout. It also ran on a local copy of a store with 13 extensions.
+
+### Not checked
+- No whole build has run with these steps, and no live store has been rebuilt with the inventory.
+- The WooPayments passage was read in WooPayments 11.3.0's source and not seen in a browser.
+- `faults()` was not run in the block editor's canvas.
+
 ## [0.33.0] - 2026-12-16
 
 A live site whose pages are drawn by scripts can be planned from what a visitor sees. Until now the script-free copy and the reading aid were made from the page's own HTML, which on such a site is a template or an empty element, and nothing said so.

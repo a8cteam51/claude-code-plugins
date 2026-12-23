@@ -104,11 +104,42 @@ Routes, REST endpoints, script-driven regions, third-party scripts, redirects. P
 - **A page builder's stored page templates.** Pages a page builder made store its own template (`elementor_header_footer`, say), which the new theme does not offer. `write-page.sh` clears such a template before it writes the page, stores the one it was given, and says so: its sentinel ends with `replaced_template=<old>`. Record each for the migration, where the same pages change on production.
 - **The document head is part of the inventory.** From a logged-out request of each view on the original and on the build, compare the `title` elements (there is exactly one), the description, the canonical link, the robots tag and the social image. Say of each difference whether the rebuild or the environment makes it. A defect both share goes on the "found, not changed" list (§ Defects of the original). From a QA pass on one rebuild, which found views with no social image, an entry that reused its archive's description and a listing with two `title` elements; which of them the rebuild introduced was not established.
 
+## A live store: what its extensions print
+
+A store's extensions print through hooks in WooCommerce's classic templates: a delivery date in the checkout, a badge on a product card, a message on the cart. The block cart and checkout run none of the hooks of the classic ones, and nothing says so when the theme is replaced. List them before the blueprint is written, on a copy of the store that has its plugins active:
+
+```bash
+bash "<plugin-root>/scripts/store-inventory.sh" --site-path "<site-path>"
+# PAGE checkout shortcode
+# PLUGIN uncertain some-extension/some-extension.php
+# HOOK gone woocommerce_before_checkout_form plugin:some-extension Some_Class::notice priority=10 template=checkout/form-checkout.php
+# H2BT_STORE_OK woocommerce=<v> compatible=<n> incompatible=<n> uncertain=<n> gone=<n> runs=<n> kept=<n> depends=<n> fields=<n>
+```
+
+It reads and changes nothing. With no copy of the store, and leave to read production (§ What to ask, and when), whoever has access to the host runs `scripts/store-inventory.php` there with `wp eval-file`.
+
+| Line | What it says |
+|---|---|
+| `PAGE` | What the live cart and checkout are made of. On `blocks`, the live store already does without every `gone` line, and the rebuild loses nothing there. On `shortcode`, it prints them today. |
+| `HOOK gone` | The block cart and checkout do not run this hook. |
+| `HOOK runs` | WooCommerce's block code names the hook; the file after `in=` says when. On a product archive they run only for the collection that shows the page's own products. |
+| `HOOK kept` | On the account page, or the page that pays for an existing order. Both are the classic ones in a block theme too. |
+| `HOOK depends` | On the block a template uses: the product gallery, the tabs and the classic add-to-cart form draw the old template with its hooks, and other blocks do not. Try it on the built template. |
+| `FIELDS` | The extension changes the classic checkout form's fields. The block checkout does not read these three filters; it does read `woocommerce_default_address_fields`. |
+| `PLUGIN` | What the extension's author declares for the cart and checkout blocks. `uncertain` means that it declares nothing, which is no evidence either way. `compatible` is a declaration, not a test, and such an extension often has a `gone` line because it prints the same thing in a block of its own. |
+
+- **Say what becomes of each `gone`, `depends` and `FIELDS` line** in the blueprint. Find out what it prints from the live page first: some print nothing a visitor sees. Then, in this order: the extension's own block or setting for the block checkout; for a field, WooCommerce's additional checkout fields; the classic cart and checkout kept as shortcodes in the new theme, styled to the design; or the loss, accepted by the user. The last two are the user's to choose, so the summary names them.
+- **It does not see everything.** A callback that an extension adds only while it answers a page (on `wp` or `template_redirect`) is not in the list. Neither is a plugin that does not declare itself a WooCommerce extension, in the `PLUGIN` lines. Compare the live cart, checkout and one product of each kind with the built ones as well.
+- **Read the old theme's `woocommerce/` folder.** Its files replace WooCommerce's classic templates, and what they add goes with the theme.
+
+Checked with WooCommerce 11.4.1 on WordPress 7.2, by printing a mark from each hook of the classic templates: none of the 64 that the script calls `gone` appeared on the block cart, empty or filled, or on the block checkout. Three of them, in `checkout/terms.php`, still print on the page that pays for an existing order. No live store has been rebuilt with this list yet.
+
 ## When the build site is a clone of production
 
 A rebuild is often built on a copy of the production database, so that page, attachment and form ids match and the built pages can move row by row. The run's defaults are wrong there. Ask at the start (§ What to ask, and when), and say in the summary what the run then does not do. Seen in one rebuild built on such a clone.
 
 - **Create nothing production may create too.** Update existing pages in place: `write-page.sh` finds a page by its slug and parent and keeps its id. Do not import design images: `import-media.sh` makes new attachments, and production will give those ids to something else. Build the media manifest from the site's own attachments.
+- **The sample content of Phase 4 may be added there** (`visual-refinement.md` § Content the design does not show), because it is removed again and nothing on the clone keeps its ids. It sends and schedules nothing itself. An extension that later looks for changed products on its own would still find the samples, so remove them in the same session.
 - **Match an image to its attachment by its stored upload path:** strip the host (a CDN's included), the size suffix and an edit suffix, and keep what is part of the stored name (`-scaled`). Dropping `-scaled` matched a different photo. An attachment edited on production after the clone was made has another stored path there.
 - **An id made after the clone point is per environment:** a term a query filters by, a new post, a new form. List each in the report with the attribute that holds it, and generate that page per environment once the environment has the id. A wrong term id fails without a word: the loop prints its no-results text. Check after the write that the text is absent.
 - **Before content moves, check each row on the target:** every attachment, form, synced pattern and term it names exists there, and every upload URL answers. A backup can lack resized files that production serves.
@@ -151,6 +182,7 @@ Replacing the old theme on production is the user's step: the run writes and reh
 - That the source was a live site, the date of the capture, and where the mirror is.
 - That the parts hold the live chrome's words and links as they were on that date, to be fetched again before the theme is switched on, or before a later change to a part. Three weeks after one capture a part still announced an event that was over.
 - The out-of-scope inventory.
+- For a store: each `gone`, `depends` and `FIELDS` line of the store inventory, what it printed, and what became of it.
 - The defects register and the "found, not changed" list.
 - Which views were compared against content that differs in scale from production (a sample of posts, say).
 - On a clone of production: each id made after the clone point, with the attribute that holds it (§ When the build site is a clone of production).

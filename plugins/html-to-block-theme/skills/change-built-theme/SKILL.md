@@ -47,6 +47,7 @@ Before writing a block you have not written on this core, read its `block.json` 
   - Sass arithmetic in pixels is read in its output (`block-styles-guide.md`, template mode);
   - no database id in a theme file, which the audit lists and does not fail on (`standards.md` § Block markup conventions): a product collection picks its products by a property (`woocommerce-guide.md` § Products), and the pull request says what each environment must hold;
   - a rule for markup a plugin prints outranks the plugin's own, and a rule or a script for such markup is proved in the page's real load order, not injected into a loaded page (`block-styles-guide.md` § Selectors that surprise, `visual-refinement.md` § Other measurements that paid off);
+  - on a store that takes cards with WooPayments, a change to form fields, type or colours leaves the card fields looking as before for shoppers who come back, until their stored look is renewed after the deploy (`woocommerce-guide.md` § Checkout): the pull request lists that step;
   - classes, custom properties and handles carry the theme slug (`project-template-guide.md` § Permanent identifiers).
 
 ## Page content

@@ -1,0 +1,383 @@
+<?php
+/**
+ * sample-content.php.tmpl — add or remove entries that show what a design does not draw.
+ *
+ * sample-content.sh stages this file inside the site dir (<site-path>/.h2bt/) after
+ * substituting the placeholder, and runs it with `studio wp eval-file`.
+ *
+ * Placeholder (substituted before running):
+ *   __ACTION__  add | remove
+ *
+ * Everything it makes is marked (_h2bt_sample on posts and terms, created_via on the order),
+ * and `remove` finds it by the mark, so it also cleans up after a run that was interrupted.
+ * While it runs, no mail is sent, no request leaves the site, and no webhook, cron event or
+ * scheduled action is queued.
+ *
+ * Last line: H2BT_SAMPLES_OK ..., H2BT_SAMPLES_REMOVED ..., or H2BT_SAMPLES_FAIL reason=...
+ */
+
+const H2BT_MARK = '_h2bt_sample';
+const H2BT_VIA  = 'h2bt-sample';
+
+add_filter( 'pre_wp_mail', '__return_true' );
+add_filter( 'woocommerce_webhook_should_deliver', '__return_false', PHP_INT_MAX );
+add_filter(
+	'pre_http_request',
+	static function () {
+		return new WP_Error( 'h2bt', 'No request leaves the site while sample content is written.' );
+	},
+	PHP_INT_MAX
+);
+remove_action( 'publish_post', '_publish_post_hook', 5 );
+// An extension that copies products to another service queues a job and sends it in a later
+// request, which the filter above does not see. So nothing is scheduled either.
+foreach ( array( 'pre_schedule_event', 'pre_as_enqueue_async_action', 'pre_as_schedule_single_action', 'pre_as_schedule_recurring_action', 'pre_as_schedule_cron_action' ) as $h2bt_schedule ) {
+	add_filter( $h2bt_schedule, 'pre_schedule_event' === $h2bt_schedule ? '__return_false' : '__return_zero', PHP_INT_MAX );
+}
+
+// A plugin can refuse a write that has no user, and WP-CLI has none.
+$h2bt_admins = get_users(
+	array(
+		'role'   => 'administrator',
+		'number' => 1,
+		'fields' => 'ID',
+	)
+);
+if ( $h2bt_admins ) {
+	wp_set_current_user( (int) $h2bt_admins[0] );
+}
+
+$h2bt_store = class_exists( 'WooCommerce' ) && function_exists( 'wc_get_order' );
+
+$h2bt_marked = static function () {
+	global $wpdb;
+	return array(
+		'posts' => array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT p.ID FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON m.post_id = p.ID WHERE m.meta_key = %s ORDER BY p.ID DESC", H2BT_MARK ) ) ),
+		'terms' => $wpdb->get_results( $wpdb->prepare( "SELECT DISTINCT t.term_id, t.taxonomy FROM {$wpdb->term_taxonomy} t JOIN {$wpdb->termmeta} m ON m.term_id = t.term_id WHERE m.meta_key = %s", H2BT_MARK ) ),
+	);
+};
+
+$h2bt_orders = static function () use ( $h2bt_store ) {
+	return $h2bt_store ? wc_get_orders(
+		array(
+			'created_via' => H2BT_VIA,
+			'limit'       => -1,
+			'status'      => array_merge( array_keys( wc_get_order_statuses() ), array( 'trash' ) ),
+		)
+	) : array();
+};
+
+$h2bt_remove = static function () use ( $h2bt_marked, $h2bt_orders ) {
+	global $wpdb;
+	$count = 0;
+	foreach ( $h2bt_orders() as $order ) {
+		$order->delete( true );
+		++$count;
+	}
+	$found = $h2bt_marked();
+	foreach ( $found['posts'] as $id ) {
+		$type = get_post_type( $id );
+		if ( ! $type ) {
+			continue; // Went with its parent.
+		}
+		if ( 'attachment' === $type ) {
+			wp_delete_attachment( $id, true );
+		} elseif ( 'product' === $type && function_exists( 'wc_get_product' ) && wc_get_product( $id ) ) {
+			wc_get_product( $id )->delete( true );
+		} else {
+			wp_delete_post( $id, true );
+		}
+		++$count;
+	}
+	foreach ( $found['terms'] as $term ) {
+		wp_delete_term( (int) $term->term_id, $term->taxonomy );
+		// WooCommerce keeps a deleted category's rows in this table.
+		if ( 'product_cat' === $term->taxonomy && ! empty( $wpdb->wc_category_lookup ) ) {
+			$wpdb->delete( $wpdb->wc_category_lookup, array( 'category_id' => (int) $term->term_id ) );
+		}
+		++$count;
+	}
+	$left = $h2bt_marked();
+	return array( $count, count( $left['posts'] ) + count( $left['terms'] ) + count( $h2bt_orders() ) );
+};
+
+// With WooCommerce off, its categories cannot be deleted and its orders cannot be found.
+if ( ! $h2bt_store && in_array( 'product_cat', wp_list_pluck( $h2bt_marked()['terms'], 'taxonomy' ), true ) ) {
+	echo "The sample products were made with WooCommerce active. Activate it, then remove them.\n";
+	echo "H2BT_SAMPLES_FAIL reason=woocommerce-inactive\n";
+	exit;
+}
+
+list( $h2bt_removed, $h2bt_left ) = $h2bt_remove();
+
+if ( 'remove' === '__ACTION__' ) {
+	echo $h2bt_left
+		? "H2BT_SAMPLES_FAIL reason=left-behind removed={$h2bt_removed} left={$h2bt_left}\n"
+		: "H2BT_SAMPLES_REMOVED removed={$h2bt_removed} left=0\n";
+	exit;
+}
+if ( $h2bt_left ) {
+	echo "H2BT_SAMPLES_FAIL reason=earlier-samples-left left={$h2bt_left}\n";
+	exit;
+}
+if ( ! function_exists( 'imagecreatetruecolor' ) ) {
+	echo "H2BT_SAMPLES_FAIL reason=no-gd\n";
+	exit;
+}
+
+$h2bt_fail = static function ( $reason, $message ) use ( $h2bt_remove ) {
+	$h2bt_remove();
+	echo $message . "\n";
+	echo "H2BT_SAMPLES_FAIL reason={$reason}\n";
+	exit;
+};
+
+require_once ABSPATH . 'wp-admin/includes/image.php';
+
+// Six shapes, because a frame that suits the design's own pictures can cut or stretch another.
+$h2bt_images = array();
+foreach ( array( array( 1200, 900 ), array( 800, 1200 ), array( 1200, 1200 ), array( 1600, 600 ), array( 600, 1500 ), array( 300, 300 ) ) as $h2bt_index => $h2bt_size ) {
+	$h2bt_picture = imagecreatetruecolor( $h2bt_size[0], $h2bt_size[1] );
+	imagefill( $h2bt_picture, 0, 0, imagecolorallocate( $h2bt_picture, 150, 158, 170 ) );
+	// A frame and a cross: what a crop takes away shows at a glance.
+	$h2bt_line = imagecolorallocate( $h2bt_picture, 60, 68, 82 );
+	imagesetthickness( $h2bt_picture, 8 );
+	imagerectangle( $h2bt_picture, 4, 4, $h2bt_size[0] - 5, $h2bt_size[1] - 5, $h2bt_line );
+	imageline( $h2bt_picture, 0, 0, $h2bt_size[0], $h2bt_size[1], $h2bt_line );
+	imageline( $h2bt_picture, $h2bt_size[0], 0, 0, $h2bt_size[1], $h2bt_line );
+	ob_start();
+	imagepng( $h2bt_picture );
+	$h2bt_file = wp_upload_bits( 'h2bt-sample-' . ( $h2bt_index + 1 ) . '.png', null, ob_get_clean() );
+	if ( ! empty( $h2bt_file['error'] ) ) {
+		$h2bt_fail( 'image', 'Image: ' . $h2bt_file['error'] );
+	}
+	$h2bt_id = wp_insert_attachment(
+		array(
+			'post_title'     => 'Sample image ' . ( $h2bt_index + 1 ),
+			'post_mime_type' => 'image/png',
+			'post_status'    => 'inherit',
+			'meta_input'     => array(
+				H2BT_MARK                  => '1',
+				'_wp_attachment_image_alt' => 'Sample image, ' . $h2bt_size[0] . ' by ' . $h2bt_size[1],
+			),
+		),
+		$h2bt_file['file'],
+		0,
+		true
+	);
+	if ( is_wp_error( $h2bt_id ) ) {
+		$h2bt_fail( 'image', 'Image: ' . $h2bt_id->get_error_message() );
+	}
+	wp_update_attachment_metadata( $h2bt_id, wp_generate_attachment_metadata( $h2bt_id, $h2bt_file['file'] ) );
+	$h2bt_images[] = $h2bt_id;
+}
+
+$h2bt_views = array();
+$h2bt_term  = static function ( $name, $taxonomy ) use ( $h2bt_fail ) {
+	$made = wp_insert_term( $name, $taxonomy );
+	if ( is_wp_error( $made ) ) {
+		$h2bt_fail( 'term', "Term \"{$name}\": " . $made->get_error_message() );
+	}
+	add_term_meta( $made['term_id'], H2BT_MARK, '1', true );
+	return (int) $made['term_id'];
+};
+
+$h2bt_words = 'This sentence is sample text, long enough to fill several lines on a phone and at least two on a wide screen, so that the space between lines and paragraphs shows.';
+$h2bt_body  = "<!-- wp:paragraph -->\n<p>{$h2bt_words}</p>\n<!-- /wp:paragraph -->";
+$h2bt_long  = 'Sample: a title far longer than any the design shows, with an internationalisation-sized word in it, that has to wrap over several lines';
+
+// Posts. The long one is in a category of its own, which gives a list with one entry, and a
+// second category stays empty, which gives a list with none.
+$h2bt_one  = $h2bt_term( 'Sample category with a long name and one entry', 'category' );
+$h2bt_none = $h2bt_term( 'Sample category with no entries', 'category' );
+
+$h2bt_post = static function ( $title, $fields ) use ( $h2bt_fail ) {
+	$id = wp_insert_post(
+		array_merge(
+			array(
+				'post_type'   => 'post',
+				'post_status' => 'publish',
+				'post_title'  => $title,
+				'post_author' => get_current_user_id(),
+			),
+			$fields,
+			array( 'meta_input' => array( H2BT_MARK => '1' ) + ( $fields['meta_input'] ?? array() ) )
+		),
+		true
+	);
+	if ( is_wp_error( $id ) ) {
+		$h2bt_fail( 'post', "Post \"{$title}\": " . $id->get_error_message() );
+	}
+	return $id;
+};
+
+$h2bt_views['post-long-title']      = get_permalink(
+	$h2bt_post(
+		$h2bt_long,
+		array(
+			'post_content'  => $h2bt_body,
+			'post_excerpt'  => $h2bt_words . ' ' . $h2bt_words,
+			'post_category' => array( $h2bt_one ),
+			'meta_input'    => array( '_thumbnail_id' => $h2bt_images[1] ),
+		)
+	)
+);
+$h2bt_views['post-no-image']        = get_permalink( $h2bt_post( 'Sample: no image', array( 'post_content' => $h2bt_body ) ) );
+// With no content either, WordPress has nothing to make an excerpt from.
+$h2bt_views['post-no-excerpt']      = get_permalink( $h2bt_post( 'Sample: no excerpt', array( 'meta_input' => array( '_thumbnail_id' => $h2bt_images[3] ) ) ) );
+$h2bt_views['category-one-entry']   = get_term_link( $h2bt_one, 'category' );
+$h2bt_views['category-no-entries']  = get_term_link( $h2bt_none, 'category' );
+$h2bt_views['search-nothing-found'] = home_url( '/?s=h2btnothingmatchesthis' );
+$h2bt_counts                        = 'posts=3 products=0 orders=0';
+
+if ( $h2bt_store ) {
+	$h2bt_shop_one  = $h2bt_term( 'Sample product category with a long name and one product', 'product_cat' );
+	$h2bt_shop_none = $h2bt_term( 'Sample product category with no products', 'product_cat' );
+
+	$h2bt_product = static function ( $key, $product, $name, $props = array() ) use ( &$h2bt_views, $h2bt_images, $h2bt_fail ) {
+		$product->set_props(
+			array_merge(
+				array(
+					'name'              => $name,
+					'status'            => 'publish',
+					'short_description' => 'Sample short description.',
+					'image_id'          => $h2bt_images[2],
+					// First in the default order, and in a collection that shows featured products.
+					'featured'          => true,
+					'menu_order'        => -1,
+				),
+				$props
+			)
+		);
+		$product->update_meta_data( H2BT_MARK, '1' );
+		$id = $product->save();
+		if ( ! $id ) {
+			$h2bt_fail( 'product', "Product \"{$name}\" was not saved." );
+		}
+		$h2bt_views[ 'product-' . $key ] = get_permalink( $id );
+		return $id;
+	};
+
+	$h2bt_story = str_repeat( $h2bt_body . "\n\n", 3 ) . "<!-- wp:list -->\n<ul class=\"wp-block-list\"><!-- wp:list-item -->\n<li>Sample list item</li>\n<!-- /wp:list-item -->\n\n<!-- wp:list-item -->\n<li>{$h2bt_words}</li>\n<!-- /wp:list-item --></ul>\n<!-- /wp:list -->";
+
+	$h2bt_simple = $h2bt_product(
+		'long',
+		new WC_Product_Simple(),
+		'Sample product with a name of more than sixty characters that has to wrap in a card',
+		array(
+			'regular_price'     => '1234.56',
+			'description'       => $h2bt_story,
+			'short_description' => $h2bt_words . ' ' . $h2bt_words,
+			'gallery_image_ids' => array_values( array_diff( $h2bt_images, array( $h2bt_images[2] ) ) ),
+			'category_ids'      => array( $h2bt_shop_one ),
+		)
+	);
+	$h2bt_sale   = $h2bt_product(
+		'on-sale',
+		new WC_Product_Simple(),
+		'Sample on sale',
+		array(
+			'regular_price' => '1299.00',
+			'sale_price'    => '999.00',
+			'image_id'      => $h2bt_images[4],
+		)
+	);
+	$h2bt_product(
+		'out-of-stock',
+		new WC_Product_Simple(),
+		'Sample out of stock',
+		array(
+			'regular_price' => '20',
+			'stock_status'  => 'outofstock',
+		)
+	);
+	$h2bt_product(
+		'no-image',
+		new WC_Product_Simple(),
+		'Sample with no image',
+		array(
+			'regular_price' => '20',
+			'image_id'      => 0,
+		)
+	);
+	$h2bt_product(
+		'external',
+		new WC_Product_External(),
+		'Sample sold on another site',
+		array(
+			'regular_price' => '20',
+			'product_url'   => 'https://example.com/',
+			'button_text'   => 'Buy it at the other shop',
+		)
+	);
+	$h2bt_group = new WC_Product_Grouped();
+	$h2bt_group->set_children( array( $h2bt_simple, $h2bt_sale ) );
+	$h2bt_product( 'grouped', $h2bt_group, 'Sample group' );
+
+	$h2bt_attributes = array();
+	foreach ( array(
+		'Size'     => array( 'Small', 'Medium', 'Large', 'Extra large' ),
+		'Colour'   => array( 'Red', 'Green', 'A colour with a long name' ),
+		'Material' => array( 'Cotton', 'Wool' ),
+	) as $h2bt_name => $h2bt_options ) {
+		$h2bt_attribute = new WC_Product_Attribute();
+		$h2bt_attribute->set_name( $h2bt_name );
+		$h2bt_attribute->set_options( $h2bt_options );
+		$h2bt_attribute->set_visible( true );
+		$h2bt_attribute->set_variation( true );
+		$h2bt_attributes[] = $h2bt_attribute;
+	}
+	$h2bt_variable = $h2bt_product( 'three-attributes', new WC_Product_Variable(), 'Sample with three choices', array( 'attributes' => $h2bt_attributes ) );
+	// Two prices give a price range; a variation with an empty attribute stands for every option.
+	foreach ( array( 'Small' => '30', 'Large' => '45' ) as $h2bt_option => $h2bt_price ) {
+		$h2bt_variation = new WC_Product_Variation();
+		$h2bt_variation->set_parent_id( $h2bt_variable );
+		$h2bt_variation->set_attributes( array( 'size' => $h2bt_option ) );
+		$h2bt_variation->set_regular_price( $h2bt_price );
+		$h2bt_variation->update_meta_data( H2BT_MARK, '1' );
+		$h2bt_variation->save();
+	}
+	WC_Product_Variable::sync( $h2bt_variable );
+
+	$h2bt_views['shop']                 = wc_get_page_permalink( 'shop' );
+	$h2bt_views['shop-one-product']     = get_term_link( $h2bt_shop_one, 'product_cat' );
+	$h2bt_views['shop-no-products']     = get_term_link( $h2bt_shop_none, 'product_cat' );
+	$h2bt_views['shop-nothing-found']   = home_url( '/?s=h2btnothingmatchesthis&post_type=product' );
+	$h2bt_views['cart']                 = wc_get_cart_url();
+	$h2bt_views['cart-add-long']        = add_query_arg( 'add-to-cart', $h2bt_simple, wc_get_cart_url() );
+	$h2bt_views['cart-add-on-sale']     = add_query_arg( 'add-to-cart', $h2bt_sale, wc_get_cart_url() );
+	$h2bt_views['checkout']             = wc_get_checkout_url();
+	$h2bt_views['account']              = wc_get_page_permalink( 'myaccount' );
+
+	// Pending, so that no stock is taken and no mail is due. A guest sees an order's confirmation
+	// for ten minutes after it was made: dated a day ahead, it stays readable for the check.
+	$h2bt_order = wc_create_order( array( 'created_via' => H2BT_VIA, 'customer_id' => 0 ) );
+	if ( is_wp_error( $h2bt_order ) ) {
+		$h2bt_fail( 'order', 'Order: ' . $h2bt_order->get_error_message() );
+	}
+	$h2bt_order->add_product( wc_get_product( $h2bt_simple ), 2 );
+	$h2bt_order->add_product( wc_get_product( $h2bt_sale ), 1 );
+	$h2bt_address = array(
+		'first_name' => 'Jane',
+		'last_name'  => 'Doe',
+		'address_1'  => '1 Sample Street',
+		'city'       => 'Sampletown',
+		'postcode'   => '12345',
+		'country'    => 'US',
+		'state'      => 'CA',
+	);
+	$h2bt_order->set_address( $h2bt_address + array( 'email' => 'jane.doe@example.com' ), 'billing' );
+	$h2bt_order->set_address( $h2bt_address, 'shipping' );
+	$h2bt_order->set_date_created( time() + DAY_IN_SECONDS );
+	$h2bt_order->calculate_totals();
+	$h2bt_views['order-confirmation'] = $h2bt_order->get_checkout_order_received_url();
+	$h2bt_counts                      = 'posts=3 products=7 orders=1';
+}
+
+foreach ( $h2bt_views as $h2bt_key => $h2bt_url ) {
+	if ( ! is_string( $h2bt_url ) || '' === $h2bt_url ) {
+		$h2bt_fail( 'address', "No address for {$h2bt_key}." );
+	}
+	echo "VIEW {$h2bt_key} {$h2bt_url}\n";
+}
+echo "H2BT_SAMPLES_OK {$h2bt_counts} views=" . count( $h2bt_views ) . "\n";
