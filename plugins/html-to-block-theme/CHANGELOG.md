@@ -14,7 +14,7 @@ A build is checked with content its design does not show, and a store's pages ar
 
 ### Checked
 - On a new site with WordPress 7.2, WooCommerce 11.4.1 and the Ipsum theme. Every address the script prints, and the cart both empty and filled, was checked at 1440, 390 and 320px in headless Chrome. The check found a long category name, a six-image gallery, a grouped product's table, a three-attribute form and the filled cart running off the page. Screenshots of three of the pages agreed with it.
-- On a page made for the purpose: all seven faults in it were reported, and none of ten lookalikes (tight headings, a label inside its field, a closed panel, a sideways scroller, hyphenated and Japanese text).
+- On a page made for the purpose: all ten faults in it were reported, and none of thirteen lookalikes (tight headings, a label inside its field, a closed panel, boxes that scroll sideways or down, hyphenated and Japanese text).
 - All 47 tables of the database, and the uploads folder, before the samples and after their removal: the same, but for one option that was written again with the same value.
 - With WooCommerce off, over leftovers of an earlier run, and with nothing to remove.
 - The inventory's verdicts, by printing a mark from every hook of the classic templates: none of the 64 it calls `gone` appeared on the block cart or checkout. It also ran on a local copy of a store with 13 extensions.

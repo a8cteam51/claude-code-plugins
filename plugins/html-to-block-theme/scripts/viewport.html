@@ -658,7 +658,9 @@
 				top: Math.max( one.top, two.top ),
 				bottom: Math.min( one.bottom, two.bottom ),
 			} );
-			const ALL = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
+			const OPEN = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
+			// lost is what stays out of reach: a box that scrolls hides text only until it is scrolled.
+			const ALL = { ...OPEN, lost: { ...OPEN, by: {} } };
 			const seen = ( element ) => element.checkVisibility( { opacityProperty: true, visibilityProperty: true } );
 
 			// What the boxes around an element let through. An absolute element is held by the box it
@@ -685,13 +687,24 @@
 					let clip = outside( element );
 					if ( style.display !== 'inline' && ( style.overflowX !== 'visible' || style.overflowY !== 'visible' ) ) {
 						const box = element.getBoundingClientRect();
-						const scrolls = ( value ) => value === 'auto' || value === 'scroll';
-						clip = {
-							...meet( clip, box ),
-							// The nearest box that hides, for the report. One that scrolls hides nothing for good.
-							by: scrolls( style.overflowX ) || scrolls( style.overflowY ) ? clip.by : element,
-							scrolls: scrolls( style.overflowX ) || scrolls( style.overflowY ) || clip.scrolls,
-						};
+						const lost = { ...clip.lost, by: { ...clip.lost.by } };
+						// Each axis on its own: hidden sideways makes the other one compute to auto.
+						[ [ style.overflowX, 'left', 'right' ], [ style.overflowY, 'top', 'bottom' ] ].forEach( ( [ value, start, end ] ) => {
+							if ( value === 'auto' || value === 'scroll' ) {
+								lost[ start ] = -Infinity;
+								lost[ end ] = Infinity;
+							} else if ( value !== 'visible' ) {
+								if ( box[ start ] > lost[ start ] ) {
+									lost[ start ] = box[ start ];
+									lost.by[ start ] = element;
+								}
+								if ( box[ end ] < lost[ end ] ) {
+									lost[ end ] = box[ end ];
+									lost.by[ end ] = element;
+								}
+							}
+						} );
+						clip = { ...meet( clip, box ), lost };
 					}
 					held.set( element, clip );
 				}
@@ -744,35 +757,38 @@
 				const clip = inside( element );
 				const block = blockOf( element );
 				const shown = [];
-				let hiddenLines = 0;
-				let how = '';
+				let kept = 0;
+				let edge = '';
 				lines.forEach( ( line ) => {
-					const left = meet( line, clip );
 					// A line's box is taller than its letters, so a tight frame may take some of it.
-					if ( left.right - left.left <= 0 || left.bottom - left.top < line.height * 0.3 ) {
-						hiddenLines++;
-						return;
+					const visible = ( part ) => part.right - part.left > 0 && part.bottom - part.top >= line.height * 0.3;
+					const seenNow = meet( line, clip );
+					if ( visible( seenNow ) ) {
+						// The letters fill about the middle of the box.
+						shown.push( meet( seenNow, { ...OPEN, top: line.top + line.height * 0.2, bottom: line.bottom - line.height * 0.2 } ) );
+						if ( ! floats( element ) && seenNow.right > page.clientWidth + SLACK && seenNow.left < page.clientWidth && page.scrollWidth <= page.clientWidth ) {
+							edge = 'page';
+						}
 					}
-					// The letters fill about the middle of the box.
-					shown.push( meet( left, { ...ALL, top: line.top + line.height * 0.2, bottom: line.bottom - line.height * 0.2 } ) );
-					if ( clip.by && ! clip.scrolls && ( line.right > clip.right + SLACK || line.left < clip.left - SLACK || left.bottom - left.top < line.height * 0.7 ) ) {
-						how = 'clipped';
-					}
-					if ( ! clip.scrolls && ! floats( element ) && left.right > page.clientWidth + SLACK && left.left < page.clientWidth && page.scrollWidth <= page.clientWidth ) {
-						how = 'page edge';
+					const reachable = meet( line, clip.lost );
+					kept += visible( reachable ) ? 1 : 0;
+					if ( line.right > clip.lost.right + SLACK ) {
+						edge = edge || 'right';
+					} else if ( line.left < clip.lost.left - SLACK ) {
+						edge = edge || 'left';
+					} else if ( reachable.bottom - reachable.top < line.height * 0.7 ) {
+						edge = edge || ( line.bottom > clip.lost.bottom ? 'bottom' : 'top' );
 					}
 				} );
-				if ( ! shown.length ) {
-					continue; // Wholly out of sight: a closed panel, a slide that is not up.
+				// None of it can be reached: a closed panel, a slide that is not up.
+				if ( ! kept ) {
+					continue;
 				}
-				if ( hiddenLines && clip.by && ! clip.scrolls ) {
-					how = 'clipped';
-				}
-				if ( how && ! cut.has( block ) ) {
-					const holder = clip.by || block;
+				if ( edge && ! cut.has( block ) ) {
+					const holder = clip.lost.by[ edge ] || block;
 					const clamp = [ block, holder ].some( ( one ) => styleOf( one ).webkitLineClamp !== 'none' );
 					const dots = [ block, holder ].some( ( one ) => styleOf( one ).textOverflow === 'ellipsis' );
-					cut.set( block, { el: where( block ), text: words( block.textContent ), how: how === 'page edge' ? how : ( clamp ? 'clamped' : ( dots ? 'ellipsis' : how ) ), by: how === 'page edge' ? 'the window' : where( holder ) } );
+					cut.set( block, { el: where( block ), text: words( block.textContent ), how: edge === 'page' ? 'page edge' : ( clamp ? 'clamped' : ( dots ? 'ellipsis' : 'clipped' ) ), by: edge === 'page' ? 'the window' : where( holder ) } );
 				}
 				if ( lines.length > 1 && styleOf( element ).hyphens !== 'auto' ) {
 					for ( const { 0: word, index } of node.nodeValue.matchAll( /[^\s\-\u00AD\u200B\u2010-\u2014/?&=]{4,}/g ) ) {
@@ -788,7 +804,7 @@
 						}
 					}
 				}
-				if ( ! floats( element ) ) {
+				if ( shown.length && ! floats( element ) ) {
 					// A badge covers what is under it with its background, not only with its letters.
 					const badge = styleOf( block ).position === 'absolute' && ! /^(transparent|rgba\(.*, 0\))$/.test( styleOf( block ).backgroundColor );
 					items.push( { element, block, text: words( node.nodeValue ), rects: badge ? [ meet( block.getBoundingClientRect(), outside( block ) ) ] : shown } );
