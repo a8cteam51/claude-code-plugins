@@ -80,6 +80,16 @@ own. Flag it, ask in the Step 0 question how its items are managed, and
 record it under Open items: the page is designed as a static sample, and the
 build must decide how the listing is produced.
 
+**A shop is more than its listing.** The site also answers a product page, a
+product search, a cart, a checkout, an account and an order confirmation,
+whether or not anyone designs them. Ask in the same question which of these
+are to be designed. Each one chosen is a Page row with its own file, and a
+second state that looks different gets a state file beside it
+(`cart--empty.html`). Name every other one under Open items as a store page
+with no design: the build then uses the shop plugin's own page in the
+design's type and colours. With no answer, design the listing alone and name
+all the rest.
+
 **Facts the pages need.** List every fact a visitor would act on that the
 pages will show (view-specs § Everywhere): hours, phones, addresses,
 prices, staff names and credentials, claims in FAQ answers. Any the brief

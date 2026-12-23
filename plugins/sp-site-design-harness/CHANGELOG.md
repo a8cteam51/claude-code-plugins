@@ -2,6 +2,13 @@
 
 Earlier history is in `STATUS.md` and `DECISIONS.md`.
 
+## [0.6.1] - 2026-12-23
+
+### Changed
+- **`design-site-templates` asks which store pages are to be designed** when the site has a shop: product, product search, cart, checkout, account and order confirmation, beside the listing. The ones left out are named under Open items in `views.md`, so the build knows they have no design. With no answer the listing alone is designed, as before.
+
+No design has been made with this wording yet.
+
 ## [0.6.0] - 2026-12-16
 
 ### Added
