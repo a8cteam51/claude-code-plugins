@@ -136,13 +136,61 @@ not - report it rather than editing `.gitignore` yourself.
 - **Nothing staged at all**: the drop folder probably holds loose plugin files
   rather than a folder per plugin. Put them under `<slug>/` and re-run.
 
+## The repo is on a GitHub Enterprise host
+
+The scripts take the host from the `origin` URL, so a repo on, say,
+`github.a8c.com` needs no setting of its own. The machine needs three things:
+
+1. **A `gh` sign-in for that host**, separate from the github.com one. The user runs
+   `gh auth login --hostname <host>`; check it with
+   `gh auth status --hostname <host>`.
+2. **A way through for git**, if the host only answers behind a proxy. Over SSH
+   that is an entry for the host in `~/.ssh/config`; `HTTPS_PROXY` does nothing
+   for SSH. Check it with `git -C <repo> ls-remote --heads origin`, above all
+   right after changing the remote. Without it, `git` hangs for over a minute.
+3. **A way through for `gh`**, which does not read `~/.ssh/config`: `git fetch`
+   can work while `gh` times out after 30 seconds. Set `HTTPS_PROXY` on each
+   command. For `github.a8c.com` with the Automattic proxy running locally:
+
+```bash
+HTTPS_PROXY=socks5h://127.0.0.1:8080 gh auth login --hostname github.a8c.com
+HTTPS_PROXY=socks5h://127.0.0.1:8080 scripts/detect_repo.sh --repo-path <repo> --format text
+HTTPS_PROXY=socks5h://127.0.0.1:8080 scripts/open_plugin_pr.sh --repo-path <repo> ...
+HTTPS_PROXY=socks5h://127.0.0.1:8080 gh pr list --repo github.a8c.com/<owner/repo>
+```
+
+No script sets the proxy for you: the address depends on the machine.
+
+| Message | Cause | Fix |
+| --- | --- | --- |
+| `gh cannot read ...` with `i/o timeout` | No proxy on this command | Add `HTTPS_PROXY` |
+| `gh cannot read ...` with `connection refused` | The proxy is not running, or the address is wrong | Start it, or correct the address |
+| `gh reached ..., but the signed-in account cannot see ...` | The account has no access, or the repo moved | Ask for access, or ask the user where the repo lives now |
+
+Both scripts stop on these, and `open_plugin_pr.sh` does so before it commits or
+pushes anything.
+
+## The repo is archived
+
+`... is archived, so nothing can be pushed there` usually means the repo moved to
+another host and this clone still points at the old copy. Fetching from it still
+works, so nothing else looks wrong. The message quotes the repo's description,
+which often names the new home. Confirm that with the user, then:
+
+```bash
+git -C <repo> remote set-url origin git@<new host>:<owner/repo>.git
+git -C <repo> fetch origin
+```
+
+Start again from `detect_repo.sh`: the new copy may have other plugin versions.
+
 ## `gh` and git failures
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `could not add label` | Label does not exist in this repo | The script retries without it; pick a real label from `detect_repo.sh` output or leave it off |
 | `a pull request for branch ... already exists` | Re-run of a completed plugin | Check the existing PR covers this version, then move on |
-| `RESULT pushed-no-pr` | Push worked, PR did not | `gh pr create --base <base> --head <branch> --title ... --body ...`; the commit is safe |
+| `RESULT pushed-no-pr` | Push worked, PR did not | `gh pr create --repo <host>/<owner/repo> --base <base> --head <branch> --title ... --body ...`; the commit is safe |
 | `skipped-not-on-branch` | The plugin is not vendored on the base branch | Correct behaviour - report the skip; never `--allow-new-plugin` to force it |
 | `Branch ... already exists on origin` | An earlier run, or last month's | Look at the PR for that branch first; `--reuse-branch` only if you mean to add to it |
 | `Protected branch update failed` | Pushing at a base branch | Never push to the base branch - the script does not; check your `--base-branch` |
@@ -157,7 +205,7 @@ idempotent: re-running a plugin whose branch already exists skips it rather than
 making a mess.
 
 ```bash
-gh pr list --repo <owner/repo> --search "update/" --state open   # what exists now
+gh pr list --repo <host>/<owner/repo> --search "update/" --state open   # what exists now
 git -C <repo> branch -a --list 'update/*'                        # local leftovers
 git -C <repo> checkout <testing-branch>                          # get back to a sane state
 git push origin --delete <branch>                                # abandon a bad branch
@@ -172,7 +220,7 @@ hand.
 ## Verifying what you shipped
 
 ```bash
-gh pr list --repo <owner/repo> --state open --search "Update" --limit 30
+gh pr list --repo <host>/<owner/repo> --state open --search "Update" --limit 30
 git -C <repo> show <branch>:plugins/<slug>/<slug>.php | grep -i '^ \* Version:'
 ```
 

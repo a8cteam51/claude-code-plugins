@@ -71,11 +71,19 @@ branch that does not already have it.
 - Downgrades.
 - Repos it has never seen: branches, plugins directory, label and guards are all
   read from the repo, not configured here.
+- Repos on a GitHub Enterprise host: the host is read from the `origin` URL, and
+  if `gh` cannot reach it the run stops before anything is pushed.
+- Archived repos: the run stops at the start, since the repo has usually moved.
 
 ## Requirements
 
 - `git`, `rsync`, `unzip`, `python3`
-- `gh`, authenticated (`gh auth status`), with push access to the repo
+- `gh`, signed in to the host the repo is on
+  (`gh auth status --hostname <host>`), with push access to the repo
+- For a GitHub Enterprise host that only answers behind a proxy: `HTTPS_PROXY`
+  set for `gh`, since it does not use your SSH config. The
+  [troubleshooting guide](skills/vip-plugin-updates/references/troubleshooting.md#the-repo-is-on-a-github-enterprise-host)
+  has the command
 - A local working copy of the target repo
 
 ## Not in scope

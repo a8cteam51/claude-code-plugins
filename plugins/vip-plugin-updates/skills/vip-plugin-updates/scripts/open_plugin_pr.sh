@@ -24,6 +24,8 @@
 # failure. bash 3.2 safe.
 set -euo pipefail
 
+. "$(dirname "$0")/github_remote.sh"
+
 REPO_PATH=""; BASE_BRANCH=""; SLUG=""; SRC=""; NEW_VERSION=""; OLD_VERSION=""
 NAME=""; PLUGINS_DIR="plugins"; BRANCH=""; LABEL=""; REMOTE="origin"; BODY_FILE=""
 DRAFT=""; DRYRUN=""; REUSE=""; ALLOW_DIRTY=""; ALLOW_NEW=""
@@ -135,6 +137,23 @@ if [ -n "$BRANCH_ON_REMOTE" ] && [ -z "$REUSE" ]; then
   exit 0
 fi
 
+if ! parse_github_remote "$(git remote get-url "$REMOTE" 2>/dev/null || true)"; then
+  echo "The $REMOTE remote does not name a GitHub host and owner/repo, so gh cannot open a pull request there." >&2
+  echo "Nothing was committed or pushed for $SLUG." >&2
+  exit 1
+fi
+if read_github_repo; then
+  if [ "$GITHUB_ARCHIVED" = "true" ]; then
+    explain_github_archived
+    echo "Nothing was committed or pushed for $SLUG." >&2
+    exit 1
+  fi
+elif [ "$GITHUB_HOST" != "github.com" ]; then
+  explain_github_failure
+  echo "Nothing was committed or pushed for $SLUG." >&2
+  exit 1
+fi
+
 # Reuse means adding a commit to the branch, so start from its tip. Starting
 # from the base branch would discard what is already on it and the push would
 # be rejected as a non-fast-forward.
@@ -194,7 +213,7 @@ if [ -z "$BODY_FILE" ]; then
 fi
 
 create_pr() {  # uses $TRY_LABEL; prints the last line gh emits
-  set -- pr create --base "$BASE_BRANCH" --head "$BRANCH" --title "$TITLE" --body-file "$BODY_FILE"
+  set -- pr create --repo "$GITHUB_HOST/$GITHUB_REPO" --base "$BASE_BRANCH" --head "$BRANCH" --title "$TITLE" --body-file "$BODY_FILE"
   [ -n "$DRAFT" ] && set -- "$@" --draft
   if [ -n "$TRY_LABEL" ]; then set -- "$@" --label "$TRY_LABEL"; fi
   gh "$@" 2>&1 | tail -n1
