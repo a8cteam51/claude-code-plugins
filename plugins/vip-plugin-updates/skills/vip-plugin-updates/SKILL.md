@@ -1,6 +1,6 @@
 ---
 name: vip-plugin-updates
-version: 1.0.0
+version: 1.1.0
 description: Turn a folder of downloaded WordPress plugin zips into one pull request per plugin against a VIP repo that vendors its plugins in git. Use this whenever someone wants to update the plugins on a VIP-hosted site whose plugin updates have to go through the repository - "update the plugins on store.a8c.com", "open the plugin update PRs", "I dropped the new plugin zips in this folder", "run the monthly plugin updates", "promote the plugin updates to production" - especially where the VIP dashboard cannot generate the PRs because the repo is not in the wpcomvip organisation. Handles premium/marketplace plugins, unreadable version headers, downgrades, and plugins that are not vendored yet.
 argument-hint: "[repo path] [folder of plugin zips]"
 allowed-tools:
@@ -53,7 +53,10 @@ lives on `master` only. The tooling asks git; so should you.
    branch unless the branch is named or the drop folder holds a run summary from
    an earlier pass.
 
-`gh` must be authenticated (`gh auth status`).
+`gh` must be signed in to the host the repo is on:
+`gh auth status --hostname <host>`. When that is a GitHub Enterprise host rather
+than github.com, `gh` may also need `HTTPS_PROXY` on every command - see
+[references/troubleshooting.md](references/troubleshooting.md#the-repo-is-on-a-github-enterprise-host).
 
 ## Step 1 - Read the repo, do not assume it
 
@@ -61,10 +64,16 @@ lives on `master` only. The tooling asks git; so should you.
 scripts/detect_repo.sh --repo-path <repo> --format text
 ```
 
-This reports the testing branch, the production branch, where plugins are
-vendored, which label plugin-update PRs carry, any workflow guarding the
-production branch, and whether the working tree carries uncommitted changes. Nothing is hardcoded
-per site, so it works on a repo you have never seen.
+This reports which GitHub host the repo is on, the testing branch, the production
+branch, where plugins are vendored, which label plugin-update PRs carry, any
+workflow guarding the production branch, and whether the working tree carries
+uncommitted changes. Nothing is hardcoded per site, so it works on a repo you
+have never seen.
+
+The host comes from the `origin` URL. Name it in every `gh` command you write
+yourself - `--repo <host>/<owner/repo>`, or `--hostname <host>` for `gh api` -
+because `gh` otherwise assumes github.com, where an old copy of the repo may
+still answer.
 
 Then **read the repo's own process docs** if it has any (the script lists them
 under `Process docs`, typically `docs/plugin-updates.md`,
@@ -73,8 +82,17 @@ the repo's documented process differs from this skill, **the repo wins** - say s
 and follow it. Repos change their release flow; this skill is a default, not an
 authority.
 
-Two things to stop on:
+Four things to stop on:
 
+- **`gh` cannot read the repo.** On a GitHub Enterprise host the script stops and
+  says whether it could not get through or the account has no access. Get that
+  fixed before going on; without `gh` there is no label and no pull request. On
+  github.com the script carries on and prints `Repository: unknown` instead. Stop
+  there too: it could not check whether the repo is archived.
+- **The repo is archived.** Nothing can be pushed to it, and its plugin versions
+  may be out of date. Usually the repo moved and this clone still points at the
+  old copy. Ask the user where it lives now, and change the remote only when they
+  confirm.
 - **Uncommitted tracked changes.** Report them (`git status --short`) and ask
   before doing anything. Never stash or discard someone's work. Untracked files
   elsewhere in the repo are fine and do not block a run - only untracked files
@@ -207,12 +225,16 @@ It prints `RESULT <status> <slug> <branch> <url>`:
 - `skipped-no-changes` - the files are identical to the base branch. Usually
   means it is already applied; confirm and move on.
 - `pushed-no-pr` - the commit is pushed but `gh pr create` failed. The work is
-  safe; open the PR with `gh pr create` and report what failed.
+  safe; open the PR with `gh pr create --repo <host>/<owner/repo> --base <base>
+  --head <branch> --title ... --body ...` and report what failed. Leave out
+  `--base` or `--head` and `gh` picks its own.
 - `dry-run` - nothing happened.
 
 Run them one at a time and read each RESULT. If one fails, keep going with the
 rest and report the failure at the end - a single bad plugin must not strand the
-batch.
+batch. The exceptions are a repo that is archived, or that `gh` cannot read on a
+GitHub Enterprise host: nothing was pushed, and every other plugin will stop the
+same way, so fix that first.
 
 ## Step 6 - Hand back, and stop
 
@@ -243,7 +265,7 @@ process first (Step 1), because this is where repos differ most:
   here, and vice versa.
 - **Promotion PR** (repos whose guard workflow requires it): open a single PR
   from the testing branch into production, for example
-  `gh pr create --base <prod> --head <testing> --title "Release: <testing> to <prod>"`.
+  `gh pr create --repo <host>/<owner/repo> --base <prod> --head <testing> --title "Release: <testing> to <prod>" --body "<what it contains>"`.
   That PR carries every commit not yet on production, including other people's,
   so list what it contains in the body. Merge strategy is the repo's call - if
   its docs say merge commit, say so in the handoff.
@@ -257,6 +279,7 @@ Then hand back again and stop. The user merges and checks production.
 - **Only touch plugins that are in the drop folder *and* already on the branch.**
   Do not update anything else you notice is out of date, and never add a plugin
   the branch does not carry - mention both instead.
+- **Never change a remote** until the user has confirmed the new address.
 - **Never "fix" a plugin's code** to make a version parse. Correct the value you
   pass to the script; leave the vendor's files byte-for-byte as shipped.
 - **Stop and ask** on: downgrades, vendored copies with local patches, and

@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.1.0] - 2026-12-29
+
+### Added
+- Repos whose `origin` is on a GitHub Enterprise host, such as `github.a8c.com`.
+  Both scripts read the host from the remote URL, in its SSH or HTTPS form, and
+  name it in every `gh` call. `detect_repo.sh` reports it as `GitHub host`, and as
+  `host` in the JSON.
+- When `gh` cannot read a repo on such a host, `detect_repo.sh` and
+  `open_plugin_pr.sh` stop and say why: no way through (proxy or sign-in), or an
+  account without access. `open_plugin_pr.sh` does this before it commits or
+  pushes. It used to push the branch and then report `pushed-no-pr`.
+- Both scripts stop when `gh` says the repo is archived, on any host, and quote its
+  description. A clone still pointing at the old copy of a repo that moved used to
+  look fine until every push was refused.
+- `references/troubleshooting.md` covers the sign-in, the proxy and archived repos.
+
+### Fixed
+- `detect_repo.sh` asked github.com for the default branch and labels whatever
+  host `origin` was on, so a repo that had moved got them from its old copy, or
+  got none.
+- `open_plugin_pr.sh` passes `--repo`, so in a clone with several remotes the pull
+  request goes to the repo the branch was pushed to.
+- The `gh pr create` command that `SKILL.md` gives for `pushed-no-pr` names the
+  base and head branches.
+
+### Changed
+- `open_plugin_pr.sh` stops when the remote is not a GitHub URL, such as a local
+  path, instead of pushing a branch that cannot get a pull request.
+
 ## [1.0.0] - 2026-09-19
 
 ### Added

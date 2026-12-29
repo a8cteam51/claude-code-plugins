@@ -10,6 +10,8 @@
 # and from GitHub, so a new repo needs no configuration. Written for bash 3.2.
 set -euo pipefail
 
+. "$(dirname "$0")/github_remote.sh"
+
 REPO_PATH="$(pwd)"
 FORMAT="json"
 
@@ -34,9 +36,18 @@ REMOTE_URL="$(git remote get-url "$REMOTE" 2>/dev/null || echo "")"
 
 NWO=""
 DEFAULT_BRANCH=""
-if command -v gh >/dev/null 2>&1; then
-  NWO="$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || true)"
-  [ -n "$NWO" ] && DEFAULT_BRANCH="$(gh api "repos/$NWO" --jq .default_branch 2>/dev/null || true)"
+if parse_github_remote "$REMOTE_URL"; then
+  if read_github_repo; then
+    if [ "$GITHUB_ARCHIVED" = "true" ]; then
+      explain_github_archived
+      exit 1
+    fi
+    NWO="$GITHUB_REPO"
+    DEFAULT_BRANCH="$GITHUB_DEFAULT_BRANCH"
+  elif [ "$GITHUB_HOST" != "github.com" ]; then
+    explain_github_failure
+    exit 1
+  fi
 fi
 [ -n "$DEFAULT_BRANCH" ] || DEFAULT_BRANCH="$(git symbolic-ref --quiet --short "refs/remotes/$REMOTE/HEAD" 2>/dev/null | sed "s|^$REMOTE/||" || true)"
 
@@ -74,8 +85,8 @@ fi
 # --- label to put on the PRs ------------------------------------------------
 LABELS=""
 LABEL=""
-if [ -n "$NWO" ] && command -v gh >/dev/null 2>&1; then
-  LABELS="$(gh api "repos/$NWO/labels?per_page=100" --jq '.[].name' 2>/dev/null || true)"
+if [ -n "$NWO" ]; then
+  LABELS="$(gh api --hostname "$GITHUB_HOST" "repos/$NWO/labels?per_page=100" --jq '.[].name' 2>/dev/null || true)"
   for pattern in '[Pp]lugin [Uu]pdate' '[Pp]lugin-[Uu]pdate' '^[Uu]pdate$' '^[Pp]lugin$' '[Dd]ependenc'; do
     LABEL="$(printf '%s\n' "$LABELS" | grep -E "$pattern" | head -n1 || true)"
     [ -n "$LABEL" ] && break
@@ -153,6 +164,7 @@ list_json() {  # whitespace separated -> JSON array
 if [ "$FORMAT" = "text" ]; then
   cat <<TXT
 Repository:       ${NWO:-unknown} ($REMOTE_URL)
+GitHub host:      ${GITHUB_HOST:-<none - the remote is not a GitHub URL>}
 Working copy:     $ROOT
 Current branch:   $CURRENT_BRANCH (tracked changes: $DIRTY, untracked files: $UNTRACKED_COUNT)
 Default branch:   $DEFAULT_BRANCH
@@ -169,6 +181,7 @@ fi
 cat <<JSON
 {
   "repo": "$(esc "${NWO:-}")",
+  "host": "$(esc "$GITHUB_HOST")",
   "remote": "$(esc "$REMOTE")",
   "remote_url": "$(esc "$REMOTE_URL")",
   "root": "$(esc "$ROOT")",

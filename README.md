@@ -532,7 +532,7 @@ Turn a folder of downloaded plugin zips into **one pull request per plugin** aga
 **What's included:**
 
 - **vip-plugin-updates skill** - Natural-language trigger for phrases like "the new plugin zips are in ~/Downloads/store-plugins, open the update PRs" or "run the monthly plugin updates"
-- **scripts/detect_repo.sh** - Reads the testing branch, production branch, plugins directory, PR label, production-branch guard workflows and process docs out of the repo itself, so a repo it has never seen needs no configuration
+- **scripts/detect_repo.sh** - Reads the GitHub host, testing branch, production branch, plugins directory, PR label, production-branch guard workflows and process docs out of the repo itself, so a repo it has never seen needs no configuration
 - **scripts/stage_updates.sh** - Unpacks zips and loose folders into one clean staging directory: wrappers removed, `__MACOSX`/`.DS_Store` stripped, flat archives given a slug from the archive name
 - **scripts/plugin_inventory.py** - Matches staged plugins to vendored ones, reads versions with fallbacks for unusable headers, and compares with a PHP-compatible `version_compare`
 - **scripts/open_plugin_pr.sh** - One plugin per run: branch, swap, commit, push, PR, return to where you started
@@ -550,7 +550,7 @@ Turn a folder of downloaded plugin zips into **one pull request per plugin** aga
 **Requirements:**
 
 - `git`, `rsync`, `unzip`, `python3`
-- `gh` authenticated with push access to the repo
+- `gh` signed in to the host the repo is on, github.com or GitHub Enterprise, with push access to the repo; `HTTPS_PROXY` set if that host only answers behind a proxy
 - A local working copy of the target repo, and a folder of plugin zips you downloaded
 
 ```bash
